@@ -405,7 +405,21 @@ console.log("10. Luyện nghe vào hồ sơ (QĐ-032)");
   r = await goi("ln_cham", "tuan-01-bai-1", { x: "a".repeat(6000) }); kiem(/dài quá/.test(r.loi || ""), "bài làm quá dài bị chặn", r);
   let loiQuyen = ""; try { await mot(`select noi_bo.ln_tra_ve('{}'::jsonb, '{}'::jsonb)`); } catch (e) { loiQuyen = e.message; }
   kiem(/permission|quyền/i.test(loiQuyen), "khách không gọi được hàm nội bộ", loiQuyen);
+  // QĐ-060: bài có giờ mở (moLuc) không chấm, không nộp trước giờ; qua giờ thì chấm bình thường; moLuc sai dạng bị bắt.
   await vaiGoc();
+  await mot(`insert into public.dap_an_nghe (ma_bai, noi_dung) values ('tuan-09-bai-1', $1), ('tuan-09-bai-2', $2)`,
+    [{ ...daN, tuan: 9, moLuc: "2099-01-05T05:15:00+07:00" }, { ...daN, tuan: 9, moLuc: "2026-01-05T05:15:00+07:00" }]);
+  l = (await mot(`select noi_bo.ln_kiem_bai_gio_mo($1) l`, [{ ...daN, moLuc: "05/01/2027 5:15" }])).map(r => r.l);
+  kiem(l.length === 1 && /moLuc/.test(l[0]), "giờ mở sai dạng bị bắt", l);
+  await vaiKhach();
+  r = await goi("ln_cham", "tuan-09-bai-1", { dt1: "two bottles of water" });
+  kiem(/mở lúc 05:15 ngày 05\/01\/2099/.test(r.loi || ""), "chưa tới giờ mở thì không chấm, báo giờ mở", r);
+  r = await goi("ln_nop", MA, "tuan-09-bai-1", { dt1: "two bottles of water" }, 2);
+  kiem(/mở lúc/.test(r.loi || ""), "chưa tới giờ mở thì không nộp vào hồ sơ được", r);
+  r = await goi("ln_cham", "tuan-09-bai-2", { dt1: "two bottles of water" });
+  kiem(r.kq && r.kq.diem == 1, "qua giờ mở thì chấm bình thường", r);
+  await vaiGoc();
+  await mot(`delete from public.dap_an_nghe where ma_bai like 'tuan-09-%'`);
   await mot(`delete from public.bai_lam where loai='nghe'`);
   // QĐ-029: không còn lời nào gọi học sinh là “con” trong các hàm trang thi và trang nghe.
   const conCon = (await mot(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace

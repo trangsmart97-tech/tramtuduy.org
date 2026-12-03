@@ -12,6 +12,7 @@
 //   2. Kiểm đáp án bằng đúng hàm noi_bo.ln_kiem_bai trên Postgres cục bộ. Có lỗi thì dừng.
 //   3. Viết phần công khai (không đáp án, không lời giải, không bản chép lời) vào <kho>/bai/<mã>.json và thêm bài vào
 //      <kho>/bai/danh-sach.json. Kiểm có tệp bản ghi trong <kho>/media/.
+//   Bài có "moLuc" (giờ mở, +07:00): trang khoá bài và máy chủ không chấm trước giờ đó (QĐ-060).
 //   4. Viết tệp SQL đáp án vào supabase/.temp/ (không vào git). Đưa lên thật: chạy lệnh in ra ở cuối, chỉ khi cô cho phép.
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
@@ -46,7 +47,9 @@ const themCau = (id, loai, c, rieng) => {
 };
 (bai.dienTu || []).forEach((c, i) => themCau("dt" + (i + 1), "dien", c, { dapAn: [].concat(c.dapAn || []), toiDaTu: 4 }));
 (bai.tracNghiem || []).forEach((c, i) => themCau("tn" + (i + 1), "chon", c, { dung: c.dung }));
-const da = { tieuDe: bai.tieuDe, tuan: bai.tuan, banChepLoi: bai.banChepLoi, cau };
+const moLuc = bai.moLuc || "";
+if (moLuc && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+07:00$/.test(moLuc)) dung("“moLuc” phải có dạng 2026-12-28T05:15:00+07:00.");
+const da = { tieuDe: bai.tieuDe, tuan: bai.tuan, banChepLoi: bai.banChepLoi, cau, ...(moLuc ? { moLuc } : {}) };
 
 // 2. Kiểm trên Postgres cục bộ
 const db = new PGlite({ extensions: { pgcrypto } });
@@ -55,7 +58,7 @@ create function auth.jwt() returns jsonb language sql stable as 'select ''{}''::
 const mig = path.join(KHO, "supabase/migrations");
 for (const f of fs.readdirSync(mig).sort()) await db.exec(fs.readFileSync(path.join(mig, f), "utf8"));
 await db.exec(fs.readFileSync(path.join(KHO, "supabase/seed/01_danh_muc.sql"), "utf8"));
-const loi = (await db.query(`select noi_bo.ln_kiem_bai($1) l`, [da])).rows.map((r) => r.l);
+const loi = (await db.query(`select noi_bo.ln_kiem_bai($1) l union all select noi_bo.ln_kiem_bai_gio_mo($1)`, [da])).rows.map((r) => r.l);
 const quaDai = Object.entries(cau).filter(([, k]) => k.loai === "dien" && k.dapAn.some((d) => d.trim().split(/\s+/).length > 4)).map(([id]) => id);
 if (quaDai.length) loi.push(`Câu ${quaDai.join(", ")}: có đáp án dài quá 4 từ.`);
 if (loi.length) { loi.forEach((l) => console.error("  - " + l)); dung(`bài ${ma} có ${loi.length} lỗi.`); }
@@ -64,7 +67,7 @@ if (loi.length) { loi.forEach((l) => console.error("  - " + l)); dung(`bài ${ma
 const media = String(bai.media || "");
 if (!media || !fs.existsSync(path.join(khoNghe, media))) dung(`chưa có tệp bản ghi ${media || "(media trống)"} trong kho luyennghe.`);
 const boDapAn = (c) => { const { dapAn, dung: _d, giaiThich, meo, doan, nhan, ...con } = c; return con; };
-const congKhai = { ma, tieuDe: bai.tieuDe, tuan: bai.tuan, bac: bai.bac, giong: bai.giong, thoiLuong: bai.thoiLuong, media,
+const congKhai = { ma, tieuDe: bai.tieuDe, tuan: bai.tuan, bac: bai.bac, giong: bai.giong, thoiLuong: bai.thoiLuong, ...(moLuc ? { moLuc } : {}), media,
   nguon: bai.nguon, viDu: bai.viDu, dienTu: (bai.dienTu || []).map(boDapAn), tracNghiem: (bai.tracNghiem || []).map(boDapAn),
   cumTu: bai.cumTu || [] };
 const chuoiCK = JSON.stringify({ ...congKhai, viDu: null });  // câu ví dụ được phép hiện sẵn đáp án
@@ -77,7 +80,7 @@ if (/banChepLoi|"dapAn"|"dung"|giaiThich/.test(chuoiCK)) dung("phần công khai
 fs.writeFileSync(path.join(khoNghe, "bai", ma + ".json"), JSON.stringify(congKhai, null, 2) + "\n");
 const tepDs = path.join(khoNghe, "bai/danh-sach.json");
 const ds = JSON.parse(fs.readFileSync(tepDs, "utf8")).filter((b) => b.ma !== ma && b.ma !== "bai-mau");
-ds.push({ ma, tieuDe: bai.tieuDe, tuan: bai.tuan, bac: bai.bac, giong: bai.giong, thoiLuong: bai.thoiLuong });
+ds.push({ ma, tieuDe: bai.tieuDe, tuan: bai.tuan, bac: bai.bac, giong: bai.giong, thoiLuong: bai.thoiLuong, ...(moLuc ? { moLuc } : {}) });
 ds.sort((a, b) => a.tuan - b.tuan || a.ma.localeCompare(b.ma));
 fs.writeFileSync(tepDs, JSON.stringify(ds, null, 2) + "\n");
 
