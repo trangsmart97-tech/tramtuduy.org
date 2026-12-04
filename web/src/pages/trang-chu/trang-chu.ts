@@ -95,20 +95,17 @@ export function chayTrangChu(goc: HTMLElement): () => void {
     if (h === "#noi-dung") { dich.setAttribute("tabindex", "-1"); dich.focus({ preventScroll: true }); }
   });
 
-  // Trang con chưa lên mạng (trang đích luyện thi lớp 6, chính sách bảo mật): tạm trỏ Zalo / ẩn,
-  // tự trở lại đúng đường dẫn khi trang đó đã có.
+  // Trang con chưa lên mạng (trang đích luyện thi lớp 6, chính sách bảo mật đang chờ cô duyệt):
+  // tạm trỏ Zalo / ẩn. Khi phiên Trang đích đẩy hai trang này lên, xoá đường dẫn tương ứng khỏi CHUA_LEN.
+  // (Không dò bằng fetch vì trang 404 để lại lỗi trong console.)
   const ZALO = "https://zalo.me/0703091449";
-  let huy = false;
-  don.push(() => { huy = true; });
-  const kiem = (duongDan: string, khiThieu: (a: HTMLAnchorElement) => void) => {
-    const ds = Array.from(goc.querySelectorAll<HTMLAnchorElement>(`a[href^="${duongDan}"]`));
-    if (!ds.length) return;
-    fetch(duongDan, { method: "HEAD", cache: "no-store" })
-      .then((r) => { if (!huy && !r.ok) ds.forEach(khiThieu); })
-      .catch(() => {});
-  };
-  kiem("/luyen-thi-lop-6/", (a) => { a.href = ZALO; a.rel = "noopener"; });
-  kiem("/chinh-sach-bao-mat/", (a) => { a.remove(); });
+  const CHUA_LEN = ["/luyen-thi-lop-6/", "/chinh-sach-bao-mat/"];
+  CHUA_LEN.forEach((duongDan) => {
+    goc.querySelectorAll<HTMLAnchorElement>(`a[href^="${duongDan}"]`).forEach((a) => {
+      if (duongDan === "/chinh-sach-bao-mat/") a.remove();
+      else { a.href = ZALO; a.rel = "noopener"; }
+    });
+  });
 
   return () => { don.forEach((f) => f()); };
 }
