@@ -1,8 +1,10 @@
-import { NavLink, Link } from "react-router-dom";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import { useNguoiDung } from "../lib/nguoiDung";
 
 export function DauTrang() {
   const { email, vai, dangXuat } = useNguoiDung();
+  // Trang chủ mới (cô duyệt 04/12/2026) có thanh trên và chân trang riêng.
+  if (useLocation().pathname === "/") return null;
   return (
     <header className="dau-trang">
       <div className="khung">
@@ -26,6 +28,7 @@ export function DauTrang() {
 }
 
 export function ChanTrang() {
+  if (useLocation().pathname === "/") return null;
   return (
     <footer className="chan-trang">
       <div className="khung">

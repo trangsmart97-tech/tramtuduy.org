@@ -160,7 +160,13 @@ type Sao = { a: number; r: number; z: number; pha: number; nhanh: number };
 type Hat = { x: number; y: number; r: number; vy: number; lac: number; pha: number; loai: 0 | 1 | 2; xoay: number; vx?: number; tuoi?: number; song?: number };
 type Vong = { x: number; y: number; t: number; song: number; m: number; lon: number };
 
+// Trang chủ mới (cô duyệt 04/12/2026) có nền riêng: không vẽ nền động ở trang chủ.
 export default function NenSong() {
+  const { pathname } = useLocation();
+  return pathname === "/" ? null : <NenSongVe />;
+}
+
+function NenSongVe() {
   const ref = useRef<HTMLCanvasElement>(null);
   const refTruoc = useRef<HTMLCanvasElement>(null);
   const loc = useLocation();
