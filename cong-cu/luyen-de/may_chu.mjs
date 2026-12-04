@@ -56,17 +56,25 @@ await db.exec(`insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0an000
                set role anon;`);
 // Một cô thử (quản trị) để thử trang Luyện đề trên cổng: mọi lần gọi ld_co_* đóng vai cô này. Chỉ có trên máy thử.
 await db.exec(`reset role; insert into public.nhan_su (email, ho_ten, vai, quan_tri) values ('co.thu@vi-du.test', 'Cô thử', 'giang_day', true); set role anon;`);
-const KIEU = { p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int" };
+// Biến THEO_DOI_MAU (tuỳ chọn): hai bạn giả (không phải học sinh mẫu) có ô theo dõi ba tuần gần nhất, để xem bảng của cô.
+if (process.env.THEO_DOI_MAU) await db.exec(`reset role;
+  insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-TD1', 'Bạn Thử Một', 'lop5'), ('THU-TD2', 'Bạn Thử Hai', 'lop5');
+  insert into public.theo_doi_tuan (hoc_sinh_id, tuan_ngay, gio_ngu, phut_hoc, nang_luong, nguoi_dien)
+  select h.id, noi_bo.tn_tuan(now()) - 7 * g, case when h.ma_hs = 'THU-TD1' then 8 else 9.5 end, 60 + 15 * g,
+         case when h.ma_hs = 'THU-TD1' then 2 else 4 end, case when g = 1 then 'phu_huynh' else 'hoc_sinh' end
+  from public.hoc_sinh h, generate_series(0, 2) g where h.ma_hs like 'THU-TD%';
+  set role anon;`);
+const KIEU = { p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 let hang = Promise.resolve();
 http.createServer((q, a) => {
   const u = q.url.split("?")[0];
   if (q.method === "OPTIONS") { a.writeHead(204, CORS); return a.end(); }
-  if (q.method === "POST" && /^\/rest\/v1\/rpc\/l[dn]_/.test(u)) {
+  if (q.method === "POST" && /^\/rest\/v1\/rpc\/(l[dn]|tn)_/.test(u)) {
     let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
       const ham = u.slice(13).replace(/[^a-z_]/g, ""), d = JSON.parse(than || "{}"), ts = [], gt = [];
       for (const [k, v] of Object.entries(d)) { gt.push(typeof v === "object" && v !== null ? JSON.stringify(v) : v); ts.push(`${k.replace(/[^a-z_]/g, "")} => $${gt.length}::${KIEU[k] || "text"}`); }
-      const laCo = ham.startsWith("ld_co_");
+      const laCo = /^(ld|tn)_co_/.test(ham);
       try {
         if (laCo) await db.exec(`set role authenticated; select set_config('request.jwt.claims','{"email":"co.thu@vi-du.test"}',false);`);
         const r = await db.query(`select public.${ham}(${ts.join(", ")}) as r`, gt);

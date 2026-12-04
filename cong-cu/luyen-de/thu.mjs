@@ -520,5 +520,127 @@ console.log("11. Hình câu Tầng 3 và bài viết ở nhà nộp ảnh (QĐ-0
     kiem(mau.test(trang), "thi.html: " + ten);
 }
 
+console.log("13. Theo dõi tuần và bài tự kiểm CỐT LÕI (QĐ-063, QĐ-065, QĐ-067)");
+{
+  await vaiGoc();
+  // 13a. Tuần tính theo Chủ nhật cuối tuần, giờ Việt Nam.
+  const tuan = async (luc) => (await mot(`select noi_bo.tn_tuan($1::timestamptz)::text t`, [luc]))[0].t;
+  kiem(await tuan("2026-12-20T21:00:00+07:00") === "2026-12-20", "tối Chủ nhật 20/12 là tuần đến 20/12");
+  kiem(await tuan("2026-12-19T09:00:00+07:00") === "2026-12-20", "thứ Bảy 19/12 tính vào tuần đến 20/12");
+  kiem(await tuan("2026-12-20T17:30:00Z") === "2026-12-20", "0 giờ 30 thứ Hai 21/12 giờ Việt Nam (điền muộn) vẫn là tuần đến 20/12");
+  kiem(await tuan("2026-12-25T21:00:00+07:00") === "2026-12-20", "thứ Sáu 25/12 điền muộn cho tuần đến 20/12");
+  kiem(await tuan("2026-12-26T00:30:00+07:00") === "2026-12-27", "thứ Bảy 26/12 là tuần đến 27/12");
+
+  // 13b. Ghi: mở từ 19/12, giá trị trong khoảng, mỗi bạn một dòng mỗi tuần.
+  const ghi = async (hs, luc, g, p, n, ai = "hoc_sinh") => { try { return { kq: (await mot(`select noi_bo.tn_ghi($1,$2::timestamptz,$3,$4,$5,$6) r`, [hs, luc, g, p, n, ai]))[0].r }; } catch (e) { return { loi: e.message }; } };
+  r = await ghi(hsAn, "2026-12-18T20:00:00+07:00", 9, 60, 4); kiem(/mở từ thứ Bảy 19\/12/.test(r.loi || ""), "trước 19/12 chưa điền được", r);
+  r = await ghi(hsAn, "2026-12-20T20:00:00+07:00", 9.5, 45, 2); kiem(r.kq && r.kq.tuanNgay === "2026-12-20", "tối Chủ nhật 20/12 điền được", r);
+  r = await ghi(hsAn, "2026-12-21T07:00:00+07:00", 9, 45, 2); kiem(r.kq && r.kq.tuanNgay === "2026-12-20", "điền lại sáng thứ Hai: vẫn tuần 20/12", r);
+  const dongAn = await mot(`select * from public.theo_doi_tuan where hoc_sinh_id=$1`, [hsAn]);
+  kiem(dongAn.length === 1 && Number(dongAn[0].gio_ngu) === 9, "điền lại thì bản mới thay bản cũ, không thêm dòng", dongAn);
+  for (const [g, p, n, ten] of [[8.25, 30, 3, "giờ ngủ lẻ 15 phút"], [4, 30, 3, "giờ ngủ dưới 5"], [9, 700, 3, "quá 600 phút"], [9, 30, 6, "năng lượng 6"], [9, 30, 0, "năng lượng 0"]]) {
+    r = await ghi(hsAn, "2026-12-27T20:00:00+07:00", g, p, n); kiem(r.loi, "chặn " + ten, r);
+  }
+  r = await ghi(hsAn, "2026-12-27T20:00:00+07:00", 8, 30, 1, "phu_huynh"); kiem(r.kq, "tuần 27/12 ba mẹ điền", r);
+  const hsKhoe = (await mot(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-TN1', 'Bạn Khoẻ', 'lop5') returning id`))[0].id;
+  const hsCach = (await mot(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-TN2', 'Bạn Cách Tuần', 'lop5') returning id`))[0].id;
+  await ghi(hsKhoe, "2026-12-20T20:00:00+07:00", 9.5, 60, 2); await ghi(hsKhoe, "2026-12-27T20:00:00+07:00", 9.5, 60, 5);
+  const MATN = "thu0tn0000000000000000000001";
+  await mot(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1, $2)`, [hsKhoe, MATN]);
+  await ghi(hsCach, "2026-12-20T20:00:00+07:00", 9, 60, 2); await ghi(hsCach, "2027-01-03T20:00:00+07:00", 8.5, 60, 1);
+
+  // 13c. Bảng cho cô: đánh dấu đúng luật, không có học sinh mẫu.
+  const bang = async (luc, n) => (await mot(`select noi_bo.tn_bang($1::timestamptz, $2) b`, [luc, n]))[0].b;
+  let b = await bang("2026-12-27T21:00:00+07:00", 4);
+  const timHs = (bg, id) => bg.lop.flatMap((l) => l.hocSinh).find((h) => h.id === id);
+  kiem(b.tuan.length === 4 && b.tuan[0] === "2026-12-27" && b.tuan[3] === "2026-12-06", "bảng 4 tuần, tuần mới nhất trước", b.tuan);
+  let x = timHs(b, hsAn); kiem(x && x.nangLuongThap && x.nguIt && x.tuan.length === 2 && x.tuan[0].nguoi === "phu_huynh", "An: năng lượng ≤ 2 hai tuần liền và ngủ 8 giờ: hai dấu", x);
+  x = timHs(b, hsKhoe); kiem(x && !x.nangLuongThap && !x.nguIt, "bạn chỉ một tuần năng lượng thấp, ngủ 9 giờ 30: không dấu", x);
+  x = timHs(b, hsCach); kiem(x && !x.nangLuongThap && !x.nguIt && x.tuan.length === 1, "bảng không lấy tuần sau ngày xem", x);
+  b = await bang("2027-01-03T21:00:00+07:00", 6);
+  x = timHs(b, hsCach); kiem(x && !x.nangLuongThap && !x.nguIt, "năng lượng thấp hai lần cách một tuần: không tính hai tuần liền; 8 giờ 30 không tính là dưới 8 giờ 30", x);
+  kiem(!timHs(b, hsBinh), "bảng không có học sinh mẫu");
+
+  // 13d. Quyền: khách, phụ huynh, cô.
+  await vaiKhach();
+  kiem((await mot(`select count(*)::int n from public.theo_doi_tuan`))[0].n === 0, "khách không đọc bảng theo dõi tuần");
+  r = await goi("tn_vao", "sai-ma"); kiem(/Đường dẫn chưa đúng/.test(r.loi || ""), "mã sai bị chặn", r);
+  r = await goi("tn_vao", MATN); kiem(r.kq && r.kq.ten === "Bạn Khoẻ" && "daDienLuc" in r.kq && Array.isArray(r.kq.tuKiem) && !("gioNgu" in r.kq), "bạn vào bằng mã riêng, trang không trả lại số đã điền", r);
+  r = await goi("tn_ghi", MATN, 9, 60, 3);
+  kiem(Date.now() < Date.parse("2026-12-19T00:00:00+07:00") ? /mở từ thứ Bảy/.test(r.loi || "") : !!r.kq, "bạn ghi qua mã riêng (trước 19/12 thì báo chưa mở)", r);
+  r = await goi("tn_co_bang", 6); kiem(/permission denied/.test(r.loi || ""), "khách không xem bảng của cô", r);
+  r = await goi("tn_ph_ghi", hsAn, 9, 60, 3); kiem(/permission denied/.test(r.loi || ""), "khách không gọi hàm của ba mẹ", r);
+  await vaiCo("me.an@vi-du.test");
+  r = await goi("tn_ph_vao", hsAn); kiem(r.kq && r.kq.tuanNgay, "mẹ của An mở ô của An", r);
+  r = await goi("tn_ph_vao", hsBinh); kiem(/Chỉ ba mẹ/.test(r.loi || ""), "mẹ của An không mở ô của Bình", r);
+  r = await goi("tn_ph_ghi", hsBinh, 9, 60, 3); kiem(/Chỉ ba mẹ/.test(r.loi || ""), "mẹ của An không ghi cho Bình", r);
+  kiem((await mot(`select count(*)::int n from public.theo_doi_tuan`))[0].n === 0, "phụ huynh không đọc thẳng bảng theo dõi tuần");
+  r = await goi("tn_co_bang", 6); kiem(/Chỉ các cô/.test(r.loi || ""), "phụ huynh không xem bảng của cô", r);
+  await vaiCo("co.cham@vi-du.test");
+  r = await goi("tn_co_bang", 6); kiem(r.kq && r.kq.tuan.length === 6 && Array.isArray(r.kq.lop), "cô xem bảng theo lớp", r);
+  kiem((await mot(`select count(*)::int n from public.theo_doi_tuan`))[0].n >= 6, "cô đọc được bảng theo dõi tuần");
+  await vaiGoc();
+  const quyen = async (ham, vai) => (await mot(`select has_function_privilege($1, $2, 'execute') a`, [vai, ham]))[0].a;
+  kiem(await quyen("public.tn_ghi(text,numeric,integer,integer)", "anon") && !(await quyen("public.tn_co_bang(integer)", "anon")) && !(await quyen("noi_bo.tn_ghi(uuid,timestamptz,numeric,integer,integer,text)", "authenticated")), "quyền gọi hàm đúng vai");
+
+  // 13e. Bài tự kiểm: không bấm giờ, xem đáp án ngay khi nộp, điểm vào hồ sơ loại tu_kiem.
+  const goc = { nhom: "Toán", chuDe: "TO04", kyNang: "KN01", bloom: "Nhớ", diem: 1, loai: "chon" };
+  const deTk = { ma: "cot-loi-tuan-1", tieuDe: "Tự kiểm CỐT LÕI tuần 1", khongBamGio: true, phan: [{ ten: "Phần B", muc: [
+    { id: "b1", loai: "chon", cau: "Câu một?", luaChon: ["Một", "Hai"] }, { id: "b2", loai: "chon", cau: "Câu hai?", luaChon: ["Ba", "Bốn"] }] }] };
+  const daTk = { cau: { b1: { ...goc, dung: 0, giaiThich: "Vì một." }, b2: { ...goc, dung: 1, giaiThich: "Vì bốn." } } };
+  const deTkDb = JSON.parse(JSON.stringify(deTk)); deTkDb.phan[0].phut = 7 * 24 * 60;
+  kiem((await mot(`select noi_bo.ld_kiem_de($1,$2) l`, [deTkDb, daTk])).length === 0, "đề tự kiểm mẫu qua ld_kiem_de");
+  await mot(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, noi_dung) values ('cot-loi-tuan-1', $1, 'tu_kiem', 2, 1, now() - interval '1 hour', now() + interval '6 days', $2)`, [deTk.tieuDe, deTkDb]);
+  await mot(`insert into public.dap_an_de (ma_de, noi_dung) values ('cot-loi-tuan-1', $1)`, [daTk]);
+  await vaiKhach();
+  r = await goi("tn_vao", MATN); kiem(r.kq && r.kq.tuKiem.length === 1 && r.kq.tuKiem[0].ma === "cot-loi-tuan-1" && r.kq.tuKiem[0].daNop === false, "trang tuần này liệt kê bài tự kiểm đang mở", r);
+  r = await goi("ld_vao", MATN, "cot-loi-tuan-1"); kiem(r.kq && r.kq.khongBamGio === true, "ld_vao báo không bấm giờ", r);
+  r = await goi("ld_vao", MATN, "de-mau"); kiem(r.kq && r.kq.khongBamGio === false, "đề thường vẫn bấm giờ", r);
+  r = await goi("ld_bat_dau", MATN, "cot-loi-tuan-1", null); kiem(r.kq && r.kq.de.khongBamGio === true && !JSON.stringify(r.kq).includes("Vì bốn"), "bắt đầu bài tự kiểm, không lộ đáp án", r);
+  r = await goi("ld_nop", MATN, "cot-loi-tuan-1", { b1: 0, b2: 0 }, []);
+  kiem(r.kq && r.kq.diemMay === 1 && r.kq.toiDaMay === 2 && r.kq.chiTiet && r.kq.chiTiet.b2.dung === false && r.kq.de && r.kq.khongBamGio === true, "nộp xong xem đáp án từng câu ngay", r);
+  r = await goi("tn_vao", MATN); kiem(r.kq && r.kq.tuKiem[0].daNop === true, "trang tuần này ghi bạn đã làm", r);
+  await vaiGoc();
+  const bTk = await mot(`select * from public.bai_lam where hoc_sinh_id=$1 and ma_bai='cot-loi-tuan-1'`, [hsKhoe]);
+  kiem(bTk.length === 1 && bTk[0].loai === "tu_kiem" && bTk[0].do_tin_cay === 2 && bTk[0].tuan === 1 && Number(bTk[0].diem) === 1 && !/sau giờ/.test(bTk[0].ghi_chu || ""), "điểm vào hồ sơ: loại tu_kiem, độ tin cậy 2, tuần 1, không ghi nộp muộn", bTk);
+  kiem((await mot(`select count(*)::int n from public.cau_tra_loi where bai_lam_id=$1 and ma_chu_de='TO04'`, [bTk[0].id]))[0].n === 2, "câu tự kiểm đủ nhãn chủ đề");
+
+  // 13f. dang_de.mjs với mã cot-loi-tuan-n.
+  const { execFileSync } = await import("child_process"); const os = await import("os");
+  const tam = fs.mkdtempSync(path.join(os.tmpdir(), "thu-tu-kiem-"));
+  const chay = (d, a) => {
+    fs.writeFileSync(path.join(tam, d.ma + ".json"), JSON.stringify(d)); fs.writeFileSync(path.join(tam, d.ma + ".dapan.json"), JSON.stringify(a));
+    try { return { ra: execFileSync(process.execPath, [path.join(REPO, "cong-cu/luyen-de/dang_de.mjs"), "--de", path.join(tam, d.ma + ".json"), "--thu"], { encoding: "utf8", stdio: "pipe" }) }; }
+    catch (e) { return { loi: String(e.stderr || e.message) }; }
+  };
+  const deTk2 = { ...deTk, ma: "cot-loi-tuan-92", moDe: "2026-12-25T06:00:00+07:00", dongDe: "2027-01-03T22:00:00+07:00" };
+  r = chay(deTk2, daTk); kiem(/loại tu_kiem, độ tin cậy 2, tuần 92/.test(r.ra || ""), "mã cot-loi-tuan-92 (bài thử) đăng thành loại tu_kiem, độ tin cậy 2, tuần 92", r);
+  const sqlTk = path.join(REPO, "supabase/.temp/dang-de-cot-loi-tuan-92.sql");
+  kiem(fs.existsSync(sqlTk) && /"phut":13920/.test(fs.readFileSync(sqlTk, "utf8")), "phần không ghi phút thì lấy trọn khoảng mở đề (13920 phút)");
+  fs.rmSync(sqlTk, { force: true });
+  r = chay({ ...deTk2, khongBamGio: undefined }, daTk); kiem(/phải ghi "khongBamGio": true/.test(r.loi || ""), "thiếu khongBamGio thì dừng", r);
+  const deTl = JSON.parse(JSON.stringify(deTk2)); deTl.phan[0].muc[1].loai = "tuluan";
+  r = chay(deTl, { cau: { b1: daTk.cau.b1, b2: { ...goc, loai: "tuluan" } } }); kiem(/chỉ có câu máy chấm/.test(r.loi || ""), "câu tự luận trong bài tự kiểm thì dừng", r);
+  r = chay({ ...deTk2, ma: "tang3-tuan-2-thu-kbg", phan: [{ ...deTk2.phan[0], phut: 20 }] }, daTk); kiem(/chỉ đề tự kiểm/.test(r.loi || ""), "đề thường ghi khongBamGio thì dừng", r);
+  fs.rmSync(tam, { recursive: true, force: true });
+
+  // 13g. Trang web: luyende không bấm giờ; luyennghe gắn ✚ và cữ sáng tự chọn; cổng gắn ✚ cho Trạm kiến thức mới.
+  const thi = fs.readFileSync(path.resolve(process.env.LUYENDE || path.join(DA, "..", "luyende.tramtuduy.org"), "thi.html"), "utf8");
+  for (const [mau, ten] of [[/khongBamGio = d\.khongBamGio === true/, "đọc cờ không bấm giờ"], [/khongBamGio \? Promise\.resolve\(\)/, "không bật toàn màn hình"],
+    [/\$\("dong-ho"\)\.hidden = !!tt\.khongBamGio/, "ẩn đồng hồ"], [/\(tt && tt\.khongBamGio\)\) return;/, "không ghi lần rời trang"], [/tramtuduy\.org\/#\/tuan\?ma=/, "dẫn tới ô theo dõi tuần"]])
+    kiem(mau.test(thi), "thi.html: " + ten);
+  const ln = path.resolve(process.env.LUYENNGHE || path.join(DA, "..", "luyennghechatluongcao"));
+  const lnTrang = fs.readFileSync(path.join(ln, "index.html"), "utf8"), ht = JSON.parse(fs.readFileSync(path.join(ln, "bai/hanh-trinh.json"), "utf8"));
+  kiem(/✚ MỞ RỘNG, tự chọn/.test(lnTrang) && /3 bài nghe ✚ mở rộng tự chọn/.test(lnTrang), "luyennghe: nhãn ✚ cho nghe mở rộng");
+  kiem(ht.lichNgay.length === 7 && ht.lichNgay.every((d) => /^Tự chọn: 5:15/.test(d.sang)) && /Cữ sáng 5:15 là tự chọn/.test(lnTrang) && /, tự chọn\): /.test(lnTrang), "luyennghe: cữ sáng 5:15 ghi tự chọn ở cả bảy ngày");
+  const web = (f) => fs.readFileSync(path.join(REPO, "web/src", f), "utf8");
+  kiem(/✚ MỞ RỘNG · tự chọn/.test(web("pages/HoSo.tsx")) && /laMoRong/.test(web("pages/HoSo.tsx")), "hồ sơ: nhãn ✚ cho Trạm kiến thức mới");
+  kiem((await mot(`select count(*)::int n from public.chu_de where ma ~ '^MO[0-9]+$' and ten_day_du like 'Trạm kiến thức mới%'`))[0].n === 18, "18 Trạm kiến thức mới mang mã MO");
+  const tdt = web("pages/TheoDoiTuan.tsx").replace(/\/\/.*$/gm, "");
+  kiem(!/[^\p{L}](con|cháu|em)[^\p{L}]/u.test(tdt.match(/"[^"]*"|`[^`]*`|>[^<{]+</g).join(" ")), "trang theo dõi tuần gọi “bạn”");
+  kiem(/path="\/tuan"/.test(web("App.tsx")) && /path="\/nhan-su\/theo-doi-tuan"/.test(web("App.tsx")), "cổng có trang tuần này và bảng của cô");
+  await mot(`delete from public.hoc_sinh where ma_hs like 'THU-TN%'`);
+}
+
 console.log(`\nKết quả: ${soDat} đạt, ${soLoi} sai.`);
 process.exit(soLoi ? 1 : 0);

@@ -21,7 +21,7 @@ export const LOAI_LOI: Record<string, { ten: string; giai_thich: string }> = {
 };
 export const LOAI_BAI: Record<string, string> = {
   dau_vao: "Bài thi đầu vào", moc: "Bài kiểm tra Mốc", thuc_chien: "Thực chiến Chủ nhật", de: "Đề thi", tang3: "Tầng 3 của phiếu",
-  nghe: "Bài nghe", lab: "Phòng thí nghiệm", bai_viet: "Bài viết đoạn", loi_giai: "Lời giải Toán", de_giay: "Đề giấy",
+  nghe: "Bài nghe", tu_kiem: "Tự kiểm CỐT LÕI tuần", lab: "Phòng thí nghiệm", bai_viet: "Bài viết đoạn", loi_giai: "Lời giải Toán", de_giay: "Đề giấy",
 };
 export const DO_TIN_CAY: Record<number, string> = { 1: "Có giám sát trên lớp", 2: "Tầng 3 làm trên web", 3: "Cô chấm theo barem", 4: "Con tự đánh giá" };
 

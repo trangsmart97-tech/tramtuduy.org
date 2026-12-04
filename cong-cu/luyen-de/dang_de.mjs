@@ -45,14 +45,28 @@ if (!thamSo.dong && !de.dongDe) dung("thiếu giờ đóng: ghi --dong hoặc \"
 const mo = moc(thamSo.mo || de.moDe, "mo"), dong = moc(thamSo.dong || de.dongDe, "dong");
 const phutAnh = Number((de.phan || []).slice(-1)[0]?.phutNopAnh) || 0;
 if (dong <= mo) dung("--dong phải sau --mo.");
+// Bài tự kiểm Phần B của CỐT LÕI TUẦN n (QĐ-063): mã cot-loi-tuan-n, "khongBamGio": true, không bấm giờ.
+// Phần nào không ghi "phut" thì lấy trọn khoảng mở đề; mọi câu phải để máy chấm (không câu "tuluan"), bạn xem đáp án ngay khi nộp.
+const laTuKiem = thamSo.loai ? thamSo.loai === "tu_kiem" : /^cot-loi-tuan-\d+$/.test(ma);
+if (laTuKiem) {
+  if (de.khongBamGio !== true) dung(`đề tự kiểm ${ma} phải ghi "khongBamGio": true ở gốc tệp đề.`);
+  const cuaSo = Math.floor((Date.parse(dong) - Date.parse(mo)) / 60000);
+  for (const p of de.phan || []) {
+    if (p.phutNopAnh) dung(`đề tự kiểm ${ma}: không dùng "phutNopAnh".`);
+    if (p.phut === undefined) p.phut = cuaSo;
+    for (const m of p.muc || []) if (m.loai === "tuluan") dung(`đề tự kiểm ${ma}: câu ${m.id} là "tuluan"; bài tự kiểm chỉ có câu máy chấm (chon, dien, viet).`);
+  }
+  const soCauTk = (de.phan || []).reduce((s, p) => s + (p.muc || []).filter((m) => m.loai !== "doan").length, 0);
+  if (soCauTk !== 10) console.warn(`LƯU Ý: đề tự kiểm ${ma} có ${soCauTk} câu (QĐ-063 ghi 10 câu).`);
+} else if (de.khongBamGio) dung(`chỉ đề tự kiểm (mã cot-loi-tuan-n) mới được ghi "khongBamGio".`);
 const tongPhut = (de.phan || []).reduce((s, p) => s + Number(p.phut || 0), 0) + phutAnh;
 if ((Date.parse(dong) - Date.parse(mo)) / 60000 < tongPhut) console.warn(`LƯU Ý: khoảng mở đề ngắn hơn tổng thời gian các phần (${tongPhut} phút).`);
-const loai = thamSo.loai || (ma === "dau-vao" ? "dau_vao" : /^moc-/.test(ma) ? "moc" : /^thuc-chien/.test(ma) ? "thuc_chien" : /^tang3-/.test(ma) ? "tang3" : /^bai-viet-/.test(ma) ? "bai_viet" : "de");
+const loai = thamSo.loai || (laTuKiem ? "tu_kiem" : ma === "dau-vao" ? "dau_vao" : /^moc-/.test(ma) ? "moc" : /^thuc-chien/.test(ma) ? "thuc_chien" : /^tang3-/.test(ma) ? "tang3" : /^bai-viet-/.test(ma) ? "bai_viet" : "de");
 // Đề có giám sát (đầu vào, Mốc, Thực chiến) không xáo phương án: cô chữa bài theo chữ cái, bản giấy phải khớp bản web
 // (tầng 5 lần 2, đề đầu vào, việc 12). Công cụ không bao giờ tự bật xáo; tệp đề tự bật thì dừng, trừ khi cô đã cho phép.
 if (de.xaoPhuongAn && ["dau_vao", "moc", "thuc_chien"].includes(loai) && !thamSo["co-cho-xao"])
   dung(`đề ${ma} (loại ${loai}) đang bật xaoPhuongAn. Đề có giám sát giữ nguyên thứ tự phương án. Chỉ thêm --co-cho-xao khi cô Trang đã quyết khác.`);
-const doTinCay = Number(thamSo["do-tin-cay"] || (loai === "tang3" ? 2 : loai === "bai_viet" ? 3 : 1));
+const doTinCay = Number(thamSo["do-tin-cay"] || (loai === "tang3" || loai === "tu_kiem" ? 2 : loai === "bai_viet" ? 3 : 1));
 // Bài viết ở nhà (QĐ-048): bạn gõ hoặc nộp ảnh bài viết tay, nên đề phải có câu "tuluan"; "soAnhToiDa" từ 1 đến 10.
 {
   const moiCau = (de.phan || []).flatMap((p) => p.muc || []);

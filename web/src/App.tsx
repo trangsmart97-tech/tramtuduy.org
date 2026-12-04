@@ -9,6 +9,7 @@ import BaoCaoTuan from "./pages/BaoCaoTuan";
 import NhanSuTrang from "./pages/NhanSu";
 import LuyenDe from "./pages/LuyenDe";
 import { DangNhap, TaiKhoan } from "./pages/DangNhap";
+import { BangTheoDoiTuan, TrangTuanNay } from "./pages/TheoDoiTuan";
 
 function CuonLenDau() {
   const { pathname } = useLocation();
@@ -30,6 +31,8 @@ export default function App() {
           <Route path="/ho-so/:id/bao-cao/:tuan" element={<BaoCaoTuan />} />
           <Route path="/nhan-su" element={<NhanSuTrang />} />
           <Route path="/nhan-su/luyen-de" element={<LuyenDe />} />
+          <Route path="/nhan-su/theo-doi-tuan" element={<BangTheoDoiTuan />} />
+          <Route path="/tuan" element={<TrangTuanNay />} />
           <Route path="/dang-nhap" element={<DangNhap />} />
           <Route path="/tai-khoan" element={<TaiKhoan />} />
           <Route path="*" element={<div className="dang-tai">Không tìm thấy trang này.</div>} />

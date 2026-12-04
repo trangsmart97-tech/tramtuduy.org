@@ -7,6 +7,11 @@ import {
 } from "../lib/hoSo";
 import { CotDon, DuongDiem, ThanhDich, useGoiY } from "../components/BieuDo";
 import { BangXemThu } from "../components/Khung";
+import { useNguoiDung } from "../lib/nguoiDung";
+import { KhoiTheoDoiPhuHuynh } from "./TheoDoiTuan";
+
+// Trạm kiến thức mới (mã MO01–MO18) là phần mở rộng tự chọn (QĐ-063, QĐ-065): gắn nhãn ✚, không tính vào số trạm phải vững.
+const laMoRong = (cd: { ma: string; ten_day_du: string | null }) => /^MO\d+$/.test(cd.ma) || (cd.ten_day_du ?? "").startsWith("Trạm kiến thức mới");
 
 export function TrangHoSoMau() {
   const [id, setId] = useState<string | null>(null);
@@ -38,6 +43,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const [bang, setBang] = useState<Record<string, boolean>>({});
   const doi = (k: string) => setBang((b) => ({ ...b, [k]: !b[k] }));
   const goiY = useGoiY();
+  const { con } = useNguoiDung();
+  const laPhuHuynh = con.some((c) => c.id === hs.id);
 
   const baiById = useMemo(() => new Map(baiLam.map((b) => [b.id, b])), [baiLam]);
   const cauXep = useMemo(() => cau.filter((c) => (baiById.get(c.bai_lam_id)?.do_tin_cay ?? 4) <= 2), [cau, baiById]);
@@ -55,7 +62,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   });
   const moc = baiLam.filter((b) => b.loai === "moc");
 
-  const daHoc = kq.filter((k) => (k.cd.tuan ?? 99) <= tuanNay);
+  const daHoc = kq.filter((k) => (k.cd.tuan ?? 99) <= tuanNay && !laMoRong(k.cd));
+  const moRongDaMo = kq.filter((k) => (k.cd.tuan ?? 99) <= tuanNay && laMoRong(k.cd));
   const demTT = (t: string) => daHoc.filter((k) => k.tt === t).length;
 
   const theoKN = gomTheo(cauXep, (c) => c.ma_ky_nang);
@@ -69,6 +77,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const theoLoi = gomTheo(coLoi, (c) => c.loai_loi);
   const cotLoi = Object.entries(LOAI_LOI).map(([k, v]) => ({ ten: v.ten, gt: theoLoi.get(k)?.n ?? 0, phu: `${theoLoi.get(k)?.n ?? 0} câu. ${v.giai_thich}` }));
 
+  const tuKiem = baiLam.filter((b) => b.loai === "tu_kiem").sort((a, b) => a.ngay.localeCompare(b.ngay));
   const tang3 = baiLam.filter((b) => b.loai === "tang3").sort((a, b) => (b.ngay.localeCompare(a.ngay)));
   const tieuChi = (loai: string) => {
     const bais = baiLam.filter((b) => b.loai === loai).sort((a, b) => a.ngay.localeCompare(b.ngay));
@@ -116,6 +125,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
         </div>
       </section>
 
+      {laPhuHuynh && <KhoiTheoDoiPhuHuynh hocSinhId={hs.id} />}
+
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Ba việc của tuần này</h2><span className="nguon">Rút từ những chỗ con còn vướng</span></div>
         <div className="ba-viec">{viec.map((v, i) => (<div className="the" key={i}><div className="so-tt">VIỆC {i + 1}</div><h3 style={{ fontSize: 17 }}>{v.viec}</h3><p className="nho" style={{ margin: 0 }}>{v.viSao}</p></div>))}</div>
@@ -139,7 +150,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Bản đồ hành trình: các trạm kiến thức</h2><span className="nguon">Đã học {daHoc.length} trạm: {demTT("vung")} vững · {demTT("luyen")} đang luyện · {demTT("moi")} mới học · {demTT("on")} cần ôn lại</span></div>
+        <div className="tieu"><h2>Bản đồ hành trình: các trạm kiến thức</h2><span className="nguon">Đã học {daHoc.length} trạm: {demTT("vung")} vững · {demTT("luyen")} đang luyện · {demTT("moi")} mới học · {demTT("on")} cần ôn lại{moRongDaMo.length ? ` · thêm ${moRongDaMo.length} trạm ✚ mở rộng tự chọn (${moRongDaMo.filter((k) => k.so_cau > 0).length} trạm con đã làm)` : ""}</span></div>
         <p className="gt nho">“Đã vững” nghĩa là con làm ít nhất 6 câu, ở ít nhất hai lần cách nhau một tuần, đúng từ 80%. Dưới 4 câu, hồ sơ ghi “chưa đủ dữ liệu” và chưa kết luận.</p>
         <div className="bang-chu-thich" style={{ margin: "8px 0 16px" }}>{(["vung", "luyen", "moi", "on", "chua"] as const).map((t) => <TT key={t} tt={t} />)}</div>
         <div className="ban-do">
@@ -151,6 +162,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
                   <div key={k.cd.ma} className={`tram ${k.tt}`} tabIndex={0}
                     onMouseMove={(e) => goiY.hien(e, <><b>{k.cd.ten_tre}</b><br />{k.cd.nhom_mon} · {k.cd.ma} · bậc cao nhất: {k.cd.bloom}<br />{k.so_cau ? `Đúng ${k.dung} trên ${k.so_cau} câu, qua ${k.so_lan} lần làm. Lần cuối: ${ngayVN(k.lan_cuoi)}` : "Chưa có câu nào"}{k.so_cau > 0 && !k.du_lieu_du ? <><br />Chưa đủ dữ liệu để kết luận.</> : null}</>)}
                     onMouseLeave={goiY.an} onFocus={(e) => goiY.hien(e, <><b>{k.cd.ten_tre}</b>: {TEN_TT[k.tt].ten}</>)} onBlur={goiY.an}>
+                    {laMoRong(k.cd) && <div className="rat-nho" style={{ fontWeight: 600, color: "var(--dat)", letterSpacing: ".04em" }}>✚ MỞ RỘNG · tự chọn</div>}
                     <div className="ten">{k.cd.ten_tre}</div>
                     <div className="dong"><span>{k.cd.nhom_mon}</span><TT tt={k.tt} /></div>
                   </div>
@@ -187,6 +199,19 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
           <p className="gt nho">{coLoi.length} câu sai, chia theo bốn loại lỗi. Mỗi loại cần một cách sửa khác nhau.</p>
           <CotDon cot={cotLoi} donVi="" moTa="Số câu sai theo loại lỗi" />
         </div>
+      </div></section>
+
+      <section className="phan"><div className="khung">
+        <div className="tieu"><h2>Nhớ lâu: tự kiểm CỐT LÕI cuối tuần</h2><span className="nguon">10 câu không nhìn phiếu, không bấm giờ · {tuKiem.length} tuần</span></div>
+        {tuKiem.length === 0
+          ? <p className="nho">Chưa có bài tự kiểm nào. Mỗi thứ Sáu từ 18/12/2026, con làm Phần B của CỐT LÕI TUẦN trên luyende; điểm hiện ở đây.</p>
+          : <div className="bang-bao"><table>
+              <thead><tr><th>Tuần</th><th>Ngày làm</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Tỷ lệ</th></tr></thead>
+              <tbody>{tuKiem.map((b) => (
+                <tr key={b.id}><td>{b.tuan ? `Tuần ${b.tuan}` : (b.ten_bai ?? "")}</td><td>{ngayVN(b.ngay)}</td><td className="so">{b.diem ?? 0}/{b.diem_toi_da ?? 0}</td>
+                  <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(b.diem ?? 0, b.diem_toi_da ?? 0)}%` }} /></div>{phanTram(b.diem ?? 0, b.diem_toi_da ?? 0)}%</div></td></tr>
+              ))}</tbody>
+            </table></div>}
       </div></section>
 
       <section className="phan"><div className="khung">
