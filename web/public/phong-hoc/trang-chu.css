@@ -241,3 +241,7 @@ html { overflow-x: clip; }
 /* Một chú ong cho cả Trạm Tư Duy (cô 05/12): ong mang ba lô Canva `hinh/ong-tram-tu-duy*.webp`, trang chủ và mọi trang con dùng chung */
 img.ong--duong { width: 40px; height: 40px; margin-left: -20px; }
 @media (max-width: 900px) { img.ong--duong { width: 32px; height: 32px; margin-left: -16px; } }
+
+/* Giữ sẵn chỗ cho thanh công cụ trước khi thanh-cong-cu.css/js tải xong (trang thật chạy React): nội dung không bị xô xuống */
+header.tcc[data-thanh-cong-cu] { display: block; min-height: 64px; }
+@media (max-width: 767px) { header.tcc[data-thanh-cong-cu] { min-height: 60px; } }
