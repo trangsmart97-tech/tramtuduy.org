@@ -122,12 +122,16 @@ export function chayTrangChu(goc: HTMLElement): () => void {
   });
 
   // Từ trang khác (Phòng học…) bấm "Toán Tư Duy" thì tới "#/?toi=toan": cuộn tới khối đó rồi trả đường dẫn về "#/".
-  const toi = /^#\/\?toi=([a-z-]+)$/.exec(location.hash);
-  const khoiToi = toi ? goc.querySelector<HTMLElement>("#" + toi[1]) : null;
-  if (khoiToi) {
+  // Cũng chạy khi đang ở sẵn trang chủ mà địa chỉ đổi sang "#/?toi=…" (React không gỡ trang, nên nghe hashchange).
+  function toiKhoi() {
+    const toi = /^#\/\?toi=([a-z-]+)$/.exec(location.hash);
+    const khoiToi = toi ? goc.querySelector<HTMLElement>("#" + toi[1]) : null;
+    if (!khoiToi) return;
     history.replaceState(history.state, "", location.pathname + location.search + "#/");
     requestAnimationFrame(() => requestAnimationFrame(() => khoiToi.scrollIntoView({ block: "start" })));
   }
+  toiKhoi();
+  nghe(window, "hashchange", toiKhoi);
 
   // Trang con chưa lên mạng (trang Tuyển sinh chinh phục lớp 6, chính sách bảo mật đang chờ cô duyệt):
   // tạm trỏ Zalo / ẩn. Khi phiên Trang đích đẩy hai trang này lên, xoá đường dẫn tương ứng khỏi CHUA_LEN.

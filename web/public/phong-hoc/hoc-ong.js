@@ -67,7 +67,10 @@
   var nViec = dich.length - (to ? 1 : 0), daGhe = 0, daDo = 0, daChao = false, henTat = null;
   if (tongGiot) tongGiot.textContent = nViec;
   var oMat = to ? [].slice.call(to.querySelectorAll('.o-mat')) : [];
-  document.body.appendChild(ong);
+  // Ong, hạt pháo hoa, giọt mật bay trong một lớp phủ đúng bằng trang (cắt mép): ong bay sát đáy không làm trang dài ra rồi giật ngược (thử trên mạng 05/12)
+  var tang = document.createElement('div'); tang.className = 'ong-tang'; tang.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(tang);
+  tang.appendChild(ong);
   document.documentElement.classList.add('co-ong-bay');
 
   // LUẬT GIỌT MẬT (cô chốt 05/12, tệp 05): mật đo bằng việc học THẬT. Một ô có mật khi
@@ -183,7 +186,7 @@
       var hat = document.createElement('span');
       hat.className = 'phao-hat' + (p % 3 === 0 ? ' phao-hat--sao' : '');
       hat.style.left = cx + 'px'; hat.style.top = cy + 'px'; hat.style.background = MAU[p % MAU.length];
-      document.body.appendChild(hat);
+      tang.appendChild(hat);
       var goc = (p / 34) * Math.PI * 2 + Math.random() * 0.3, xa = 60 + Math.random() * 80;
       var dx = Math.cos(goc) * xa, dy = Math.sin(goc) * xa * 0.8;
       hat.animate([
@@ -251,7 +254,7 @@
         var tx = ro.left + ro.width / 2 + window.scrollX - cx, ty = ro.top + ro.height / 2 + window.scrollY - cy;
         var giot = document.createElement('span');
         giot.className = 'giot-mat'; giot.style.left = (cx - 5) + 'px'; giot.style.top = (cy - 6) + 'px';
-        document.body.appendChild(giot);
+        tang.appendChild(giot);
         giot.animate([                                       // giọt mật lượn từ ong vào đúng ô sáp của nó
           { transform: 'translate(0,0) scale(.5)', opacity: 0 },
           { transform: 'translate(' + tx * 0.35 + 'px,' + (ty * 0.35 - 14) + 'px) scale(1)', opacity: 1, offset: 0.35 },
