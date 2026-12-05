@@ -20,6 +20,32 @@ async function goi<T>(ham: string, thamSo?: Record<string, unknown>): Promise<T>
   return data as T;
 }
 
+const DIA_CHI_LUYEN_DE = "https://luyende.tramtuduy.org/";
+
+// Nút cho các cô (đã đăng nhập, có tên trong nhân sự): mở luyende bằng mã của học sinh xem trước THU-CO.
+// Hàm ld_co_xem_nhu_hs tự kiểm thư đăng nhập trong bảng nhan_su; khách gọi bị từ chối, nên mã không lộ ra ngoài.
+export function NutXemNhuHocSinh() {
+  const [loi, setLoi] = useState<string | null>(null);
+  const [dang, setDang] = useState(false);
+  const mo = async () => {
+    setLoi(null); setDang(true);
+    const w = window.open("", "_blank"); // mở thẻ ngay khi bấm, để trình duyệt không chặn cửa sổ bật lên
+    try {
+      const ma = await goi<string>("ld_co_xem_nhu_hs");
+      const dich = `${DIA_CHI_LUYEN_DE}?ma=${encodeURIComponent(ma)}`;
+      if (w) { w.opener = null; w.location.href = dich; } else location.href = dich;
+    } catch (e) { w?.close(); setLoi((e as Error).message); }
+    finally { setDang(false); }
+  };
+  return (
+    <div style={{ marginTop: 12 }}>
+      <button type="button" className="nut" onClick={mo} disabled={dang}>{dang ? "Đang mở…" : "Xem luyện đề như học sinh"}</button>
+      <p className="rat-nho" style={{ margin: "6px 0 0" }}>Mở luyende bằng tài khoản xem trước “Cô Trang (thử)”: thấy mọi tuần, làm bài như một bạn học sinh. Các lần cô làm ghi vào hồ sơ “Cô Trang (thử)”, không vào hồ sơ của bạn nào.</p>
+      {loi && <p role="alert" className="nho" style={{ color: "var(--tt-on)", margin: "6px 0 0" }}>{loi}</p>}
+    </div>
+  );
+}
+
 export default function LuyenDe() {
   const [dsDe, setDsDe] = useState<De[] | null>(null);
   const [maDe, setMaDe] = useState<string>("");
@@ -43,6 +69,7 @@ export default function LuyenDe() {
         <p className="nho" style={{ margin: 0 }}><Link to="/nhan-su">Bàn làm việc của cô</Link></p>
         <h1 style={{ marginBottom: 4 }}>Luyện đề</h1>
         <p className="nho" style={{ margin: 0 }}>Lượt thi của từng con, câu tự luận chờ cô chấm và đường dẫn riêng để con vào thi. Điểm cô chấm tự cộng vào hồ sơ học tập.</p>
+        <NutXemNhuHocSinh />
         {dsDe.length === 0 ? <p style={{ marginTop: 16 }}>Chưa có đề nào trên luyende.</p> : (
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 16 }}>
             <label htmlFor="chon-de" className="nho" style={{ fontWeight: 600, color: "var(--chu)" }}>Đề</label>
