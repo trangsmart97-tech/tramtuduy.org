@@ -215,15 +215,15 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Tầng 3 của từng phiếu</h2><span className="nguon">Con làm trên web, có bấm giờ · {tang3.length} lần</span></div>
+        <div className="tieu"><h2>Tầng 3 của từng phiếu</h2><span className="nguon">Làm trên web, có bấm giờ, làm lại không giới hạn · {tang3.length} phiếu · điểm lần đầu tính vào thống kê kỹ năng</span></div>
         <div className="bang-bao"><table>
-          <thead><tr><th>Ngày</th><th>Phiếu</th><th>Trạm</th><th className="so">Đúng</th><th className="so">Thời gian mỗi câu</th><th>Kỹ năng còn vướng</th></tr></thead>
+          <thead><tr><th>Ngày</th><th>Phiếu</th><th>Trạm</th><th className="so">Lần đầu</th><th className="so">Số lần</th><th className="so">Tốt nhất</th><th>Điểm từng lần</th><th className="so">Thời gian mỗi câu</th><th>Kỹ năng còn vướng</th></tr></thead>
           <tbody>{tang3.slice(0, 16).map((b) => {
             const cs = cau.filter((c) => c.bai_lam_id === b.id);
             const tram = [...new Set(cs.map((c) => chuDe.find((x) => x.ma === c.ma_chu_de)?.ten_tre).filter(Boolean))];
             const knSai = [...new Set(cs.filter((c) => !c.dung).map((c) => kyNang.find((k) => k.ma === c.ma_ky_nang)?.ten).filter(Boolean))];
             const g = trungVi(cs.map((c) => c.giay ?? 0));
-            return (<tr key={b.id}><td>{ngayVN(b.ngay)}</td><td>{(b.ten_bai ?? "").replace("Tầng 3: ", "")}</td><td className="nho">{tram.join(", ")}</td><td className="so">{cs.filter((c) => c.dung).length}/{cs.length}</td><td className="so" style={{ color: g > 90 ? "var(--tt-on)" : undefined }}>{Math.round(g)} giây</td><td className="nho">{knSai.join(", ") || "Không có"}</td></tr>);
+            return (<tr key={b.id}><td>{ngayVN(b.ngay)}</td><td>{(b.ten_bai ?? "").replace("Tầng 3: ", "")}</td><td className="nho">{tram.join(", ")}</td><td className="so">{cs.filter((c) => c.dung).length}/{cs.length} câu</td><td className="so">{b.so_lan ?? 1}</td><td className="so">{b.diem_tot_nhat ?? b.diem ?? 0}/{b.diem_toi_da ?? 0}</td><td className="nho">{(b.cac_lan ?? []).map((l) => `Lần ${l.lan} (${new Date(l.luc).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })} ${new Date(l.luc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}): ${l.diem}/${l.toiDa}`).join(" · ") || "Lần 1"}</td><td className="so" style={{ color: g > 90 ? "var(--tt-on)" : undefined }}>{Math.round(g)} giây</td><td className="nho">{knSai.join(", ") || "Không có"}</td></tr>);
           })}</tbody>
         </table></div>
         {tang3.length > 16 && <p className="rat-nho" style={{ marginTop: 8 }}>Đang hiện 16 lần gần nhất trên {tang3.length} lần.</p>}

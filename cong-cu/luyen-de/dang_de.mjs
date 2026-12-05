@@ -1,6 +1,6 @@
 // Đưa một đề từ "08 CHỜ ĐĂNG WEB/" lên luyende (Supabase).
 //
-//   node dang_de.mjs --de "<thư mục dự án>/08 CHỜ ĐĂNG WEB/de-dau-vao.json" \
+//   node dang_de.mjs --de "<thư mục dự án>/08 CHỜ ĐĂNG WEB/de-dau-vao.json" \   (đề Tầng 3 tang3-tuan-n-…: không cần --mo, --dong)
 //     --mo 2026-12-09T19:45+07:00 --dong 2026-12-09T21:15+07:00 [--ma-phong 1234] [--loai dau_vao] [--tuan 0] [--do-tin-cay 1]
 //
 // Tệp đáp án là tệp cùng tên đuôi .dapan.json đặt cạnh (đổi bằng --dap-an). Hình và bản ghi đọc theo đường dẫn
@@ -39,6 +39,15 @@ if (!/^[a-z0-9-]+$/.test(ma || "")) dung("tệp đề thiếu “ma” hoặc m�
 if (da.ma && da.ma !== ma) dung(`mã đề trong tệp đáp án (${da.ma}) khác tệp đề (${ma}).`);
 
 const moc = (s, ten) => { const t = Date.parse(s); if (isNaN(t) || !/[+-]\d\d:?\d\d$|Z$/.test(s)) dung(`--${ten} phải ghi kèm múi giờ, ví dụ 2026-12-09T19:45+07:00`); return new Date(t).toISOString(); };
+// Tầng 3 (cô Trang 05/12): không còn giờ mở, giờ đóng riêng. Tuần n mở 00:00 thứ Hai của tuần ấy (tuần 1 = 14/12/2026),
+// mở tới 31/07/2027; trigger dat_gio_tang3 trên máy chủ đặt lại đúng như vậy dù lệnh ghi giờ khác.
+{
+  const n = Number((ma.match(/^tang3-tuan-(\d+)-/) || [])[1]);
+  if (n && !thamSo.mo && !de.moDe) {
+    thamSo.mo = new Date(Date.UTC(2026, 11, 13, 17) + (n - 1) * 7 * 86400000).toISOString();
+    thamSo.dong = thamSo.dong || "2027-07-31T23:59:00+07:00";
+  }
+}
 // Giờ mở, giờ đóng: lấy từ lệnh (--mo, --dong) nếu có, không thì từ tệp đề ("moDe", "dongDe").
 if (!thamSo.mo && !de.moDe) dung("thiếu giờ mở: ghi --mo hoặc \"moDe\" trong tệp đề.");
 if (!thamSo.dong && !de.dongDe) dung("thiếu giờ đóng: ghi --dong hoặc \"dongDe\" trong tệp đề.");

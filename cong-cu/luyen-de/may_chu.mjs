@@ -51,6 +51,17 @@ if (process.env.THU_MUC) for (const f of fs.readdirSync(process.env.THU_MUC).fil
 }
 const temp = path.join(REPO, "supabase/.temp");
 if (fs.existsSync(temp)) for (const f of fs.readdirSync(temp).filter(f => /^dang-nghe-.*\.sql$/.test(f))) { await db.exec(fs.readFileSync(path.join(temp, f), "utf8")); console.log("nạp bài nghe " + f); }
+// Thử Tầng 3 theo tuần và màn trước giờ thi (cô Trang 05/12):
+//   SQL_THEM: các tệp SQL dang_de.mjs viết trong supabase/.temp, cách nhau bởi “:”, nạp nguyên giờ (tầng 3 theo tuần).
+//   TUAN1_LUI=n: coi như tuần 1 bắt đầu từ n ngày trước. DE_MO_SAU=ma:phut: đề ấy mở sau chừng ấy phút, đóng sau 120 phút nữa.
+//   Thêm bạn thường THU-01 (mã thu0hocsinh0000000000000001) và THU-CO (mã thu0cothu0000000000000000001, xem trước).
+if (process.env.SQL_THEM) for (const f of process.env.SQL_THEM.split(":")) { await db.exec(fs.readFileSync(path.join(temp, f), "utf8")); console.log("nạp " + f); }
+if (process.env.TUAN1_LUI) await db.exec(`create or replace function noi_bo.ld_tuan_1() returns date language sql immutable set search_path = '' as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date - ${Number(process.env.TUAN1_LUI)} $$;
+  update public.de_thi set tuan = tuan where loai = 'tang3';`);
+if (process.env.DE_MO_SAU) { const [m, p] = process.env.DE_MO_SAU.split(":"); await db.query(`update public.de_thi set mo = now() + make_interval(mins => $2), dong = now() + make_interval(mins => $2 + 120) where ma = $1`, [m, Number(p)]); }
+await db.exec(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-01', 'Nguyễn Thử Một', 'Một', 'lop5'), ('THU-CO', 'Cô Thử', 'Cô', 'lop5');
+  insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0hocsinh0000000000000001' from public.hoc_sinh where ma_hs = 'THU-01';
+  insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0cothu0000000000000000001' from public.hoc_sinh where ma_hs = 'THU-CO';`);
 await db.exec(`insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0an0000000000000000000001' from public.hoc_sinh where ma_hs = 'MAU-02';
                insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0binh00000000000000000002' from public.hoc_sinh where ma_hs = 'MAU-03';
                set role anon;`);
