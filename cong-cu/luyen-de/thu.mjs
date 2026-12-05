@@ -749,5 +749,36 @@ console.log("14. Tầng 3 mở cả tuần, làm lại không giới hạn, ghi 
   }
 }
 
+console.log("15. Đề đầu vào bổ sung mở xuyên suốt sau buổi thi chung (cô Trang 05/12)");
+{
+  await vaiGoc();
+  await mot(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, mo, dong, noi_dung) values ('dv-goc', 'Đề đầu vào', 'dau_vao', 1, now() - interval '3 hours', now() - interval '1 hour', $1)`, [de]);
+  await mot(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, mo, dong, noi_dung) values ('dv-bo-sung', 'Đề đầu vào (đợt bổ sung)', 'dau_vao', 1, now() - interval '30 minutes', now() + interval '200 days', $1)`, [{ ...de, thayCho: "dv-goc" }]);
+  for (const m of ["dv-goc", "dv-bo-sung"]) await mot(`insert into public.dap_an_de (ma_de, noi_dung) values ($1, $2)`, [m, da]);
+  const hsDa = (await mot(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-BS1', 'Bạn Đã Thi', 'lop5') returning id`))[0].id;
+  const hsMoi = (await mot(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-BS2', 'Bạn Mới', 'lop5') returning id`))[0].id;
+  await mot(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1, 'thu0bosung000000000000000001'), ($2, 'thu0bosung000000000000000002')`, [hsDa, hsMoi]);
+  await mot(`insert into public.luot_thi (hoc_sinh_id, ma_de, bat_dau, bat_dau_phan, nop) values ($1, 'dv-goc', now() - interval '3 hours', now() - interval '3 hours', now() - interval '2 hours')`, [hsDa]);
+  const MDA = "thu0bosung000000000000000001", MMOI = "thu0bosung000000000000000002";
+  await vaiKhach();
+  r = await goi("ld_danh_sach", MMOI); const bs = r.kq && r.kq.deThi.find((x) => x.ma === "dv-bo-sung");
+  kiem(bs && bs.tuLam === true && !r.kq.deThi.some((x) => x.ma === "dv-goc" && x.tuLam), "bạn mới thấy đề bổ sung, ghi là tự làm", r.kq && r.kq.deThi);
+  r = await goi("ld_danh_sach", MDA); kiem(r.kq && !r.kq.deThi.some((x) => x.ma === "dv-bo-sung"), "bạn đã thi buổi chung không thấy đề bổ sung", r.kq && r.kq.deThi);
+  r = await goi("ld_bat_dau", MDA, "dv-bo-sung", null); kiem(/buổi thi chính thức/.test(r.loi || ""), "bạn đã thi buổi chung không vào được đề bổ sung", r);
+  r = await goi("ld_vao", MMOI, "dv-bo-sung"); kiem(r.kq && r.kq.tuLam === true && r.kq.batDauMuonNhat === null, "ld_vao báo tự làm, không có giờ bắt đầu muộn nhất", r);
+  r = await goi("ld_bat_dau", MMOI, "dv-bo-sung", null); kiem(r.kq && r.kq.lan === 1, "bạn mới bắt đầu đề bổ sung lúc nào cũng được", r);
+  r = await goi("ld_nop", MMOI, "dv-bo-sung", traLoi, []);
+  kiem(r.kq && r.kq.coCham === true && !r.kq.chiTiet && r.kq.moChiTiet === null, "nộp xong: cô chấm, học sinh không xem đáp án", r.kq);
+  r = await goi("ld_bat_dau", MMOI, "dv-bo-sung", null); kiem(/đã nộp bài/.test(r.loi || ""), "đề bổ sung chỉ làm một lần", r);
+  r = await goi("ld_ket_qua", MDA, "dv-goc"); kiem(r.kq && r.kq.chiTiet && r.kq.coCham === false, "bạn thi buổi chung vẫn xem đáp án đề gốc sau giờ đóng", r.kq && r.kq.coCham);
+  await vaiGoc(); await mot(`update public.de_thi set mo = now() + interval '1 hour' where ma = 'dv-bo-sung'`);
+  await vaiKhach(); r = await goi("ld_danh_sach", MMOI); kiem(r.kq && !r.kq.deThi.some((x) => x.ma === "dv-bo-sung"), "chưa tới giờ mở thì đề bổ sung chưa hiện", r.kq && r.kq.deThi);
+  await vaiGoc();
+  await mot(`delete from public.hoc_sinh where ma_hs like 'THU-BS%'`); await mot(`delete from public.de_thi where ma in ('dv-goc','dv-bo-sung')`);
+  const thi = fs.readFileSync(path.join(process.env.LUYENDE, "thi.html"), "utf8"), ds = fs.readFileSync(path.join(process.env.LUYENDE, "index.html"), "utf8");
+  kiem((thi.match(/class="chi-meet"/g) || []).length === 3 && /d\.tuLam/.test(thi) && /kq\.coCham/.test(thi), "thi.html: đề tự làm ẩn dòng nhắc Meet, báo cô chấm");
+  kiem(/x\.tuLam/.test(ds), "index.html: thẻ đề bổ sung ghi làm lúc nào cũng được");
+}
+
 console.log(`\nKết quả: ${soDat} đạt, ${soLoi} sai.`);
 process.exit(soLoi ? 1 : 0);
