@@ -10,11 +10,22 @@
   var tenEl = document.querySelector('[data-ten-hoc-sinh]');
   var ten = (tenEl && tenEl.textContent.trim()) || 'bạn';
   var CHAO = 'Chào ' + ten + '! ' + ten + ' đi cùng mình nhé.';
+  // Ngày bỏ dở trên con đường tuần (cô 05/12): ngày trước hôm nay mà chưa học. Ong vàng bay tới nhắc và khích lệ.
+  var TEN_NGAY = { T2: 'thứ Hai', T3: 'thứ Ba', T4: 'thứ Tư', T5: 'thứ Năm', T6: 'thứ Sáu', T7: 'thứ Bảy', CN: 'Chủ nhật' };
+  var ngayBoDo = [], quaHomNay = false;
+  [].forEach.call(document.querySelectorAll('.duong-tuan li'), function (li) {
+    if (li.classList.contains('hom-nay')) quaHomNay = true;
+    if (!quaHomNay && !li.classList.contains('da-di')) { li.classList.add('bo-do'); ngayBoDo.push(li); }
+  });
+  function loiNhac(li) {
+    var b = li.querySelector('b'), ngay = TEN_NGAY[b ? b.textContent.trim() : ''] || 'hôm ấy';
+    return ngay.charAt(0).toUpperCase() + ngay.slice(1) + ' mình còn để dở. Hôm nay ' + ten + ' học bù cùng mình nhé!';
+  }
   if (giam.matches) {                                        // giảm chuyển động: lời chào đứng yên cạnh ong nhỏ
     var homNay = document.querySelector('.duong-tuan .hom-nay');
     if (homNay) {
       var l = document.createElement('span');
-      l.className = 'ong-noi ben-trai hien'; l.setAttribute('aria-hidden', 'true'); l.textContent = CHAO;
+      l.className = 'ong-noi ben-trai hien'; l.setAttribute('aria-hidden', 'true'); l.textContent = ngayBoDo.length ? 'Chào ' + ten + '! ' + loiNhac(ngayBoDo[0]) : CHAO;
       homNay.appendChild(l);
       setTimeout(function () { l.classList.remove('hien'); }, 6000);
     }
@@ -124,11 +135,12 @@
     if (dungYen) { chay = false; return; }
     var bay = performance.now(), dich1 = dich0;
     if (dich0.i < toi) toi = dich0.i;                        // cuộn ngược: ong bay thẳng về, không ghé lại
-    var bo = dich0.i - toi >= 2;                             // cuộn nhanh vượt chặng: ong vẫn ghé lần lượt từng ô
+    var bo = chi === null && dich0.i - toi >= 2;             // cuộn nhanh vượt chặng: ong vẫn ghé lần lượt từng ô
     if (bo) dich1 = bay < giuDen ? diem[toi] : diem[toi + 1];
+    if (chi !== null) dich1 = chi;                     // rê chuột / chạm / Tab vào việc hay phòng nào: ong bay tới đậu đúng chỗ đó
     var dx = dich1.x - dang.x, dy = dich1.y - dang.y;
     var dt = truoc ? Math.min(64, bay - truoc) : 16.7; truoc = bay;
-    var mem = 1 - Math.pow(1 - (bo ? 0.17 : MEM), dt / 16.7);   // theo thời gian thật: máy 60 hay 120 hình/giây đều mượt như nhau
+    var mem = 1 - Math.pow(1 - (bo ? 0.17 : chi !== null ? 0.13 : MEM), dt / 16.7);   // theo thời gian thật: máy 60 hay 120 hình/giây đều mượt như nhau
     dang.x += dx * mem; dang.y += dy * mem;                  // lượn đuổi theo; bị cuộn vượt thì bay nhanh hơn để kịp
     if (Math.abs(dx) > 1.2) huong = dx > 0 ? 1 : -1;
     ong.style.transform = 'translate(' + dang.x.toFixed(1) + 'px,' + dang.y.toFixed(1) + 'px)';
@@ -145,7 +157,7 @@
       el.classList.toggle('da-hut', q !== gan && q <= xaNhat);
     }
     ong.classList.toggle('dang-hut', gan !== null);
-    var duoi = dich0.i - (gan === null ? toi : gan) >= 2;    // còn bị tay cuộn bỏ xa: chỉ chạm nhẹ hút mật rồi bay tiếp
+    var duoi = chi === null && dich0.i - (gan === null ? toi : gan) >= 2;    // còn bị tay cuộn bỏ xa: chỉ chạm nhẹ hút mật rồi bay tiếp
     if (gan !== null && gan !== ganTruoc && diem[gan].nut && !duoi) phaoHoa(diem[gan].nut);   // ong chạm nút: pháo hoa nhỏ
     if (gan !== null && diem[gan].el !== to && !diem[gan].el.daLayMat && coMat(diem[gan].el)) { diem[gan].el.daLayMat = true; daGhe++; }   // chỉ ô học thật mới có mật
     if (gan !== null && gan !== ganTruoc) {                  // mỗi chặng ong chạm tới: một câu thoại riêng
@@ -154,7 +166,7 @@
     }
     if (gan !== null && gan !== toi) { toi = gan; xaNhat = Math.max(xaNhat, gan); giuDen = bay + (duoi ? 140 : 1300); }
     ganTruoc = gan;
-    var oNha = window.scrollY < 4 && Math.abs(dx) < 2 && Math.abs(dy) < 2;
+    var oNha = chi === null && window.scrollY < 4 && Math.abs(dx) < 2 && Math.abs(dy) < 2;
     ongNho.style.visibility = oNha ? 'visible' : 'hidden';
     ong.style.opacity = oNha ? '0' : '1';
     if (!oNha && !daChao && window.scrollY > 4) { daChao = true; noi(CHAO, 3800); }   // vừa cất cánh: chào học sinh
@@ -257,7 +269,62 @@
 
   function batDau() { if (!chay) { chay = true; requestAnimationFrame(khung); } }
 
+  // Ong theo tay (cô 05/12): rê chuột, chạm hay Tab tới một việc hôm nay hoặc một phòng học thì ong bay tới đậu ở đó.
+  // Rời chuột ra thì ong về lại theo tay cuộn. Trên máy chạm, chạm vào phòng/nút thì ong bay tới đậu rồi mới mở bài.
+  var chi = null, henBo = null, chamTay = false;
+  function chiVao(el) {
+    var k = -1; for (var q = 1; q < diem.length; q++) if (diem[q].el === el) k = q;
+    if (k < 0 || dungYen) return;
+    clearTimeout(henBo); dungNhac(); chi = diem[k]; batDau();
+  }
+  function boChi(sau) {
+    clearTimeout(henBo);
+    henBo = setTimeout(function () { if (chi === null) return; chi = null; toi = Math.min(toi, dich0.i); batDau(); }, sau);
+  }
+  dich.forEach(function (el) {
+    if (el === to) return;
+    el.addEventListener('mouseenter', function () { if (!chamTay) chiVao(el); });
+    el.addEventListener('mouseleave', function () { if (!chamTay) boChi(700); });
+    el.addEventListener('focusin', function () { chiVao(el); });
+    el.addEventListener('focusout', function () { boChi(700); });
+  });
+  // Mở trang: ong rời ô hôm nay, bay tới từng ngày bỏ dở, nhắc nhẹ một câu, rồi về lại ô hôm nay.
+  var henNhac = [];
+  function dungNhac() { henNhac.forEach(clearTimeout); henNhac = []; ngayBoDo.forEach(function (li) { li.classList.remove('ong-nhac'); }); }
+  function diemNgay(li) {
+    var rh = ongNho.parentNode.getBoundingClientRect(), ro = ongNho.getBoundingClientRect(), rl = li.getBoundingClientRect();
+    return { x: rl.left + window.scrollX + (ro.left - rh.left) + (rl.width - rh.width) / 2, y: rl.top + window.scrollY + (ro.top - rh.top) };
+  }
+  function nhacNgayBoDo() {
+    if (!ngayBoDo.length || window.scrollY > 40 || dungYen) return;
+    var t = 700;
+    ngayBoDo.forEach(function (li) {
+      henNhac.push(setTimeout(function () { chi = diemNgay(li); batDau(); }, t));
+      henNhac.push(setTimeout(function () { li.classList.add('ong-nhac'); noi(loiNhac(li), 3600); }, t + 1500));
+      henNhac.push(setTimeout(function () { li.classList.remove('ong-nhac'); }, t + 5200));
+      t += 5000;
+    });
+    henNhac.push(setTimeout(function () { chi = null; batDau(); }, t));
+  }
+  window.addEventListener('load', function () { setTimeout(nhacNgayBoDo, 300); });
+
+  document.addEventListener('pointerdown', function (ev) {
+    chamTay = ev.pointerType === 'touch' || ev.pointerType === 'pen';
+    if (!chamTay) return;
+    var el = ev.target.closest && ev.target.closest('.viec__muc, .phong__luoi a');
+    if (el) chiVao(el);
+  }, { passive: true });
+  document.addEventListener('click', function (ev) {      // máy chạm: đợi ong đậu tới (≈ nửa giây) rồi mới mở liên kết
+    if (!chamTay || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    var a = ev.target.closest && ev.target.closest('a'); if (!a) return;
+    var el = a.closest('.viec__muc, .phong__luoi a'); if (!el || el.classList.contains('ong-hut')) return;
+    ev.preventDefault(); chiVao(el);
+    setTimeout(function () { location.href = a.href; }, 550);
+  });
+
   window.addEventListener('scroll', function () {
+    if (henNhac.length && window.scrollY > 40) { dungNhac(); chi = null; }
+    if (chi !== null) boChi(chamTay ? 0 : 900);
     nghi = false; tinhDich(); batDau();
     clearTimeout(ngung);
     ngung = setTimeout(function () { nghi = true; tinhDich(); batDau(); }, 260);

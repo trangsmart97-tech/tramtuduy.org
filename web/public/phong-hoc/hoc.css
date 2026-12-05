@@ -4,11 +4,6 @@
 .an-di { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Thanh trên gọn */
-.hoc-dau { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .8); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 1px 0 var(--vet); }
-.hoc-dau__hang { display: flex; align-items: center; gap: 16px; height: 60px; }
-.hoc-dau__logo img { height: 40px; width: auto; display: block; }
-.hoc-dau__phong { font-size: 15px; color: var(--chu-phu); padding-left: 16px; border-left: 1px solid var(--vet); }
-.hoc-dau .nut { margin-left: auto; min-height: 44px; }
 
 section { padding: 72px 0; }
 
@@ -96,8 +91,6 @@ body { background: linear-gradient(180deg, var(--hanh-binh-minh) 0 50%, var(--ha
 /* Điện thoại */
 @media (max-width: 600px) {
   .khung { width: calc(100% - 32px); }
-  .hoc-dau__phong { display: none; }
-  .hoc-dau__logo img { height: 34px; }
   .ga__hang { grid-template-columns: 84px 1fr; gap: 16px; }
   .ga__kien img { height: 130px; }
   .duong-tuan b { font-size: 13px; }
@@ -269,3 +262,23 @@ html:not(.co-ong-bay):not(.giam-dong) .noron { opacity: 1; transform: none; }
 .giam-dong .to-mat__dem { display: block; }
 .giam-dong .tron .noron img, .giam-dong .tron .goc-vang, .giam-dong .o-mat.vua-day { animation: none; }
 .giam-dong .to-mat__goc.tron::after { display: none; }
+
+/* 05/12: iPad mini (768 px) — sáu bông hoa 3 × 2 vừa khung, hết tràn ngang */
+@media (min-width: 601px) and (max-width: 860px) {
+  .phong__luoi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phong__luoi a { --hoa: 192px; --nhuy: 114px; }
+}
+/* 05/12: điện thoại Android hẹp (360 px) — hai bông hoa mỗi hàng vừa khung, hết tràn ngang */
+@media (max-width: 400px) {
+  .phong__luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phong__luoi a { --hoa: 136px; --nhuy: 80px; }
+}
+
+/* Con đường tuần (cô 05/12): ngày đã học có dấu tích xanh; ngày bỏ dở có vòng mật đứt nét, ong vàng bay tới nhắc */
+.duong-tuan .da-di .cham { width: 26px; height: 26px; margin-top: -3px; background: #2E9E5B; border-color: #2E9E5B; box-shadow: 0 3px 8px -3px rgba(46, 158, 91, .7); }
+.duong-tuan .da-di .cham::after { content: ""; position: absolute; left: 7.5px; top: 3.5px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.6px 2.6px 0; border-radius: 1px; transform: rotate(45deg); }
+.duong-tuan .bo-do .cham { width: 24px; height: 24px; margin-top: -2px; background: #FFF8EC; border: 2.5px dashed var(--mat); }
+.duong-tuan .bo-do b { color: var(--nau); }
+.duong-tuan .bo-do.ong-nhac .cham { animation: nhac-nhe 1.2s ease-in-out 3; }
+@keyframes nhac-nhe { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 160, 108, .55); } 50% { box-shadow: 0 0 0 10px rgba(210, 160, 108, 0); } }
+@media (prefers-reduced-motion: reduce) { .duong-tuan .bo-do.ong-nhac .cham { animation: none; } }

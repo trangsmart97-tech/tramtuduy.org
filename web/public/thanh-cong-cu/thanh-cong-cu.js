@@ -1,0 +1,180 @@
+/* Thanh công cụ chung của Trạm Tư Duy (cô Trang chốt 05/12/2026). Đi cùng thanh-cong-cu.css.
+   Cách gắn vào một trang bất kỳ (trang chủ, Phòng học, luyende, luyennghe, toan):
+     <link rel="stylesheet" href="thanh-cong-cu.css">
+     <header class="tcc" data-thanh-cong-cu data-dang-o="phong-hoc"></header>
+     <script src="thanh-cong-cu.js"></script>      (đặt ngay sau thẻ header để thanh hiện liền)
+   Tuỳ chọn trên thẻ header (bỏ trống thì dùng địa chỉ thật trên tramtuduy.org):
+     data-dang-o     trang đang xem: trang-chu | tram | chuong-trinh | tuyen-sinh | phong-hoc | dang-nhap
+     data-trang-chu  địa chỉ trang chủ        (mặc định https://tramtuduy.org/)
+     data-phong-hoc  địa chỉ Phòng học        (mặc định https://tramtuduy.org/phong-hoc/)
+     data-dang-nhap  địa chỉ đăng nhập        (mặc định https://tramtuduy.org/#/dang-nhap)
+     data-hinh       thư mục ảnh logo và ong  (mặc định https://tramtuduy.org/trang-chu/hinh/)
+   Liên kết tạm (05/12): Tuyển sinh → Zalo cho tới khi có trang Tuyển sinh; hai lối Đăng nhập cùng → #/dang-nhap. */
+(function () {
+ // Trang thường: tự dựng khi tải. Trang React (trang chủ thật): gọi window.TramThanhCongCu.dung(theHeader), nhận lại hàm dọn.
+ function dung(dau) {
+  if (!dau || dau.getAttribute("data-da-dung")) return function () {};
+  dau.setAttribute("data-da-dung", "1");
+  var don = [];
+  function nghe(muc, ten, fn, tuy) { muc.addEventListener(ten, fn, tuy); don.push(function () { muc.removeEventListener(ten, fn, tuy); }); }
+
+  var d = dau.dataset;
+  var dangO = d.dangO || "";
+  var trangChu = d.trangChu || "https://tramtuduy.org/";
+  // Ở trang chủ thì nhảy tại chỗ (#toan). Trang khác thì về trang chủ kèm "#/?toi=toan" (trang chủ thật chạy HashRouter, "#toan" sẽ bị hiểu là đường dẫn).
+  function toi(ma) { return dangO === "trang-chu" ? "#" + ma : trangChu + "#/?toi=" + ma; }
+  var phongHoc = d.phongHoc || "https://tramtuduy.org/phong-hoc/";
+  var dangNhap = d.dangNhap || "https://tramtuduy.org/#/dang-nhap";
+  var hinh = d.hinh || "https://tramtuduy.org/trang-chu/hinh/";
+  var ZALO = "https://zalo.me/0703091449";
+
+  // Năm mục cô chốt. Mục có "cot" là mục có ▾.
+  var MUC = [
+    { ma: "tram", ten: "Trạm Tư Duy", cot: [
+      { nhan: "Về Trạm Tư Duy", lien: [
+        { ten: "Triết lý giáo dục", href: toi("ve-tram") },
+        { ten: "Hoạt động", href: toi("hoat-dong") } ] } ] },
+    { ma: "chuong-trinh", ten: "Chương trình", cot: [
+      { nhan: "Bốn chương trình đào tạo nổi bật", lien: [
+        { ten: "Toán Tư Duy", href: toi("toan") },
+        { ten: "Kỹ năng Viết và Cảm thụ", href: toi("viet") },
+        { ten: "Ngữ pháp tiếng Anh cho kỹ năng Đọc và Viết", href: toi("anh") },
+        { ten: "Chinh phục lớp 6 chất lượng cao", href: toi("chinh-phuc") } ] },
+      { nhan: "Ở Trạm", lien: [
+        { ten: "Cách học ở Trạm", href: toi("mot-tuan") } ] } ] },
+    { ma: "tuyen-sinh", ten: "Tuyển sinh", cot: [
+      { nhan: "Đang tuyển sinh", lien: [
+        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hẹn một buổi trò chuyện với Trạm", href: ZALO, ngoai: true } ] } ] },
+    { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
+    { ma: "dang-nhap", ten: "Đăng nhập", cot: [
+      { nhan: "Đăng nhập", lien: [
+        { ten: "Học sinh và gia đình", phu: "Ba mẹ dùng chung tài khoản của con", href: dangNhap },
+        { ten: "Đội ngũ Trạm", href: dangNhap } ] } ] }
+  ];
+
+  function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function nutPhong(them) {
+    return '<a class="tcc__phong' + (them || "") + '" href="' + e(phongHoc) + '"' + (dangO === "phong-hoc" ? ' aria-current="page"' : "") + '>' +
+      '<span>Phòng học</span><img class="tcc__ong" src="' + e(hinh) + 'ong-tram-tu-duy-256.webp" alt="" width="34" height="34" decoding="async"></a>';
+  }
+
+  var html = '<nav class="tcc__hang" aria-label="Thanh công cụ chính">' +
+    '<a class="tcc__logo" href="' + e(trangChu) + '"' + (dangO === "trang-chu" ? ' aria-current="page"' : "") + ' aria-label="Trạm Tư Duy, trang chủ">' +
+    '<img src="' + e(hinh) + 'logo-tram-tu-duy-ngang.png" alt="Trạm Tư Duy · Xây nền trí tuệ" width="720" height="295"></a>' +
+    '<ul class="tcc__ds" id="tcc-ds">';
+  MUC.forEach(function (m) {
+    if (!m.cot) { html += '<li class="tcc__muc tcc__muc--phong">' + nutPhong() + '</li>'; return; }
+    html += '<li class="tcc__muc' + (dangO === m.ma ? " tcc__muc--dang-o" : "") + '">' +
+      '<button type="button" class="tcc__ten" aria-expanded="false" aria-controls="tcc-bang-' + m.ma + '">' + e(m.ten) + '<span class="tcc__mui" aria-hidden="true"></span></button>' +
+      '<div class="tcc__bang" id="tcc-bang-' + m.ma + '"><div class="tcc__bang-hang">';
+    m.cot.forEach(function (c) {
+      html += '<div class="tcc__cot"><p class="tcc__nhan">' + e(c.nhan) + '</p><ul>';
+      c.lien.forEach(function (l) {
+        html += '<li><a class="tcc__lien" href="' + e(l.href) + '"' + (l.ngoai ? ' rel="noopener"' : "") + '><span class="tcc__lien-ten">' + e(l.ten) + '</span>' +
+          (l.phu ? '<span class="tcc__phu">' + e(l.phu) + '</span>' : "") + '</a></li>';
+      });
+      html += '</ul></div>';
+    });
+    html += '</div></div></li>';
+  });
+  html += '</ul>' + nutPhong(" tcc__phong--dt") +
+    '<button type="button" class="tcc__mo" aria-expanded="false" aria-controls="tcc-ds" aria-label="Mở danh mục"><i></i><i></i></button>' +
+    '</nav><div class="tcc__nen" aria-hidden="true"></div>';
+  dau.innerHTML = html;
+
+  var ds = dau.querySelector(".tcc__ds");
+  var nutMo = dau.querySelector(".tcc__mo");
+  var nen = dau.querySelector(".tcc__nen");
+  var cacNut = Array.prototype.slice.call(dau.querySelectorAll(".tcc__ten"));
+  var hep = window.matchMedia("(max-width: 767px)");
+  var reChuot = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+  function datMo(nut, mo) { nut.setAttribute("aria-expanded", String(mo)); }
+  function dongHet(tru) { cacNut.forEach(function (n) { if (n !== tru) datMo(n, false); }); capNhatNen(); }
+  function capNhatNen() {
+    var coMo = !hep.matches && cacNut.some(function (n) { return n.getAttribute("aria-expanded") === "true"; });
+    dau.classList.toggle("tcc--mo", coMo);
+  }
+
+  // Danh mục điện thoại (nút ba gạch). Mở ra thì các mục có ▾ đã mở sẵn, để mọi việc xong trong 2 lần chạm; chạm tên mục để gập lại.
+  function moDs(mo) {
+    nutMo.setAttribute("aria-expanded", String(mo));
+    nutMo.setAttribute("aria-label", mo ? "Đóng danh mục" : "Mở danh mục");
+    dau.classList.toggle("tcc--mo-ds", mo);
+    document.documentElement.style.overflow = mo ? "hidden" : "";
+    cacNut.forEach(function (n) { datMo(n, mo); });
+    if (mo) { var dauTien = ds.querySelector(".tcc__ten"); if (dauTien) dauTien.focus({ preventScroll: true }); }
+  }
+  nutMo.addEventListener("click", function () { moDs(nutMo.getAttribute("aria-expanded") !== "true"); });
+
+  cacNut.forEach(function (nut) {
+    var muc = nut.parentNode;
+    var hen = null, moBangChuot = 0;
+    nut.addEventListener("click", function () {
+      var mo = nut.getAttribute("aria-expanded") !== "true";
+      if (!mo && Date.now() - moBangChuot < 400) return;      // vừa rê chuột mở thì cú bấm liền sau không đóng lại
+      if (!hep.matches) dongHet(nut);
+      datMo(nut, mo); capNhatNen();
+    });
+    nut.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowDown" && !hep.matches) {
+        ev.preventDefault(); dongHet(nut); datMo(nut, true); capNhatNen();
+        var l = muc.querySelector(".tcc__lien"); if (l) l.focus();
+      }
+    });
+    // Máy có chuột: rê vào mở, rời ra đóng (iPad và điện thoại dùng chạm)
+    muc.addEventListener("mouseenter", function () {
+      if (hep.matches || !reChuot.matches) return;
+      clearTimeout(hen);
+      hen = setTimeout(function () { dongHet(nut); datMo(nut, true); moBangChuot = Date.now(); capNhatNen(); }, 90);
+    });
+    muc.addEventListener("mouseleave", function () {
+      if (hep.matches || !reChuot.matches) return;
+      clearTimeout(hen);
+      hen = setTimeout(function () { datMo(nut, false); capNhatNen(); }, 160);
+    });
+    // Tab ra khỏi mục thì bảng đóng
+    muc.addEventListener("focusout", function (ev) {
+      if (hep.matches) return;
+      if (!muc.contains(ev.relatedTarget)) { datMo(nut, false); capNhatNen(); }
+    });
+    // Mũi tên lên xuống giữa các dòng trong bảng
+    muc.addEventListener("keydown", function (ev) {
+      if (hep.matches || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") || ev.target === nut) return;
+      var lien = Array.prototype.slice.call(muc.querySelectorAll(".tcc__lien"));
+      var i = lien.indexOf(document.activeElement); if (i < 0) return;
+      ev.preventDefault();
+      if (ev.key === "ArrowUp" && i === 0) nut.focus();
+      else lien[Math.min(lien.length - 1, Math.max(0, i + (ev.key === "ArrowDown" ? 1 : -1)))].focus();
+    });
+  });
+
+  // Esc: đóng bảng đang mở (đưa con trỏ về tên mục) hoặc đóng danh mục điện thoại
+  nghe(document, "keydown", function (ev) {
+    if (ev.key !== "Escape") return;
+    if (dau.classList.contains("tcc--mo-ds")) { moDs(false); nutMo.focus(); return; }
+    var dangMo = cacNut.filter(function (n) { return n.getAttribute("aria-expanded") === "true"; })[0];
+    if (dangMo) { dongHet(); if (dau.contains(document.activeElement)) dangMo.focus(); }
+  });
+  // Chạm ra ngoài hoặc vào nền mờ thì đóng
+  nghe(document, "click", function (ev) { if (!hep.matches && !dau.querySelector(".tcc__hang").contains(ev.target)) dongHet(); });
+  nen.addEventListener("click", function () { dongHet(); });
+  // Chọn một dòng thì đóng bảng / danh mục (cần cho liên kết nhảy tại chỗ trên trang chủ)
+  dau.addEventListener("click", function (ev) {
+    var a = ev.target.closest("a"); if (!a) return;
+    if (dau.classList.contains("tcc--mo-ds")) moDs(false); else dongHet();
+  });
+  nghe(hep, "change", function () { moDs(false); dongHet(); });
+
+  // Viền mảnh dưới thanh khi đã cuộn
+  var cho = false;
+  function cuon() { cho = false; dau.classList.toggle("tcc--cuon", window.scrollY > 8); }
+  nghe(window, "scroll", function () { if (!cho) { cho = true; requestAnimationFrame(cuon); } }, { passive: true });
+  cuon();
+  return function () { don.forEach(function (f) { f(); }); document.documentElement.style.overflow = ""; dau.removeAttribute("data-da-dung"); };
+ }
+ window.TramThanhCongCu = { dung: dung };
+ // Trang React tự gọi dung() (thẻ script có data-thanh-cong-cu-js) để còn dọn khi rời trang
+ var the = document.currentScript;
+ if (!(the && the.hasAttribute("data-thanh-cong-cu-js"))) dung(document.querySelector("[data-thanh-cong-cu]"));
+})();

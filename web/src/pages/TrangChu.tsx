@@ -18,12 +18,18 @@ export default function TrangChu() {
       .filter((el) => !(el instanceof HTMLLinkElement && el.href.includes("fonts.googleapis.com")) && !el.disabled);
     tat.forEach((el) => { el.disabled = true; });
     document.head.appendChild(kieu);
+    // Thanh công cụ chung (đợt 1B, 05/12): CSS tĩnh dùng chung với Phòng học, gắn sau khi đã tắt CSS của cổng
+    const kieuTcc = document.createElement("link");
+    kieuTcc.rel = "stylesheet";
+    kieuTcc.href = "/thanh-cong-cu/thanh-cong-cu.css";
+    document.head.appendChild(kieuTcc);
     const tieuDeCu = document.title;
     document.title = "Trạm Tư Duy · Xây nền trí tuệ";
     const don = ref.current ? chayTrangChu(ref.current) : () => {};
     return () => {
       don();
       kieu.remove();
+      kieuTcc.remove();
       tat.forEach((el) => { el.disabled = false; });
       document.title = tieuDeCu;
     };
