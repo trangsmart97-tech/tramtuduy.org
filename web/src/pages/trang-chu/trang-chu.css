@@ -268,3 +268,9 @@ section { padding: 120px 0; }
   .ong--duong { transition: none; }
   .co-js .tram > * { -webkit-mask-image: none; mask-image: none; }
 }
+
+/* Một chú ong cho cả Trạm Tư Duy (cô 05/12/2026): ong mang ba lô, trang chủ và mọi trang con dùng chung tệp ong-tram-tu-duy */
+.mo__hinh img.ong--hinh { width: 64px; height: 64px; max-width: none; margin: 0; top: 2%; right: 6%; }
+img.ong--duong { width: 40px; height: 40px; max-width: none; margin-left: -20px; }
+@media (max-width: 900px) { img.ong--duong { width: 32px; height: 32px; margin-left: -16px; } }
+@media (max-width: 833px) { .mo__hinh img.ong--hinh { width: 48px; height: 48px; } }
