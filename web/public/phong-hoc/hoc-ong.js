@@ -245,6 +245,9 @@
   }
 
   function doMat() {                                         // ong đổ từng giọt mật đã hái vào cửa tổ
+    // LUẬT GIỌT MẬT (sửa 05/12 sau khi cô thử trên mạng): mật = mọi việc học thật trong ngày, không tuỳ tay cuộn nhanh hay chậm.
+    // Việc ong chưa kịp bay ngang vẫn được mang mật về ("mang mật của cả hành trình về").
+    dich.forEach(function (el) { if (el !== to && !el.daLayMat && coMat(el)) { el.daLayMat = true; daGhe++; } });
     var moi = daGhe - daDo; noi(loiCua(to), 3400); if (moi <= 0) return;   // về tới tổ: chào tổ trước, rồi mới đổ mật
     var cx = dang.x + CO / 2, cy = dang.y + CO * 0.8;
     var goc0 = daDo;                                         // ô đầu tiên còn trống lúc bắt đầu đổ
