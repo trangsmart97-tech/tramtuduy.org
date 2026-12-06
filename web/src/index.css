@@ -78,6 +78,7 @@ p { margin: 0 0 1em; }
 .nut.phu:hover { background: var(--tim-nen); }
 .nut[disabled] { opacity: .55; cursor: not-allowed; }
 .menu .nut { color: #fff; padding: 7px 15px; font-size: 14px; }
+.menu .nut.phu { color: var(--tim); } /* nút viền (Đăng xuất): chữ tím trên nền trắng, không bị chữ trắng của .menu .nut đè */
 @media (max-width: 760px) {
   .dau-trang { position: static; }
   .dau-trang .khung { height: auto; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; gap: 6px; }
