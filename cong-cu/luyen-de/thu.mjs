@@ -741,7 +741,7 @@ console.log("14. Tầng 3 mở cả tuần, làm lại không giới hạn, ghi 
   // 14i. Trang web: danh sách tuần, nút làm lại, màn trước giờ thi, màn nộp xong, logo và đường về Trạm, không còn chữ “luyện thi”.
   const LD = path.resolve(process.env.LUYENDE || path.join(DA, "..", "luyende.tramtuduy.org"));
   const thi = fs.readFileSync(path.join(LD, "thi.html"), "utf8"), ds = fs.readFileSync(path.join(LD, "index.html"), "utf8");
-  for (const [mau, ten] of [[/ld_danh_sach/, "gọi ld_danh_sach"], [/Tuần /, "nhóm theo tuần"], [/thi\.html\?de=/, "bấm là làm"]]) kiem(mau.test(ds), "index.html: " + ten);
+  for (const [mau, ten] of [[/ld_danh_sach/, "gọi ld_danh_sach"], [/Tuần /, "nhóm theo tuần"], [/thi\.html[")+ ]*\?de=/, "bấm là làm"]]) kiem(mau.test(ds), "index.html: " + ten);
   for (const [mau, ten] of [[/id="nut-lam-lai"/, "nút làm lại"], [/id="kq-cac-lan"/, "bảng các lần"], [/id="man-truoc-gio"/, "màn trước giờ thi"], [/id="man-nop-xong"/, "màn nộp xong"]]) kiem(mau.test(thi), "thi.html: " + ten);
   for (const [f, t] of [["thi.html", thi], ["index.html", ds]]) {
     kiem(/logo-tram/.test(t) && /href="https:\/\/tramtuduy\.org\/?"/.test(t), f + ": có logo và đường về tramtuduy.org");
@@ -778,6 +778,173 @@ console.log("15. Đề đầu vào bổ sung mở xuyên suốt sau buổi thi c
   const thi = fs.readFileSync(path.join(process.env.LUYENDE, "thi.html"), "utf8"), ds = fs.readFileSync(path.join(process.env.LUYENDE, "index.html"), "utf8");
   kiem((thi.match(/class="chi-meet"/g) || []).length === 3 && /d\.tuLam/.test(thi) && /kq\.coCham/.test(thi), "thi.html: đề tự làm ẩn dòng nhắc Meet, báo cô chấm");
   kiem(/x\.tuLam/.test(ds), "index.html: thẻ đề bổ sung ghi làm lúc nào cũng được");
+}
+
+console.log("16. Tầng 3 mới: lưu từng câu, chờ cả lớp, Soi lại, sổ lỗi, bậc chủ đề (cô Trang duyệt 06/12)");
+{
+  await vaiGoc();
+  const T3 = path.join(DA, "08 CHỜ ĐĂNG WEB/TUẦN 3");
+  const de3 = JSON.parse(fs.readFileSync(path.join(T3, "tang3-tuan-3-toan-1.json"), "utf8"));
+  const da3 = JSON.parse(fs.readFileSync(path.join(T3, "tang3-tuan-3-toan-1.dapan.json"), "utf8"));
+  const MD = "tang3-tuan-1-toan-7", MD2 = "tang3-tuan-1-toan-6";
+  // 16a. Trigger giữ giờ buổi học (giờ làm bài của lớp) trước khi đè giờ mở cả tuần; tuần 1–3 đã đăng có sẵn giờ lớp.
+  await db.exec(`create or replace function noi_bo.ld_tuan_1() returns date language sql immutable set search_path = '' as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date - 3 $$;`);
+  await mot(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, noi_dung) values ($1, $2, 'tang3', 2, 1, '2026-12-19T14:30+07', '2026-12-19T16:30+07', $3)`, [MD, de3.tieuDe, de3]);
+  let g = (await mot(`select mo, dong, lop_mo, lop_dong from public.de_thi where ma=$1`, [MD]))[0];
+  kiem(g.lop_mo.toISOString() === "2026-12-19T07:30:00.000Z" && g.lop_dong.toISOString() === "2026-12-19T09:30:00.000Z" && g.dong.toISOString() === "2027-07-31T16:59:00.000Z",
+    "giờ buổi học vào lop_mo, lop_dong; đề vẫn mở cả tuần", g);
+  await mot(`update public.de_thi set tuan = tuan where ma = $1`, [MD]);
+  g = (await mot(`select lop_dong from public.de_thi where ma=$1`, [MD]))[0];
+  kiem(g.lop_dong.toISOString() === "2026-12-19T09:30:00.000Z", "sửa đề không làm mất giờ lớp", g);
+  const sqlMig = fs.readFileSync(path.join(mig, "20261206000001_tang3_phong_lam_bai.sql"), "utf8");
+  kiem((sqlMig.match(/\('tang3-tuan-[123]-[a-z-]+-[12]','20[0-9-]+','[0-9:]+','[0-9:]+'\)/g) || []).length === 24, "giờ lớp của 24 đề tuần 1–3 có trong migration");
+  // Giờ lớp: hết sau 1 giờ nữa (đang trong buổi học).
+  await mot(`update public.de_thi set lop_mo = now() - interval '30 minutes', lop_dong = now() + interval '1 hour' where ma = $1`, [MD]);
+  await mot(`insert into public.dap_an_de (ma_de, noi_dung) values ($1, $2)`, [MD, da3]);
+  const hs = {};
+  for (const [k, ten] of [["T1", "An"], ["T2", "Bình"], ["T3", "Chi"]]) {
+    hs[k] = (await mot(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ($1, $2, $2, 'lop5') returning id`, ["THU-" + k, "Bạn " + ten]))[0].id;
+    await mot(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1, $2)`, [hs[k], ("thu0t3moi" + k).toLowerCase().padEnd(28, "0")]);
+  }
+  const M = (k) => ("thu0t3moi" + k).toLowerCase().padEnd(28, "0");
+  await vaiKhach();
+  // 16b. Vào trang: số câu, số phút; chưa có câu hỏi, chưa có đáp án.
+  r = await goi("ld_t3_vao", M("T1"), MD);
+  kiem(r.kq && r.kq.soCau === 7 && r.kq.soDien === 2 && Number(r.kq.phut) === 12 && r.kq.daMo && r.kq.soLanDaNop === 0 && r.kq.dangLam === null && r.kq.lop.tong === 3, "ld_t3_vao: 7 câu, 12 phút, lớp 3 bạn", r);
+  kiem(r.kq && !JSON.stringify(r.kq).includes("luaChon") && !JSON.stringify(r.kq).includes("giaiThich"), "ld_t3_vao không phát đề, không lộ đáp án");
+  r = await goi("ld_t3_vao", M("T1"), "de-mau"); kiem(/không phải Tầng 3/.test(r.loi || ""), "hàm Tầng 3 chỉ nhận đề Tầng 3", r);
+  // 16c. Bắt đầu, lưu từng câu sau mỗi thao tác, tải lại trang thì làm tiếp đủ trạng thái.
+  r = await goi("ld_t3_bat_dau", M("T1"), MD);
+  kiem(r.kq && r.kq.lan === 1 && r.kq.het - r.kq.batDau === 12 * 60000 && JSON.stringify(r.kq.cau) === "{}" && !JSON.stringify(r.kq).includes("giaiThich"), "bắt đầu lần 1: hạn 12 phút, chưa lộ đáp án", r.kq && { lan: r.kq.lan, het: r.kq.het - r.kq.batDau });
+  r = await goi("ld_t3_luu", M("T1"), MD, { t3c1: { chon: 0, gach: [1, 3], chac: "chac", giay: 40 }, t3c2: { chon: 1, chac: "chac", giay: 55, dau: true }, xx: { chon: 1 } });
+  kiem(r.kq && r.kq.ok, "lưu câu 1, 2", r);
+  r = await goi("ld_t3_luu", M("T1"), MD, { t3c3: { chon: 2, chac: "hoi", giay: 70 }, t3c4: { chon: 3, giay: 30 }, t3c5: { chon: 1, chac: "doan" }, t3c6: { dien: " 10 phiếu ", chac: "chac", giay: 90 }, t3c7: { dien: "150", giay: 100 } });
+  r = await goi("ld_t3_luu", M("T1"), MD, { t3c1: { chon: 0, gach: [1, 3], chac: "chac", giay: 12 } });
+  r = await goi("ld_t3_bat_dau", M("T1"), MD);
+  const c1 = r.kq && r.kq.cau.t3c1;
+  kiem(r.kq && r.kq.tiepTuc && c1 && c1.chon === 0 && c1.gach.join() === "1,3" && c1.chac === "chac" && c1.giay === 40 && r.kq.cau.t3c2.dau === true && r.kq.cau.t3c6.dien === " 10 phiếu ",
+    "tải lại: làm tiếp đủ chọn, gạch, độ chắc, đánh dấu; số giây không lùi", r.kq && r.kq.cau);
+  kiem(r.kq && r.kq.traLoi.t3c1 === 0 && r.kq.traLoi.t3c6 === " 10 phiếu " && !("xx" in r.kq.cau) && !("xx" in r.kq.traLoi), "câu trả lời vào luot_thi.tra_loi để chấm; mã câu lạ bị bỏ", r.kq && r.kq.traLoi);
+  r = await goi("ld_t3_luu", M("T1"), MD, { t3c5: { chon: null, chac: null } });
+  r = await goi("ld_t3_bat_dau", M("T1"), MD); kiem(r.kq && !("t3c5" in r.kq.traLoi) && r.kq.cau.t3c5.chon === null, "bỏ chọn thì câu trống lại", r.kq && r.kq.traLoi);
+  // 16d. Nộp lần 1: chờ cả lớp, chưa có kết quả, chưa có đáp án.
+  r = await goi("ld_t3_nop", M("T1"), MD, { t3c5: { chon: 1, chac: "doan", giay: 20 } }, false);
+  kiem(r.kq && r.kq.moSoi === false && r.kq.lan === 1 && r.kq.tuNop === false && r.kq.lop.tong === 3 && r.kq.lop.daNop === 1 && !("diem" in r.kq) && !JSON.stringify(r.kq).includes("giaiThich"),
+    "nộp lần 1: chờ cả lớp (1/3), chưa có điểm, chưa lộ lời giải", r.kq);
+  r = await goi("ld_t3_nop", M("T1"), MD, {}, false); kiem(r.kq && r.kq.moSoi === false && r.kq.lan === 1, "bấm nộp hai lần không hỏng", r);
+  r = await goi("ld_ket_qua", M("T1"), MD); kiem(r.kq && r.kq.chiTiet === null && r.kq.de === null && r.kq.moLoiGiai === false, "trang thi cũ cũng chờ cả lớp", r.kq);
+  r = await goi("ld_t3_ket_qua", M("T1"), MD, null); kiem(r.kq && r.kq.moSoi === false && !r.kq.chiTiet, "ld_t3_ket_qua chưa mở", r.kq);
+  r = await goi("ld_t3_bat_dau", M("T1"), MD); kiem(/Cả lớp chưa nộp xong/.test(r.loi || ""), "chưa mở Soi lại thì chưa làm lại được", r);
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c7", "Tính nhầm", false); kiem(/chưa mở/.test(r.loi || ""), "chưa mở thì chưa ghi lý do", r);
+  r = await goi("ld_t3_vao", M("T1"), MD); kiem(r.kq && r.kq.soLanDaNop === 1 && r.kq.moSoi === false && r.kq.dangLam === null, "vào lại trang: màn chờ", r.kq);
+  // 16e. Bạn vắng (chuyen_can) không tính; bạn cuối cùng nộp thì Soi lại tự mở cho cả lớp.
+  await vaiGoc();
+  await mot(`insert into public.chuyen_can (hoc_sinh_id, ngay, co_mat) values ($1, (now() at time zone 'Asia/Ho_Chi_Minh')::date, false)`, [hs.T3]);
+  await vaiKhach();
+  r = await goi("ld_t3_lop", M("T1"), MD); kiem(r.kq && r.kq.tong === 2 && r.kq.daNop === 1 && r.kq.moSoi === false, "bạn ghi vắng hôm ấy không tính vào lớp", r.kq);
+  await goi("ld_t3_bat_dau", M("T2"), MD);
+  r = await goi("ld_t3_nop", M("T2"), MD, { t3c1: { chon: 1, chac: "chac", giay: 30 }, t3c2: { chon: 0 }, t3c3: { chon: 2 } }, true);
+  kiem(r.kq && r.kq.moSoi === true && r.kq.tuNop === true && r.kq.lan === 1, "bạn cuối nộp (máy tự nộp khi hết giờ): Soi lại mở ngay", r.kq && { mo: r.kq.moSoi, tu: r.kq.tuNop });
+  r = await goi("ld_t3_lop", M("T1"), MD); kiem(r.kq && r.kq.moSoi === true && r.kq.daNop === 2, "màn chờ của bạn nộp trước thấy Soi lại đã mở", r.kq);
+  // 16f. Soi lại: đúng/sai, đáp án, gợi mở, giải thích, mẹo, tên chủ đề và kỹ năng, trạng thái từng câu, các lần.
+  r = await goi("ld_t3_ket_qua", M("T1"), MD, null);
+  const k1 = r.kq;
+  kiem(k1 && k1.moSoi && k1.lan === 1 && k1.chiTiet.t3c1.dung === true && k1.chiTiet.t3c2.dung === false && k1.chiTiet.t3c6.dung === true && k1.chiTiet.t3c7.dung === false && k1.diem === 12 && k1.toiDa === 18,
+    "Soi lại: đúng/sai từng câu và điểm (5/7 câu, 12/18)", k1 && { d: k1.diem, t: k1.toiDa });
+  kiem(k1 && k1.chiTiet.t3c2.goiMo && k1.chiTiet.t3c2.giaiThich && k1.chiTiet.t3c2.meo && k1.chiTiet.t3c2.bloom === "Vận dụng" && k1.chiTiet.t3c7.dapAn[0] === "140", "Soi lại có gợi mở, giải thích, mẹo, mức câu, đáp án câu điền", k1 && k1.chiTiet.t3c7);
+  kiem(k1 && k1.chuDe.TO05 && k1.chuDe.TO05.ten && k1.kyNang.KN04 && k1.cau.t3c1.gach.join() === "1,3" && k1.cau.t3c2.chac === "chac" && k1.de.phan[1].muc[0].loai === "doan",
+    "Soi lại có tên chủ đề, kỹ năng, gạch và độ chắc từng câu, bài đọc", k1 && { cd: k1.chuDe, kn: k1.kyNang });
+  kiem(k1 && k1.cacLan.length === 1 && k1.cacLan[0].dung === 5 && k1.cacLan[0].tong === 7, "bảng các lần: lần 1 đúng 5/7", k1 && k1.cacLan);
+  // 16g. Bậc: lần 1 đúng quá nửa → Hiểu; dưới nửa → còn Nhớ. Độ chắc và số giây của lần 1 vào hồ sơ.
+  kiem(k1 && k1.chuDe.TO05.bac === 2 && k1.chuDe.TO05.vuaLenHieu === true, "An đúng 5/7 lần 1: chủ đề lên bậc Hiểu", k1 && k1.chuDe);
+  r = await goi("ld_t3_ket_qua", M("T2"), MD, null); kiem(r.kq && r.kq.chuDe.TO05.bac === 1 && r.kq.chuDe.TO05.vuaLenHieu === false, "Bình đúng 1/7: còn bậc Nhớ", r.kq && r.kq.chuDe);
+  await vaiGoc();
+  const bai1 = (await mot(`select id from public.bai_lam where hoc_sinh_id=$1 and ma_bai=$2`, [hs.T1, MD]))[0].id;
+  const ctl = await mot(`select ma_cau, chac, giay from public.cau_tra_loi where bai_lam_id=$1 order by ma_cau`, [bai1]);
+  kiem(ctl.length === 7 && ctl[0].chac === "chac" && Number(ctl[0].giay) === 40 && ctl[4].chac === "doan", "hồ sơ: độ chắc, số giây từng câu của lần 1", ctl);
+  await vaiKhach();
+  for (const b of ["ld_cau_lam", "ld_so_loi"]) { const n = (await mot(`select count(*)::int n from public.${b}`))[0].n; kiem(n === 0, "khách không đọc thẳng " + b, n); }
+  // Bậc: khách chỉ thấy của học sinh mẫu (la_mau, để trình diễn), không thấy của bạn thật.
+  const nBac = (await mot(`select count(*)::int n from public.ld_bac_chu_de where hoc_sinh_id = any($1::uuid[])`, [[hs.T1, hs.T2, hs.T3]]))[0].n;
+  kiem(nBac === 0, "khách không đọc bậc của bạn thật", nBac);
+  // 16h. Lý do sai và sổ lỗi.
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c1", "Bị bẫy", false); kiem(/đã làm đúng/.test(r.loi || ""), "câu đúng không ghi lý do sai", r);
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c7", "Nhầm", false); kiem(/Lý do chưa đúng/.test(r.loi || ""), "lý do ngoài năm lựa chọn bị chặn", r);
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c7", null, true); kiem(/chọn lý do trước/.test(r.loi || ""), "chép sổ lỗi cần lý do", r);
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c7", "Tính nhầm", false); kiem(r.kq && r.kq.lyDo === "Tính nhầm" && r.kq.daChep === false, "chọn lý do", r);
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c7", "Tính nhầm", true); kiem(r.kq && r.kq.daChep === true, "chép vào sổ lỗi", r);
+  r = await goi("ld_t3_ly_do", M("T1"), MD, 1, "t3c2", "Bị bẫy", false);
+  r = await goi("ld_t3_ket_qua", M("T1"), MD, 1); kiem(r.kq && r.kq.soLoi.t3c7.lyDo === "Tính nhầm" && r.kq.soLoi.t3c7.daChep && r.kq.soLoi.t3c2.daChep === false, "Soi lại nhớ lý do và sổ lỗi", r.kq && r.kq.soLoi);
+  await vaiGoc();
+  const ll = await mot(`select ma_cau, loai_loi, ly_do from public.cau_tra_loi where bai_lam_id=$1 and ma_cau in ('t3c2','t3c7') order by ma_cau`, [bai1]);
+  kiem(ll[0].loai_loi === "hieu_sai_de" && ll[0].ly_do === "Bị bẫy" && ll[1].loai_loi === "tinh_sai", "lý do lần 1 vào hồ sơ (loai_loi)", ll);
+  await vaiKhach();
+  // 16i. Lần 2: luyện thêm, vào thẳng Soi lại, không nâng bậc, không thêm cau_tra_loi.
+  r = await goi("ld_t3_bat_dau", M("T2"), MD); kiem(r.kq && r.kq.lan === 2 && JSON.stringify(r.kq.cau) === "{}", "làm lại: lần 2, bài trắng", r.kq && r.kq.lan);
+  const dungHet = { t3c1: { chon: 0, chac: "chac" }, t3c2: { chon: 2 }, t3c3: { chon: 2 }, t3c4: { chon: 3 }, t3c5: { chon: 1 }, t3c6: { dien: "10" }, t3c7: { dien: "140" } };
+  r = await goi("ld_t3_nop", M("T2"), MD, dungHet, false);
+  kiem(r.kq && r.kq.moSoi && r.kq.lan === 2 && r.kq.diem === 18 && r.kq.cacLan.length === 2 && r.kq.chuDe.TO05.bac === 1, "lần 2 đúng hết: vào thẳng Soi lại, vẫn bậc Nhớ", r.kq && { lan: r.kq.lan, d: r.kq.diem, bac: r.kq.chuDe.TO05 });
+  r = await goi("ld_t3_ly_do", M("T2"), MD, 2, "t3c1", "Hết giờ", false); kiem(/đã làm đúng/.test(r.loi || ""), "lý do theo đúng lần", r);
+  r = await goi("ld_t3_ly_do", M("T2"), MD, 1, "t3c4", "Hết giờ", true); kiem(r.kq && r.kq.daChep, "vẫn chép sổ lỗi cho lần 1 được", r);
+  r = await goi("ld_t3_ket_qua", M("T2"), MD, 1); kiem(r.kq && r.kq.lan === 1 && r.kq.diem === 2, "xem lại lần 1", r.kq && r.kq.diem);
+  await vaiGoc();
+  const bl2 = (await mot(`select so_lan, (select count(*)::int from public.cau_tra_loi c where c.bai_lam_id = b.id) n from public.bai_lam b where hoc_sinh_id=$1 and ma_bai=$2`, [hs.T2, MD]))[0];
+  kiem(bl2.so_lan === 2 && bl2.n === 7, "hồ sơ: số lần 2, cau_tra_loi vẫn chỉ của lần 1", bl2);
+  // 16j. Hết giờ của lớp: bạn làm sau buổi học thấy Soi lại ngay; THU-CO xem ngay.
+  await mot(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, noi_dung) values ($1, $2, 'tang3', 2, 1, now() - interval '3 hours', now() - interval '1 hour', $3)`, [MD2, de3.tieuDe, de3]);
+  await mot(`insert into public.dap_an_de (ma_de, noi_dung) values ($1, $2)`, [MD2, da3]);
+  await vaiKhach();
+  await goi("ld_t3_bat_dau", M("T3"), MD2);
+  r = await goi("ld_t3_nop", M("T3"), MD2, dungHet, false); kiem(r.kq && r.kq.moSoi === true, "đã hết giờ lớp: nộp là Soi lại mở", r.kq && r.kq.lop);
+  await vaiGoc();
+  const hsCo2 = (await mot(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-CO', 'Cô Thử', 'lop5') returning id`))[0].id;
+  await mot(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1, 'thu0cothu0000000000000000002')`, [hsCo2]);
+  await mot(`update public.de_thi set lop_dong = now() + interval '1 hour' where ma = $1`, [MD2]);
+  await vaiKhach();
+  await goi("ld_t3_bat_dau", "thu0cothu0000000000000000002", MD2);
+  r = await goi("ld_t3_nop", "thu0cothu0000000000000000002", MD2, {}, false); kiem(r.kq && r.kq.moSoi === true, "THU-CO xem Soi lại ngay", r.kq && r.kq.lop);
+  r = await goi("ld_t3_lop", M("T1"), MD2); kiem(r.kq && r.kq.tong === 2, "THU-CO và bạn vắng không tính vào lớp", r.kq);
+  // 16j2. Nút “Bắt đầu” ở Phòng học (?hom-nay=1): đề Tầng 3 đang trong giờ buổi học, ưu tiên đề chưa nộp.
+  r = await goi("ld_hom_nay", "thu0cothu0000000000000000002"); kiem(r.kq && r.kq.de === MD, "ld_hom_nay: đề đang trong giờ buổi học, bỏ đề đã nộp", r.kq);
+  await vaiGoc();
+  await mot(`update public.de_thi set lop_mo = now() - interval '3 hours', lop_dong = now() - interval '2 hours' where ma in ($1, $2)`, [MD, MD2]);
+  await vaiKhach();
+  r = await goi("ld_hom_nay", "thu0cothu0000000000000000002"); kiem(r.kq && r.kq.de === null, "ld_hom_nay: ngoài giờ buổi học thì không có đề", r.kq);
+  // 16k. Bậc Vận dụng (ôn lặp từ 1 tuần sau) và Vận dụng cao (Mốc, câu Phân tích trở lên, chọn Chắc).
+  await vaiGoc();
+  const ganBai = async (loai, ngayCong, cau) => {
+    const id = (await mot(`insert into public.bai_lam (hoc_sinh_id, loai, ma_bai, ngay, do_tin_cay, diem) values ($1, $2, 'thu-on', (now() at time zone 'Asia/Ho_Chi_Minh')::date + $3::int, 1, 0) returning id`, [hs.T1, loai, ngayCong]))[0].id;
+    for (const [ma, bloom, dung, chac] of cau) await mot(`insert into public.cau_tra_loi (bai_lam_id, ma_cau, nhom_mon, ma_chu_de, bloom, dung, chac) values ($1, $2, 'Toán', 'TO05', $3, $4, $5)`, [id, ma, bloom, dung, chac]);
+    await mot(`select noi_bo.ld_xet_bac($1)`, [id]);
+    return (await mot(`select bac from public.ld_bac_chu_de where hoc_sinh_id=$1 and ma_chu_de='TO05'`, [hs.T1]))[0].bac;
+  };
+  kiem(await ganBai("de", 3, [["a", "Vận dụng", true, "chac"]]) === 2, "ôn sau 3 ngày: chưa lên Vận dụng");
+  kiem(await ganBai("de", 8, [["a", "Vận dụng", true, null]]) === 3, "ôn sau 8 ngày, đúng câu mức Vận dụng: lên Vận dụng");
+  kiem(await ganBai("de", 25, [["a", "Phân tích", true, "hoi"]]) === 3, "Phân tích đúng nhưng chỉ “Hơi chắc”: chưa lên Vận dụng cao");
+  kiem(await ganBai("moc", 10, [["a", "Đánh giá", true, "chac"]]) === 4, "Mốc: câu Đánh giá đúng, chọn Chắc: lên Vận dụng cao");
+  kiem(await ganBai("tang3", 0, [["a", "Nhớ", false, null], ["b", "Nhớ", false, null]]) === 4, "bậc không tụt");
+  await mot(`delete from public.hoc_sinh where ma_hs in ('THU-T1','THU-T2','THU-T3','THU-CO')`);
+  await mot(`delete from public.de_thi where ma in ($1, $2)`, [MD, MD2]);
+  await db.exec(`create or replace function noi_bo.ld_tuan_1() returns date language sql immutable set search_path = '' as $$ select date '2026-12-14' $$;`);
+
+  // 16l. Trang web tang3.html: gọi đúng các hàm, đủ ba nhịp, không lộ đáp án trong mã trang, gọi “bạn”.
+  const LD = path.resolve(process.env.LUYENDE || path.join(DA, "..", "luyende.tramtuduy.org"));
+  const t3 = fs.readFileSync(path.join(LD, "tang3.html"), "utf8");
+  for (const h of ["ld_t3_vao", "ld_t3_bat_dau", "ld_t3_luu", "ld_t3_nop", "ld_t3_ket_qua", "ld_t3_lop", "ld_t3_ly_do", "ld_tep"]) kiem(new RegExp("['\"]" + h + "['\"]").test(t3), "tang3.html gọi " + h);
+  for (const id of ["man-nguong", "man-phong", "man-ra-soat", "man-cho", "man-soi"]) kiem(t3.includes('id="' + id + '"'), "tang3.html có màn " + id);
+  for (const [mau, ten] of [[/Chắc/, "độ chắc"], [/Hơi chắc/, "Hơi chắc"], [/Đoán/, "Đoán"], [/Chưa hiểu/, "lý do Chưa hiểu"], [/Bị bẫy/, "lý do Bị bẫy"], [/Chép vào sổ lỗi/, "sổ lỗi"],
+    [/Vận dụng cao/, "bốn bậc"], [/luyện thêm/, "lần 2 luyện thêm"], [/Gạch bỏ/, "gạch phương án"], [/Đánh dấu/, "đánh dấu xem lại"], [/cau-hinh\.js/, "cấu hình Supabase"], [/luyende-ma/, "nhớ mã riêng"]])
+    kiem(mau.test(t3), "tang3.html: " + ten);
+  kiem(!/giaiThich"\s*:|"dung"\s*:\s*\d/.test(t3) && !/DE_TANG3|du-lieu\/de\.js/.test(t3), "tang3.html không chứa đề hay đáp án");
+  kiem(!/luyện thi/i.test(t3) && !/[^\p{L}](con|em)[^\p{L}]/u.test((t3.match(/'[^']*'|"[^"]*"|>[^<{]+</g) || []).join(" ")), "tang3.html gọi “bạn”, không có chữ “luyện thi”");
+  kiem(/Bản thử: cả lớp đã nộp xong/.test(t3) === false, "tang3.html không còn nút giả “cả lớp đã nộp xong”");
+  const ds2 = fs.readFileSync(path.join(LD, "index.html"), "utf8"), thi2 = fs.readFileSync(path.join(LD, "thi.html"), "utf8");
+  kiem(/tang3\.html/.test(ds2), "index.html: phiếu Tầng 3 mở tang3.html");
+  kiem(!/tang3\.html/.test(thi2), "thi.html giữ nguyên cho đề đầu vào 09/12 (Tầng 3 mới là trang riêng)");
+  kiem(/ld_hom_nay/.test(ds2) && /hom-nay/.test(ds2) && /Hôm nay chưa có bài Tầng 3/.test(ds2), "index.html: ?hom-nay=1 mở thẳng đề Tầng 3 đang mở");
+  const ph = fs.readFileSync(path.join(REPO, "web/public/phong-hoc/index.html"), "utf8");
+  kiem(/href="https:\/\/luyende\.tramtuduy\.org\/\?hom-nay=1">Bắt đầu/.test(ph), "Phòng học: nút Bắt đầu trỏ ?hom-nay=1");
+  for (const f of ["kien-vay-tay.webp", "ong-tram-tu-duy-256.webp", "logo-tram-tu-duy-ngang.png"]) kiem(fs.existsSync(path.join(LD, "hinh", f)) && t3.includes("hinh/" + f), "tang3.html dùng hình " + f);
 }
 
 console.log(`\nKết quả: ${soDat} đạt, ${soLoi} sai.`);
