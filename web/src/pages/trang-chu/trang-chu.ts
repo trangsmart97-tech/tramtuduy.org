@@ -137,7 +137,7 @@ export function chayTrangChu(goc: HTMLElement): () => void {
   // tạm trỏ Zalo / ẩn. Khi phiên Trang đích đẩy hai trang này lên, xoá đường dẫn tương ứng khỏi CHUA_LEN.
   // (Không dò bằng fetch vì trang 404 để lại lỗi trong console.)
   const ZALO = "https://zalo.me/0703091449";
-  const CHUA_LEN = ["/chinh-phuc-lop-6/", "https://tramtuduy.org/chinh-phuc-lop-6/", "/luyen-thi-lop-6/", "/chinh-sach-bao-mat/"];
+  const CHUA_LEN = ["/luyen-thi-lop-6/", "/chinh-sach-bao-mat/"];
   CHUA_LEN.forEach((duongDan) => {
     goc.querySelectorAll<HTMLAnchorElement>(`a[href^="${duongDan}"]`).forEach((a) => {
       if (duongDan === "/chinh-sach-bao-mat/") a.remove();
