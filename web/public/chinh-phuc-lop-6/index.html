@@ -1255,6 +1255,9 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     CANH[2].w = [tr.top - vh * 0.1, pin('trai', 0.3)];
     CANH[3].w = [pin('vach', 0), pin('vach', 0.88)];
     CANH[4].w = [acts.dinh90.top + vh * 0.25, pin('dinh90', 0.62)];
+    // portrait: each painting stays full under the next one until that one has fully faded in,
+    // so a crossfade never washes out to the drawn world and the fog
+    if (port) for (var ci = 0; ci < CANH.length - 1; ci++) CANH[ci].e = CANH[ci + 1].s;
     CANH_BY = {}; CANH.forEach(function (c) { CANH_BY[c.k] = c; fitCanh(c); });
     // portrait: the cream veil reaches just below the words of each stage
     BANDV = STAGES.map(function (sg) {
@@ -1512,7 +1515,10 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       FARL.concat(MTN).forEach(function (el) { el.style.visibility = showWorld ? '' : 'hidden'; });
       if (showWorld) BANDS.forEach(function (b) { b.o = -1; });
     }
-    var cv = CANH_BY.vach, vo = cv ? Math.max(cv.o, 0) : 0;
+    // how much of each painting actually shows: later paintings lie on top of earlier ones
+    var rem = 1;
+    for (var vi = CANH.length - 1; vi >= 0; vi--) { var oc = Math.max(CANH[vi].o, 0); CANH[vi].v = G.port ? oc * rem : oc; rem *= 1 - oc; }
+    var cv = CANH_BY.vach, vo = cv ? cv.v : 0;
 
     // walk
     var w = seg(WALK, y);
@@ -1572,9 +1578,9 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
 
     // Kiên on the painted trail: the strongest scene (a painting or the drawn world) holds him;
     // at a crossfade he dips out and steps into the next scene.
-    var wWorld = clamp01(1 - CANH.reduce(function (a, c) { return a + Math.max(c.o, 0); }, 0));
+    var wWorld = G.port ? rem : clamp01(1 - CANH.reduce(function (a, c) { return a + Math.max(c.o, 0); }, 0));
     var top1 = { o: wWorld, c: null }, second = 0;
-    CANH.forEach(function (c) { var o = Math.max(c.o, 0); if (o > top1.o) { second = top1.o; top1 = { o: o, c: c }; } else if (o > second) second = o; });
+    CANH.forEach(function (c) { var o = c.v; if (o > top1.o) { second = top1.o; top1 = { o: o, c: c }; } else if (o > second) second = o; });
     var kAlpha = clamp01((top1.o - second) * 2.5);
     if (top1.c) {
       var c = top1.c;
@@ -1679,7 +1685,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     var outFog = smooth((y - (su.top + su.height - vh * 0.6)) / (vh * 0.5));
     var fogv = inFog * (1 - 0.88 * clear) * (1 - outFog);
     var suO = Math.max(CANH[1].o, 0);
-    put(fogBox, '--fogv', (fogv * (1 - (G.port ? 1 : 0.8) * suO)).toFixed(3));
+    put(fogBox, '--fogv', (fogv * (G.port ? 0.3 * (1 - suO) : 1 - 0.8 * suO)).toFixed(3));
     put(fogBox, '--tempt', (inFog * (1 - clear) * (1 - suO)).toFixed(3));
     put(MTN, '--fog', ((1 - 0.85 * clear) * (G.port ? 1 - suO : 1)).toFixed(3));
     var tr = acts.trai, va = acts.vach;
