@@ -8,8 +8,10 @@
      data-trang-chu  địa chỉ trang chủ        (mặc định https://tramtuduy.org/)
      data-phong-hoc  địa chỉ Phòng học        (mặc định https://tramtuduy.org/phong-hoc/)
      data-dang-nhap  địa chỉ đăng nhập        (mặc định https://tramtuduy.org/#/dang-nhap)
+     data-tuyen-sinh trang khoá đang tuyển     (mặc định https://tramtuduy.org/chinh-phuc-lop-6/)
      data-hinh       thư mục ảnh logo và ong  (mặc định https://tramtuduy.org/trang-chu/hinh/)
-   Liên kết tạm (05/12): Tuyển sinh → Zalo cho tới khi có trang Tuyển sinh; hai lối Đăng nhập cùng → #/dang-nhap. */
+   Chương trình: Toán → toan.tramtuduy.org, Chinh phục lớp 6 → trang khoá; Viết, Ngữ pháp tạm nhảy khối trang chủ (chưa có trang con).
+   Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá). Hai lối Đăng nhập cùng → #/dang-nhap. */
 (function () {
  // Trang thường: tự dựng khi tải. Trang React (trang chủ thật): gọi window.TramThanhCongCu.dung(theHeader), nhận lại hàm dọn.
  function dung(dau) {
@@ -26,7 +28,7 @@
   var phongHoc = d.phongHoc || "https://tramtuduy.org/phong-hoc/";
   var dangNhap = d.dangNhap || "https://tramtuduy.org/#/dang-nhap";
   var hinh = d.hinh || "https://tramtuduy.org/trang-chu/hinh/";
-  var ZALO = "https://zalo.me/0703091449";
+  var tuyenSinh = d.tuyenSinh || "https://tramtuduy.org/chinh-phuc-lop-6/";
 
   // Năm mục cô chốt. Mục có "cot" là mục có ▾.
   var MUC = [
@@ -36,15 +38,15 @@
         { ten: "Hoạt động", href: toi("hoat-dong") } ] } ] },
     { ma: "chuong-trinh", ten: "Chương trình", cot: [
       { nhan: "Bốn chương trình đào tạo nổi bật", lien: [
-        { ten: "Toán Tư Duy", href: toi("toan") },
+        { ten: "Toán Tư Duy", href: "https://toan.tramtuduy.org/" },
         { ten: "Kỹ năng Viết và Cảm thụ", href: toi("viet") },
         { ten: "Ngữ pháp tiếng Anh cho kỹ năng Đọc và Viết", href: toi("anh") },
-        { ten: "Chinh phục lớp 6 chất lượng cao", href: toi("chinh-phuc") } ] },
+        { ten: "Chinh phục lớp 6 chất lượng cao", href: tuyenSinh } ] },
       { nhan: "Ở Trạm", lien: [
         { ten: "Cách học ở Trạm", href: toi("mot-tuan") } ] } ] },
     { ma: "tuyen-sinh", ten: "Tuyển sinh", cot: [
       { nhan: "Đang tuyển sinh", lien: [
-        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hẹn một buổi trò chuyện với Trạm", href: ZALO, ngoai: true } ] } ] },
+        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
     { ma: "dang-nhap", ten: "Đăng nhập", cot: [
       { nhan: "Đăng nhập", lien: [
