@@ -56,7 +56,8 @@ img { height: auto; }
 .lyr { position: absolute; left: 0; top: 0; width: 100%; overflow: visible; will-change: transform; }
 .canh { position: absolute; inset: 0; z-index: 1; }
 .canh img { position: absolute; left: 0; top: -6%; width: 100%; height: 112%; max-width: none; object-fit: cover;
-  object-position: 50% 50%; opacity: 0; will-change: opacity, transform; }
+  object-position: 50% 50%; opacity: 0; display: none; will-change: opacity, transform; }
+.canh img.vua { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%); mask-image: linear-gradient(to bottom, transparent 0, #000 16%); }
 .l-far, .l-slope, .l-near { opacity: var(--svgfar, 1); }
 .m-body { opacity: var(--mbody, 1); }
 .m-trail { opacity: var(--mtrail, 1); }
@@ -66,6 +67,8 @@ img { height: auto; }
   display: grid; place-items: center; font: 700 13px/1 var(--sc-font-text); font-style: normal;
   color: hsl(28 30% 30%); background: hsl(40 60% 92% / .82); border: 2px solid hsl(40 70% 98%);
   box-shadow: 0 2px 8px hsl(28 40% 25% / .25); transition: background 260ms var(--sc-ease-out), box-shadow 260ms var(--sc-ease-out); }
+/* small things that move every frame get their own layer, so the painting under them is not repainted */
+.moc i, .ong-noi, .sao, .tam, .ban { will-change: transform; }
 .moc i.on { color: #3A2A10; background: #F4BC55; box-shadow: 0 0 0 6px hsl(42 100% 70% / .35), 0 0 22px hsl(42 100% 62% / .9); }
 .vach-ds { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: .3rem; }
 .vach-ds li { display: flex; gap: .65rem; align-items: center; color: var(--ink); opacity: .5;
@@ -101,14 +104,16 @@ img { height: auto; }
 .lamp { position: absolute; z-index: 5; left: 0; top: 0; width: 46vmin; height: 46vmin; margin: -23vmin 0 0 -23vmin;
   border-radius: 50%; opacity: var(--lamp, 0);
   background: radial-gradient(closest-side, hsl(40 100% 80% / .55), hsl(40 100% 85% / .18) 55%, transparent); }
-.kien { position: absolute; z-index: 6; left: 0; top: 0; will-change: transform; }
-.kien .walker { display: block; height: var(--kh, 160px); width: auto; max-width: none;
-  transform-origin: 50% 100%; transition: transform 160ms var(--sc-ease-out);
-  filter: drop-shadow(0 6px 8px hsl(28 40% 30% / .18)); }
+.kien { position: absolute; z-index: 6; left: 0; top: 0; will-change: transform; transform-origin: 0 0; }
+.kien .walker { display: block; position: relative; height: var(--kb, 220px); aspect-ratio: 611 / 960;
+  transform-origin: 50% 100%; transition: transform 160ms var(--sc-ease-out); }
+.kien .walker img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; visibility: hidden; }
+.kien .walker img.on { visibility: visible; }
+@media (hover: hover) and (pointer: fine) { .kien .walker { filter: drop-shadow(0 6px 8px hsl(28 40% 30% / .18)); } }
 .kien .shadow { position: absolute; left: 50%; bottom: -4px; width: 70%; height: 10px; translate: -50% 0;
   border-radius: 50%; background: hsl(28 40% 30% / .16); }
-.bee { position: absolute; z-index: 7; left: 0; top: 0; will-change: transform; }
-.bee img { display: block; width: calc(var(--kh, 160px) * .42); height: auto; max-width: none; }
+.bee { position: absolute; z-index: 7; left: 0; top: 0; will-change: transform; transform-origin: 0 0; }
+.bee img { display: block; width: calc(var(--kb, 220px) * .42); height: auto; max-width: none; }
 .bee img { animation: ong-bay 2.6s ease-in-out infinite; transform-origin: 50% 60%; }
 @keyframes ong-bay { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
 .l-holds { z-index: 8; height: 0; }
@@ -136,7 +141,7 @@ img { height: auto; }
 .bar { position: fixed; z-index: 60; top: 10px; left: var(--sc-gutter); right: var(--sc-gutter);
   height: var(--barh); padding: 0 8px 0 18px; border-radius: 999px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  background: hsl(40 100% 98% / .78); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+  background: hsl(40 100% 98% / .95);
   box-shadow: 0 6px 24px hsl(28 40% 30% / .10), inset 0 0 0 1px hsl(40 60% 85% / .7); }
 .bar__logo img { display: block; height: 44px; width: auto; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5em;
@@ -331,14 +336,17 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
   .alt .nm { display: none; }
   .ring-row { gap: 1.2rem; }
   .ring { width: min(40vw, 15rem); }
-  .top-line { top: calc(var(--barh) + 8vh + min(40vw, 15rem) + 2.2rem); }
+  /* the summit line moves into a card at the foot of the screen, clear of Kiên on the peak */
+  .top-line { top: auto; bottom: 3vh; padding: 1rem 1.3rem 1.1rem; border-radius: 22px;
+    background: hsl(40 100% 97% / .9); box-shadow: 0 14px 40px hsl(28 40% 30% / .14); }
   .hen-copy { top: calc(var(--barh) + 8vh); right: var(--sc-gutter); max-width: none; }
   .doan-copy { left: var(--sc-gutter); right: var(--sc-gutter); width: auto; top: calc(var(--barh) + 5vh); }
   .doan-copy .goi-y { display: none; }
   .chom { left: 5vw; right: 5vw; top: 39vh; bottom: 6vh; }
   .tam { top: 45%; width: 4.6rem; }
   .sao .nm { max-width: 7.2em; font-size: 1.0625rem; }
-  .canh::after { background: linear-gradient(to bottom, hsl(40 100% 97% / .88) 0, hsl(40 100% 97% / .6) 42%, hsl(40 100% 97% / 0) 62%); }
+  .canh::after { transform-origin: 50% 0; transform: scaleY(var(--band, .4)); transition: transform 600ms var(--sc-ease-out);
+    background: linear-gradient(to bottom, hsl(40 100% 97% / .86) 0, hsl(40 100% 97% / .72) 62%, hsl(40 100% 97% / 0) 100%); }
   .loi-ong .loi-1 { font-size: clamp(1.35rem, 5.4vw, 2.2rem); margin-bottom: .7rem; }
   .loi-ong .loi-2 { font-size: clamp(1.0625rem, 3.9vw, 1.35rem); line-height: 1.4; }
   .loi-ong .loi-ai { margin-bottom: .4rem; }
@@ -411,7 +419,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     <svg class="mtn"></svg>
   </div>
   <div class="lamp"></div>
-  <div class="kien"><span class="shadow"></span><img class="walker" src="assets/kien-chi.webp" width="611" height="960" alt=""></div>
+  <div class="kien"><span class="shadow"></span><span class="walker"><img class="on" src="assets/kien-chi.webp" width="611" height="960" alt=""></span></div>
   <div class="bee"><img src="assets/ong.webp" width="315" height="320" alt=""></div>
   <div class="lyr l-holds"></div>
   <svg class="lyr l-near"></svg>
@@ -717,6 +725,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     });
     NAN.forEach(function (l, i) { l.setAttribute('x1', 50); l.setAttribute('y1', 50); l.setAttribute('x2', SAO[i].x); l.setAttribute('y2', SAO[i].y); });
   }
+  var doanEl = $('#doan');
   function drawChom(p) {
     var n = SAO.length;
     SAO.forEach(function (o, i) {
@@ -728,13 +737,15 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       var A = SAO[i], B = SAO[(i + 1) % n];
       var t0 = i < n - 1 ? 0.06 + (i + 1) * 0.075 - 0.05 : 0.6;
       var g = reduce ? 1 : smooth((p - t0) / 0.05);
+      var sig = A.x + ',' + A.y + ',' + g.toFixed(3);
+      if (l.__s === sig) return; l.__s = sig;
       l.setAttribute('x1', A.x); l.setAttribute('y1', A.y);
       l.setAttribute('x2', (A.x + (B.x - A.x) * g).toFixed(2)); l.setAttribute('y2', (A.y + (B.y - A.y) * g).toFixed(2));
       l.style.opacity = g > 0.001 ? '1' : '0';
     });
     var sys = reduce ? 1 : smooth((p - 0.64) / 0.1);
-    $('#doan').style.setProperty('--sys', sys.toFixed(3));
-    chiSvg.style.setProperty('--tw', (1.6 + sys * 0.9).toFixed(2));
+    put(doanEl, '--sys', sys.toFixed(3));
+    put(chiSvg, '--tw', (1.6 + sys * 0.9).toFixed(2));
   }
   $('.ct-dong', ctDlg).addEventListener('click', function () { ctDlg.close(); });
   ctDlg.addEventListener('click', function (e) { if (e.target === ctDlg) ctDlg.close(); });
@@ -1009,7 +1020,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       g: mtn.querySelector('.hg[data-k="' + k + '"]'), d: mtn.querySelector('.hd[data-k="' + k + '"]') }; });
     // labels: left of the holds, clear of Kiên
     var kh = G.kh = port ? Math.min(H * 0.15, W * 0.3, W > 760 ? 190 : 150) : Math.min(H * 0.19, 175);
-    root.style.setProperty('--kh', kh + 'px');
+    root.style.setProperty('--kh', kh + 'px'); root.style.setProperty('--kb', (kh * 1.4).toFixed(1) + 'px');
     G.kw = kh * 611 / 960;
     var gap = G.kw * 0.55 + 10;
     holdsBox.style.height = T + 'px';
@@ -1123,35 +1134,55 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
      The walk and the sky are keyed to the acts, so every stage meets its own
      part of the mountain at any viewport. */
   var api, acts = {};
-  var WALK = [], SKY = [], CANH = [], CANH_BY = {}, vachLit = -1;
+  var WALK = [], SKY = [], CANH = [], CANH_BY = {}, vachLit = -1, BANDV = [], SUONGB = 0, VACHB = 0, LOIW = 0, LOIH = 0, GUT = 24;
+  function measureVach() { var v = $('#vach .copy'); VACHB = v.offsetTop + v.offsetHeight; }
+  // write a style only when its value changes: unchanged writes still cost a style pass
+  function put(el, k, v) { var c = el.__p || (el.__p = {}); if (c[k] === v) return; c[k] = v; if (k.charCodeAt(0) === 45) el.style.setProperty(k, v); else el.style[k] = v; }
   /* The trail as painted in each Canva picture, in % of the picture, from the
      nearest visible point to the farthest. hz: horizon line, a: Kiên's height
      (fraction of the picture) at its bottom edge, so he shrinks into the distance. */
   var TRANH = {
     chan: { hz: 45, a: 0.27, pts: [[43.5, 88], [43, 86], [46, 81], [53, 77], [58, 74], [57, 70], [54, 67], [57, 64], [62, 62], [66, 59.5], [69, 57], [69.5, 54]] },
-    suong: { hz: 45, a: 0.27, noKien: true, ong: [77, 24], pts: [[51.5, 88], [51, 86], [52, 81], [52, 77], [54, 73], [55, 69], [53, 65], [52, 62], [54, 59.5], [56.5, 57.5]] },
-    trai: { hz: 40, a: 0.42, noKien: true, desk: [52, 72, 0.085], pts: [[86, 88], [82, 85], [78, 80], [75, 77]] },
+    suong: { hz: 45, a: 0.27, noKien: true, ong: [77, 24], fitP: [46, 90], pts: [[51.5, 88], [51, 86], [52, 81], [52, 77], [54, 73], [55, 69], [53, 65], [52, 62], [54, 59.5], [56.5, 57.5]] },
+    trai: { hz: 40, a: 0.42, noKien: true, desk: [52, 72, 0.085], fitP: [36, 82], pts: [[86, 88], [82, 85], [78, 80], [75, 77]] },
     // the stone stair zigzags up the cliff; Kiên climbs it at an even pace (lin)
     vach: { hz: -900, a: 0.13, lin: true, pts: [[70, 92], [63, 85], [57, 81.5], [66, 77], [72, 73], [79.5, 65.5], [87, 61], [81.5, 56.5],
       [74, 50], [71, 47], [76, 42], [82.5, 37], [88, 33]] },
     dinh: { hz: 40, a: 0.45, pts: [[71, 86], [73, 80], [79, 71], [84, 65]] }
   };
-  // map a picture point (%) to the screen through object-fit: cover and the parallax transform
-  function onScreen(el, x, y) {
-    var w = el.offsetWidth, h = el.offsetHeight, nw = el.naturalWidth || 1920, nh = el.naturalHeight || 1080;
-    var sc = Math.max(w / nw, h / nh), cw = nw * sc, ch = nh * sc;
-    var op = getComputedStyle(el).objectPosition.split(' ');
-    var ox = (w - cw) * parseFloat(op[0]) / 100, oy = (h - ch) * parseFloat(op[1] || '50') / 100;
-    var r = el.getBoundingClientRect(), k = r.width / w;
-    return { x: r.left + (ox + cw * x / 100) * k, y: r.top + (oy + ch * y / 100) * k, ch: ch * k };
+  /* Where each painting sits, measured once per layout: full-screen cover, or on a
+     portrait screen (fitP) a smaller picture standing on the bottom edge so Kiên's
+     face and Ong Vàng stay below the headline. The parallax the frame sets (c.ty,
+     c.sc) is applied on top, so nothing is read back from the page while scrolling. */
+  function fitCanh(c) {
+    var W = innerWidth, vh = innerHeight, el = c.el, f = G.port && c.p.fitP, L, T, w, h;
+    if (f) { w = W * 100 / (f[1] - f[0]); h = w * 9 / 16; if (h >= vh * 1.1) f = null; }
+    el.__p = {}; c.ty = 0; c.sc = 1; c.o = -1;
+    if (f) {
+      L = Math.min(0, Math.max(W - w, W / 2 - w * (f[0] + f[1]) / 200)); T = vh * 1.05 - h;
+      el.style.cssText = 'left:' + L.toFixed(1) + 'px;top:' + T.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px';
+      el.classList.add('vua');
+      c.g = { L: L, T: T, w: w, h: h, ox: 0, oy: 0, cw: w, ch: h };
+    } else {
+      el.style.cssText = ''; el.classList.toggle('vua', false);
+      w = W; h = vh * 1.12; L = 0; T = -vh * 0.06;
+      var op = getComputedStyle(el).objectPosition.split(' '), sc = Math.max(w / 1920, h / 1080), cw = 1920 * sc, ch = 1080 * sc;
+      c.g = { L: L, T: T, w: w, h: h, ox: (w - cw) * parseFloat(op[0]) / 100, oy: (h - ch) * parseFloat(op[1] || '50') / 100, cw: cw, ch: ch };
+    }
+  }
+  // map a picture point (%) to the screen through the painting's box and its parallax transform
+  function onScreen(c, x, y) {
+    var g = c.g, s = c.sc, left = g.L + g.w / 2 * (1 - s), top = g.T + c.ty + g.h / 2 * (1 - s);
+    return { x: left + (g.ox + g.cw * x / 100) * s, y: top + (g.oy + g.ch * y / 100) * s, ch: g.ch * s };
   }
   // visible part of a painted trail at this viewport, with arc lengths
   function trimPath(c) {
     var W = innerWidth, vh = innerHeight, keep = [];
     c.p.pts.forEach(function (q) {
-      var s = onScreen(c.el, q[0], q[1]);
+      var s = onScreen(c, q[0], q[1]);
       // on tall screens the headline owns the top third: the trail Kiên walks stays below it
-      if (s.x > W * 0.07 && s.x < W * 0.93 && s.y < vh * 0.97 && (!G.port || s.y > vh * 0.33)) keep.push(q);
+      // on the cliff the skill label sits under the headline too: Kiên and the bee climb below both
+      if (s.x > W * 0.07 && s.x < W * 0.93 && s.y < vh * 0.97 && (!G.port || s.y > vh * (c.k === 'vach' ? 0.47 : 0.33))) keep.push(q);
     });
     if (keep.length < 2) keep = c.p.pts.slice(-2);
     var L = [0];
@@ -1224,7 +1255,17 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     CANH[2].w = [tr.top - vh * 0.1, pin('trai', 0.3)];
     CANH[3].w = [pin('vach', 0), pin('vach', 0.88)];
     CANH[4].w = [acts.dinh90.top + vh * 0.25, pin('dinh90', 0.62)];
-    CANH_BY = {}; CANH.forEach(function (c) { CANH_BY[c.k] = c; });
+    CANH_BY = {}; CANH.forEach(function (c) { CANH_BY[c.k] = c; fitCanh(c); });
+    // portrait: the cream veil reaches just below the words of each stage
+    BANDV = STAGES.map(function (sg) {
+      var b = 0;
+      $$('.copy, .top-line, .doan-copy, .hen-copy', acts[sg[0]].el).forEach(function (e) { b = Math.max(b, e.offsetTop + e.offsetHeight); });
+      return Math.min(1, Math.max(0.16, (b + 10) / 0.8 / vh)).toFixed(2);
+    });
+    var sc = $('#suong .copy'); SUONGB = sc.offsetTop + sc.offsetHeight;
+    measureVach();
+    LOIW = loiBox.offsetWidth; LOIH = loiBox.offsetHeight;
+    GUT = parseFloat(getComputedStyle(root).getPropertyValue('--sc-gutter')) || 24;
     SKY = [];
     function S(y, top, bot, sun) { SKY.push({ y: y, top: hex(top), bot: hex(bot), sun: sun || 0 }); }
     S(0, '#C4E5F1', '#E9E4F2');
@@ -1335,18 +1376,18 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     'Thử lại một lần, bước chân chắc hơn.', 'Viết rõ từng bước, như leo từng bậc.', 'Mỗi bài một phần giờ, không vội, không chậm.',
     'Ba phút cuối, soát thật kỹ nha!', 'Câu khó cứ đánh dấu, lát mình quay lại.', 'Vừa đủ ý, đúng số từ, gọn gàng lắm!',
     'Đủ ý, có lý do. Sắp tới đỉnh rồi, Kiên ơi!'];
-  var noi = $('.ong-noi'), noiText = '', noiTimer = 0, noiArgs = null;
+  var noi = $('.ong-noi'), noiText = '', noiTimer = 0, noiArgs = null, noiW = 0, noiH = 0;
   function say(t) {
     if (t === noiText) return;
     noiText = t; clearTimeout(noiTimer);
     noi.classList.remove('on');
     // re-place once the new words are in: the bubble's size changes with them
-    noiTimer = setTimeout(function () { noi.textContent = t; if (noiArgs) placeNoi.apply(null, noiArgs); if (t) noi.classList.add('on'); }, t && noi.textContent ? 200 : 0);
+    noiTimer = setTimeout(function () { noi.textContent = t; noiW = noi.offsetWidth; noiH = noi.offsetHeight; if (noiArgs) placeNoi.apply(null, noiArgs); if (t) noi.classList.add('on'); }, t && noi.textContent ? 200 : 0);
   }
   // above the bee when there is room under the headline, otherwise just below it
   function placeNoi(ax, ay, side, minY, ayBelow) {
     noiArgs = [ax, ay, side, minY, ayBelow];
-    var w = noi.offsetWidth, h = noi.offsetHeight, W = innerWidth;
+    var w = noiW, h = noiH, W = innerWidth;
     var x = side > 0 ? ax + 10 : ax - w - 10 + 30;
     x = Math.min(Math.max(x, 12), W - w - 12);
     minY = Math.max(minY || 0, 80);
@@ -1354,7 +1395,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     yy = below ? Math.max(ayBelow + 16, minY) : Math.max(yy, minY);
     noi.classList.toggle('duoi', below);
     noi.classList.toggle('trai-ben', side > 0);
-    noi.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + yy.toFixed(1) + 'px,0)';
+    put(noi, 'transform', 'translate3d(' + x.toFixed(1) + 'px,' + yy.toFixed(1) + 'px,0)');
   }
   var world = $('.world'), kien = $('.kien'), walker = $('.walker'), bee = $('.bee'), lamp = $('.lamp');
   var LAYERS = [$('.l-far'), $('.l-slope'), $('.l-mid'), $('.l-holds'), $('.l-near')];
@@ -1363,10 +1404,10 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
   var face = -1, lastSig = '';
   /* Smooth follow: the world eases toward the real scroll position instead of
      jumping with each wheel notch, so Kiên walks rather than teleports. */
-  var ys = scrollY, lastT = 0, running = false;
+  var ys = scrollY, lastT = 0, running = false, TAU = matchMedia('(pointer: coarse)').matches ? 0.07 : 0.16;
   function tick(t) {
     var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
-    var target = scrollY, k = reduce ? 1 : 1 - Math.exp(-dt / 0.16);
+    var target = scrollY, k = reduce ? 1 : 1 - Math.exp(-dt / TAU);
     ys += (target - ys) * k;
     if (Math.abs(target - ys) < 0.4) ys = target;
     frame();
@@ -1378,7 +1419,14 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
   var WALKF = [1, 2, 3, 4, 5, 6].map(function (n) { return 'assets/kien-di-' + n + '.webp'; });
   var IDLE = 1, walkIdx = 0, acc = 0, poseIdx = -2, standTimer = 0, lastLen = -1, curLen = 0;
   var LEOF = [1, 2, 3, 4].map(function (n) { return 'assets/kien-leo-' + n + '.webp'; }), FR = WALKF, climbing = false;
-  WALKF.concat(LEOF, ['assets/ong-balo.webp']).forEach(function (u) { var im = new Image(); im.src = u; });
+  var FRIMG = {}, shownImg = $('img', walker);
+  FRIMG['assets/kien-chi.webp'] = shownImg;
+  WALKF.concat(LEOF).forEach(function (u) {
+    var im = document.createElement('img'); im.src = u; im.alt = ''; im.width = 611; im.height = 960;
+    walker.appendChild(im); FRIMG[u] = im;
+  });
+  Object.keys(FRIMG).forEach(function (u) { var im = FRIMG[u]; if (im.decode) im.decode().catch(function () {}); });
+  (new Image()).src = 'assets/ong-balo.webp';
   var beeImg = $('.bee img');
   // on the cliff Kiên and Ong Vàng wear their backpacks and Kiên climbs instead of walking
   function useSet(c) {
@@ -1394,7 +1442,8 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       k = ends ? -1 : IDLE;
     }
     if (k === poseIdx) return; poseIdx = k;
-    walker.src = k < 0 ? 'assets/kien-chi.webp' : FR[k];
+    var im = FRIMG[k < 0 ? 'assets/kien-chi.webp' : FR[k]];
+    if (im !== shownImg) { im.classList.add('on'); shownImg.classList.toggle('on', false); shownImg = im; }
   }
   function stepPose(len) {
     curLen = len;
@@ -1424,9 +1473,47 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     });
   }
 
+  var SUNEL = $('.world .sun'), SKYEL = $('.world .sky'), canhBox = $('.canh'), MTN = $('.l-mid .mtn');
+  var FARL = [$('.l-far'), $('.l-slope'), $('.l-near')], worldShown = true;
+  // Ong Vàng flies beside Kiên, clear of his face: on the side he faces, or the other side near a screen edge
+  function beeBeside(cx, top, h, side) {
+    var bw = h * 0.42, half = h * 611 / 960 / 2, gap = h * 0.1, W = innerWidth;
+    var x = side > 0 ? cx + half + gap : cx - half - gap - bw;
+    if (x < 6 || x + bw > W - 6) x = side > 0 ? cx - half - gap - bw : cx + half + gap;
+    return [Math.min(Math.max(x, 6), W - bw - 6), top - h * 0.16, bw];
+  }
+
   function frame() {
     if (!WALK.length) return;
-    var y = ys, vh = G.H;
+    var y = ys, vh = G.H, KB = G.kh * 1.4;
+
+    // Canva backdrops first: they decide how much of the drawn world still shows
+    var maxC = 0, bodyF = 0;
+    CANH.forEach(function (c) {
+      var F = vh * 0.55;
+      var o = (c.s === -1 ? 1 : smooth((y - c.s + F) / F)) * (c.e === -1 ? 1 : 1 - smooth((y - c.e) / F));
+      maxC = Math.max(maxC, o); bodyF = Math.max(bodyF, o * 0.94);
+      if (Math.abs(o - c.o) > 0.003 || (o === 0) !== (c.o === 0)) {
+        c.o = o; put(c.el, 'opacity', o.toFixed(3)); put(c.el, 'display', o > 0 ? 'block' : 'none');
+      }
+      // decode the next painting a little before it fades in, so the swap costs no frame
+      if (o === 0 && !c.dec && c.el.decode && y > c.s - F - vh * 1.2 && (c.e === -1 || y < c.e + F + vh * 1.2)) { c.dec = true; c.el.decode().catch(function () {}); }
+      if (o > 0 && !reduce) {
+        var span = (c.e === -1 ? c.s + vh * 3 : c.e) - (c.s === -1 ? 0 : c.s) + vh;
+        var pr = clamp01((y - (c.s === -1 ? 0 : c.s) + vh * 0.5) / span);
+        c.ty = Math.round((0.5 - pr) * vh * 0.8) / 10; c.sc = Math.round((1.04 + pr * 0.04) * 1e4) / 1e4;
+        put(c.el, 'transform', 'translate3d(0,' + c.ty.toFixed(1) + 'px,0) scale(' + c.sc.toFixed(4) + ')');
+      }
+    });
+    // the drawn far ridges, slopes and foreground are invisible under a full painting: stop drawing them
+    var showWorld = maxC < 0.995;
+    if (showWorld !== worldShown) {
+      worldShown = showWorld;
+      FARL.concat(MTN).forEach(function (el) { el.style.visibility = showWorld ? '' : 'hidden'; });
+      if (showWorld) BANDS.forEach(function (b) { b.o = -1; });
+    }
+    var cv = CANH_BY.vach, vo = cv ? Math.max(cv.o, 0) : 0;
+
     // walk
     var w = seg(WALK, y);
     var len = lerp(w.A.len, w.B.len, w.t), camAlt = lerp(w.A.cam, w.B.cam, w.t);
@@ -1444,24 +1531,22 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     }
     camTop = Math.max(0, Math.min(G.T - vh, camTop));
     sy = kyW - camTop;
-    LAYERS.forEach(function (L) {
-      var f = parseFloat(L.dataset.f || '1');
-      L.style.transform = 'translate3d(0,' + (-camTop * f).toFixed(1) + 'px,0)';
+    LAYERS.forEach(function (L, n) {
+      // 0 far, 1 slope, 2 mid (mountain), 3 holds, 4 near
+      if (n !== 3 && !worldShown) return;
+      if (n === 3) { put(L, 'visibility', vo > 0.995 ? 'hidden' : 'visible'); if (vo > 0.995) return; }
+      put(L, 'transform', 'translate3d(0,' + (-camTop * parseFloat(L.dataset.f || '1')).toFixed(1) + 'px,0)');
     });
     // facing: hero looks left toward the summit, then follows the trail
     var dx = G.SX[Math.min(G.N - 1, i + 6)] - G.SX[Math.max(0, i - 6)];
     if (len > 2) { if (dx > 3) face = 1; else if (dx < -3) face = -1; } else face = -1;
-    var bob = 0;
     stepPose(climbing ? G.climbLen || 0 : len);
+    // Kiên and the bee on the drawn world; a painting below takes them over
     var kh = G.kh, kw = G.kw;
-    kien.style.transform = 'translate3d(' + (kx - kw / 2).toFixed(1) + 'px,' + (sy - kh + bob).toFixed(1) + 'px,0)';
-    walker.style.transform = 'scaleX(' + face + ')';
-    var bx = kx + face * kw * 0.62 - kh * 0.21, byy = sy - kh * 1.12;
-    bee.style.transform = 'translate3d(' + bx.toFixed(1) + 'px,' + byy.toFixed(1) + 'px,0)';
-    lamp.style.transform = 'translate3d(' + (bx + kh * 0.21).toFixed(1) + 'px,' + (byy + kh * 0.2).toFixed(1) + 'px,0)';
+    var kX = kx - kw / 2, kY = sy - kh, kS = kh / KB, kBot = sy, ph = kh;
+    var bb = beeBeside(kx, sy - kh, kh, face), bx = bb[0], by = bb[1], bw = bb[2];
     var hen = acts.hen, away = smooth((y - (hen.top - vh * 0.75)) / (vh * 0.4));
-    kien.style.opacity = bee.style.opacity = (1 - away).toFixed(3);
-    G.mask.style.strokeDasharray = len.toFixed(1) + ' ' + (G.total + 10);
+    if (worldShown) put(G.mask, 'strokeDasharray', len.toFixed(1) + ' ' + (G.total + 10));
 
     // sky
     var s = seg(SKY, y), st = smooth(s.t);
@@ -1469,33 +1554,22 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     var sig = css(top) + css(bot) + sun.toFixed(3);
     if (sig !== lastSig) {
       lastSig = sig;
-      root.style.setProperty('--sky-top', css(top)); root.style.setProperty('--sky-bot', css(bot));
-      root.style.setProperty('--sunv', sun.toFixed(3));
+      put(SKYEL, '--sky-top', css(top)); put(SKYEL, '--sky-bot', css(bot));
+      put(SUNEL, '--sunv', sun.toFixed(3));
       world.setAttribute('data-sc-verify-state', sig);
     }
-    var peakSy = (G.wy(PEAK) - camTop) / vh;
-    root.style.setProperty('--sun-y', (peakSy * 100 - 4).toFixed(1) + '%');
-    root.style.setProperty('--sun-x', (G.M.px * 100).toFixed(1) + '%');
-    BANDS.forEach(function (b) {
+    if (sun > 0.001) {
+      var peakSy = (G.wy(PEAK) - camTop) / vh;
+      put(SUNEL, '--sun-y', (peakSy * 100 - 4).toFixed(1) + '%');
+      put(SUNEL, '--sun-x', (G.M.px * 100).toFixed(1) + '%');
+    }
+    if (worldShown) BANDS.forEach(function (b) {
       var d = camAlt - b.a0;
       var o = (b.a0 === 0 && d < 0) || (b.a0 >= 4.7 && d > 0) ? 1 : clamp01(1 - (Math.abs(d) - 0.55) / 0.7);
       if (Math.abs(o - b.o) > 0.004) { b.o = o; b.el.style.opacity = o.toFixed(3); }
     });
+    if (worldShown) FARL.forEach(function (el) { put(el, 'opacity', (1 - maxC).toFixed(3)); });
 
-    // Canva backdrops
-    var maxC = 0, bodyF = 0;
-    CANH.forEach(function (c) {
-      var F = vh * 0.55;
-      var o = (c.s === -1 ? 1 : smooth((y - c.s + F) / F)) * (c.e === -1 ? 1 : 1 - smooth((y - c.e) / F));
-      maxC = Math.max(maxC, o); bodyF = Math.max(bodyF, o * 0.94);
-      if (Math.abs(o - c.o) > 0.003) { c.o = o; c.el.style.opacity = o.toFixed(3); }
-      if (o > 0 && !reduce) {
-        var span = (c.e === -1 ? c.s + vh * 3 : c.e) - (c.s === -1 ? 0 : c.s) + vh;
-        var pr = clamp01((y - (c.s === -1 ? 0 : c.s) + vh * 0.5) / span);
-        c.el.style.transform = 'translate3d(0,' + ((0.5 - pr) * vh * 0.08).toFixed(1) + 'px,0) scale(' + (1.04 + pr * 0.04).toFixed(4) + ')';
-      }
-    });
-    root.style.setProperty('--svgfar', (1 - maxC).toFixed(3));
     // Kiên on the painted trail: the strongest scene (a painting or the drawn world) holds him;
     // at a crossfade he dips out and steps into the next scene.
     var wWorld = clamp01(1 - CANH.reduce(function (a, c) { return a + Math.max(c.o, 0); }, 0));
@@ -1506,37 +1580,31 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       var c = top1.c;
       if (!c.vis) trimPath(c);
       var tq = c.w ? clamp01((y - c.w[0]) / (c.w[1] - c.w[0])) : 0, tt = c.p.lin ? climbPos(tq) : smooth(tq);
-      var pp = pathAt(c, tt), sp = onScreen(c.el, pp[0], pp[1]);
-      var ph = sp.ch * c.p.a * clamp01((pp[1] - c.p.hz) / (100 - c.p.hz));
+      var pp = pathAt(c, tt), sp = onScreen(c, pp[0], pp[1]);
+      ph = sp.ch * c.p.a * clamp01((pp[1] - c.p.hz) / (100 - c.p.hz));
       ph = Math.max(ph, G.kh * 0.35);
       if (tt > 0.001 && tt < 0.999) face = pp[2] >= 0 ? 1 : -1;
       if (tt <= 0.001 && c.k === 'chan') face = -1;
       var pw = ph * 611 / 960;
-      kien.style.setProperty('--kh', ph.toFixed(1) + 'px');
-      kien.style.transform = 'translate3d(' + (sp.x - pw / 2).toFixed(1) + 'px,' + (sp.y - ph).toFixed(1) + 'px,0)';
-      walker.style.transform = 'scaleX(' + face + ')';
-      var bx2 = Math.min(Math.max(sp.x + face * pw * 0.62 - ph * 0.21, 6), innerWidth - ph * 0.42 - 6), by2 = sp.y - ph * 1.12;
-      // on the summit the bee flies in close to Kiên's ear to speak to him
-      var lo = acts.loi;
-      var ear = smooth((y - (lo.top - vh * 0.35)) / (vh * 0.6)) * (1 - smooth((y - (lo.top + lo.height - vh * 0.55)) / (vh * 0.5)));
-      if (ear > 0.001 && !reduce) {
-        var ex = sp.x - pw * 0.42 - ph * 0.42 * 0.85, ey = sp.y - ph * 1.02;
-        bx2 = lerp(bx2, ex, ear); by2 = lerp(by2, ey, ear);
-      } else if (ear > 0.001) { bx2 = sp.x - pw * 0.42 - ph * 0.36; by2 = sp.y - ph * 1.02; }
+      kX = sp.x - pw / 2; kY = sp.y - ph; kS = ph / KB; kBot = sp.y;
+      bb = beeBeside(sp.x, sp.y - ph, ph, face); bx = bb[0]; by = bb[1]; bw = bb[2];
+      // on the summit the bee flies in beside Kiên to speak to him, just clear of his face
+      var lo2 = acts.loi;
+      var ear = smooth((y - (lo2.top - vh * 0.35)) / (vh * 0.6)) * (1 - smooth((y - (lo2.top + lo2.height - vh * 0.55)) / (vh * 0.5)));
+      var ex = Math.max(6, sp.x - pw / 2 - ph * 0.08 - bw), ey = sp.y - ph * 1.05;
+      if (ear > 0.001 && !reduce) { bx = lerp(bx, ex, ear); by = lerp(by, ey, ear); }
+      else if (ear > 0.001) { bx = ex; by = ey; }
       if (ear > 0.001 && !G.port) {
-        var lw = loiBox.offsetWidth, lh = loiBox.offsetHeight, gut = parseFloat(getComputedStyle(root).getPropertyValue('--sc-gutter')) || 24;
-        loiBox.style.left = Math.max(gut, bx2 - lw - 34).toFixed(1) + 'px';
-        loiBox.style.top = Math.min(Math.max(96, by2 - 56), vh - lh - 24).toFixed(1) + 'px';
+        put(loiBox, 'left', Math.max(GUT, bx - LOIW - 34).toFixed(1) + 'px');
+        put(loiBox, 'top', Math.min(Math.max(96, by - 56), vh - LOIH - 24).toFixed(1) + 'px');
       }
-      bee.style.setProperty('--kh', ph.toFixed(1) + 'px');
-      bee.style.transform = 'translate3d(' + bx2.toFixed(1) + 'px,' + by2.toFixed(1) + 'px,0)';
-      lamp.style.transform = 'translate3d(' + (bx2 + ph * 0.21).toFixed(1) + 'px,' + (by2 + ph * 0.2).toFixed(1) + 'px,0)';
-    } else {
-      kien.style.removeProperty('--kh'); bee.style.removeProperty('--kh');
     }
+    put(kien, 'transform', 'translate3d(' + kX.toFixed(1) + 'px,' + kY.toFixed(1) + 'px,0) scale(' + kS.toFixed(4) + ')');
+    put(walker, 'transform', 'scaleX(' + face + ')');
+    put(bee, 'transform', 'translate3d(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px,0) scale(' + (bw / (KB * 0.42)).toFixed(4) + ')');
+    put(lamp, 'transform', 'translate3d(' + (bx + bw / 2).toFixed(1) + 'px,' + (by + ph * 0.2).toFixed(1) + 'px,0)');
     if (top1.c && top1.c.p.noKien) kAlpha = 0;
     // the ten skills on the painted cliff: each hold lights the moment Kiên reaches it
-    var cv = CANH_BY.vach, vo = cv ? Math.max(cv.o, 0) : 0;
     useSet(!!(top1.c && top1.c === cv));
     vachLit = -1;
     if (cv && vo > 0.01) {
@@ -1544,9 +1612,9 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       var vq = climbPos(clamp01((y - cv.w[0]) / (cv.w[1] - cv.w[0]))), nLit = 0;
       G.climbLen = vq * G.kh * 8;
       MOC.forEach(function (el, k) {
-        var tk = holdAt(k), mp = pathAt(cv, tk), ms = onScreen(cv.el, mp[0], mp[1]), on = vq >= tk - 0.002;
+        var tk = holdAt(k), mp = pathAt(cv, tk), ms = onScreen(cv, mp[0], mp[1]), on = vq >= tk - 0.002;
         if (on) nLit++;
-        el.style.transform = 'translate3d(' + ms.x.toFixed(1) + 'px,' + ms.y.toFixed(1) + 'px,0)';
+        put(el, 'transform', 'translate3d(' + ms.x.toFixed(1) + 'px,' + ms.y.toFixed(1) + 'px,0)');
         el.classList.toggle('on', on);
       });
       vachLit = nLit;
@@ -1554,39 +1622,42 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
         G.vachShown = nLit;
         VDS.forEach(function (li, k) { li.classList.toggle('on', k < nLit); li.classList.toggle('nay', k === nLit - 1); });
         vachNay.textContent = nLit ? 'Kỹ năng ' + nLit + '/10 · ' + SKILLS[nLit - 1] : 'Mười vách đá, mười kỹ năng.';
+        if (G.port) measureVach();
       }
     }
-    mocBox.style.opacity = vo.toFixed(3);
-    holdsBox.style.opacity = (1 - vo).toFixed(3);
+    put(mocBox, 'opacity', vo.toFixed(3));
+    put(holdsBox, 'opacity', (1 - vo).toFixed(3));
     var dnA = acts.doan; kAlpha *= 1 - smooth((y - (dnA.top - vh * 0.7)) / (vh * 0.4));
-    kien.style.opacity = bee.style.opacity = (kAlpha * (1 - away)).toFixed(3);
+    var kOp = (kAlpha * (1 - away)).toFixed(3);
+    put(kien, 'opacity', kOp); put(bee, 'opacity', kOp);
     // worksheets on Kiên's desk (the stone in the camp painting)
     var ct = CANH[2], dk = ct.p.desk, bo = clamp01(Math.max(ct.o, 0) * 2 - 1) * (1 - vo);
     if (dk && bo > 0.01) {
-      var dp = onScreen(ct.el, dk[0], dk[1]), cw = dp.ch * dk[2];
-      ban.style.transform = 'translate3d(' + dp.x.toFixed(1) + 'px,' + dp.y.toFixed(1) + 'px,0)';
+      var dp = onScreen(ct, dk[0], dk[1]), cw = dp.ch * dk[2];
+      put(ban, 'transform', 'translate3d(' + dp.x.toFixed(1) + 'px,' + dp.y.toFixed(1) + 'px,0)');
       var tp2 = acts.trai.p;
       BANPH.forEach(function (el, k) {
         // card k slides in from the right onto the desk, settles, then eases aside for the next
         var enter = reduce ? 1 : smooth((tp2 - (0.12 + k * 0.2)) / 0.16);
         var aside = reduce ? 0 : smooth((tp2 - (0.32 + k * 0.2)) / 0.16) * (k < BANPH.length - 1 ? 1 : 0);
-        el.style.setProperty('--cw', cw.toFixed(1) + 'px');
-        el.style.setProperty('--o', (enter * (1 - aside * 0.35)).toFixed(3));
-        el.style.setProperty('--dx', ((1 - enter) * cw * 1.4 - aside * cw * (0.55 + k * 0.08) + (k - 1) * cw * 0.12).toFixed(1) + 'px');
-        el.style.setProperty('--dy', ((1 - enter) * -cw * 0.12 + aside * cw * 0.04).toFixed(1) + 'px');
-        el.style.setProperty('--r', ((1 - enter) * 9 + (k - 1) * 4 - aside * 5).toFixed(2) + 'deg');
-        el.style.zIndex = k;
+        put(el, '--cw', cw.toFixed(1) + 'px');
+        put(el, '--o', (enter * (1 - aside * 0.35)).toFixed(3));
+        put(el, '--dx', ((1 - enter) * cw * 1.4 - aside * cw * (0.55 + k * 0.08) + (k - 1) * cw * 0.12).toFixed(1) + 'px');
+        put(el, '--dy', ((1 - enter) * -cw * 0.12 + aside * cw * 0.04).toFixed(1) + 'px');
+        put(el, '--r', ((1 - enter) * 9 + (k - 1) * 4 - aside * 5).toFixed(2) + 'deg');
+        put(el, 'zIndex', String(k));
       });
     }
-    ban.style.opacity = bo.toFixed(3);
+    put(ban, 'opacity', bo.toFixed(3));
     // Ong Vàng speaks on the hard stretches
     var line = '', suA = acts.suong, vaA = acts.vach;
     if (y > suA.top - vh * 0.1 && y < suA.top + suA.height - vh * 0.6) {
       line = NOI_SUONG[Math.min(2, Math.floor(clamp01((suA.p - 0.12) / 0.8) * 3))];
       var sb = CANH[1].p.ong, so = Math.max(CANH[1].o, 0);
       if (sb && so > 0.5) {
-        var bp = onScreen(CANH[1].el, sb[0], sb[1]);
-        placeNoi(bp.x, bp.y - bp.ch * 0.06, -1, G.port ? $('#suong .copy').getBoundingClientRect().bottom + 12 : 0, bp.y + bp.ch * 0.18);
+        var bp = onScreen(CANH[1], sb[0], sb[1]);
+        // on a tall screen the line sits between the headline and Kiên's hair, never over his face
+        placeNoi(bp.x, bp.y - bp.ch * 0.06, -1, G.port ? SUONGB + 12 : 0, G.port ? undefined : bp.y + bp.ch * 0.18);
       }
       else line = '';
     } else if (y > vaA.top - vh * 0.2 && y < vaA.top + vaA.height - vh * 0.7) {
@@ -1594,29 +1665,27 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       if (vachLit >= 0) lit = vachLit; else G.holds.forEach(function (hh) { if (hh.lit > 0.5) lit++; });
       if (lit > 0) {
         line = NOI_VACH[lit - 1];
-        var br = bee.getBoundingClientRect();
-        placeNoi(br.left + br.width * 0.5, br.top, br.left > innerWidth * 0.55 ? -1 : 1,
-          G.port ? $('#vach .copy').getBoundingClientRect().bottom + 12 : 0, kien.getBoundingClientRect().bottom);
+        placeNoi(bx + bw * 0.5, by, bx > innerWidth * 0.55 ? -1 : 1, G.port ? VACHB + 12 : 0, kBot);
       }
     }
     say(line);
     ban.classList.toggle('on', bo > 0.6);
-    root.style.setProperty('--mbody', (1 - bodyF).toFixed(3));
-    root.style.setProperty('--mtrail', (1 - maxC).toFixed(3));
+    put(MTN, '--mbody', (1 - bodyF).toFixed(3));
+    put(MTN, '--mtrail', (1 - maxC).toFixed(3));
 
-    // fog of temptations, cleared by the bee's lamp
+    // fog of temptations, cleared by the bee's lamp; on a phone it gives way to the painting entirely
     var su = acts.suong, inFog = smooth((y - (su.top - vh * 0.9)) / (vh * 0.8));
     var clear = smooth((su.p - 0.3) / 0.5);
     var outFog = smooth((y - (su.top + su.height - vh * 0.6)) / (vh * 0.5));
     var fogv = inFog * (1 - 0.88 * clear) * (1 - outFog);
     var suO = Math.max(CANH[1].o, 0);
-    root.style.setProperty('--fogv', (fogv * (1 - 0.8 * suO)).toFixed(3));
-    root.style.setProperty('--tempt', (inFog * (1 - clear) * (1 - suO)).toFixed(3));
-    root.style.setProperty('--fog', (1 - 0.85 * clear).toFixed(3));
+    put(fogBox, '--fogv', (fogv * (1 - (G.port ? 1 : 0.8) * suO)).toFixed(3));
+    put(fogBox, '--tempt', (inFog * (1 - clear) * (1 - suO)).toFixed(3));
+    put(MTN, '--fog', ((1 - 0.85 * clear) * (G.port ? 1 - suO : 1)).toFixed(3));
     var tr = acts.trai, va = acts.vach;
     var lampOn = smooth((su.p - 0.18) / 0.25) * (1 - smooth((y - (va.top - vh * 0.3)) / (vh * 0.6)));
-    root.style.setProperty('--lamp', (inFog * lampOn * 0.9 * (1 - suO)).toFixed(3));
-    root.style.setProperty('--lan', smooth((y - (tr.top - vh * 0.7)) / (vh * 0.7)).toFixed(3));
+    put(lamp, 'opacity', (inFog * lampOn * 0.9 * (1 - suO)).toFixed(3));
+    put(MTN, '--lan', smooth((y - (tr.top - vh * 0.7)) / (vh * 0.7)).toFixed(3));
 
     // holds
     G.holds.forEach(function (h, k) {
@@ -1631,9 +1700,10 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     // the 90-minute ring
     var d9 = acts.dinh90, fill = reduce ? 1 : clamp01((d9.p - 0.06) / 0.64);
     var m = 90 * fill;
-    ringA1.style.strokeDasharray = Math.min(m, 30).toFixed(2) + ' 90';
-    ringA2.style.strokeDasharray = m.toFixed(2) + ' 90';
-    mins.textContent = Math.round(m);
+    put(ringA1, 'strokeDasharray', Math.min(m, 30).toFixed(2) + ' 90');
+    put(ringA2, 'strokeDasharray', m.toFixed(2) + ' 90');
+    var mt = String(Math.round(m));
+    if (mins.textContent !== mt) mins.textContent = mt;
 
     // the constellation of the system
     drawChom(acts.doan.p);
@@ -1646,12 +1716,14 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
 
     // altitude map
     var h01 = clamp01(kAlt / PEAK);
-    altEl.style.setProperty('--h', h01.toFixed(4));
-    var cur = 0;
-    STAGES.forEach(function (sg, k) { if (y + vh * 0.5 >= acts[sg[0]].top) cur = k; });
+    put(altEl, '--h', h01.toFixed(3));
+    var cur = 0, curB = 0;
+    STAGES.forEach(function (sg, k) { var t = acts[sg[0]].top; if (y + vh * 0.5 >= t) cur = k; if (y + vh * 0.15 >= t) curB = k; });
     if (altName.textContent !== STAGES[cur][1]) altName.textContent = STAGES[cur][1];
     STAGES.slice(0, 6).forEach(function (sg) { if (sg.tk) sg.tk.classList.toggle('on', kAlt >= sg[2] - 0.02); });
-    altEl.style.opacity = (1 - away).toFixed(3);
+    put(altEl, 'opacity', (1 - away).toFixed(3));
+    // cream veil behind the words: as deep as this stage's words, no deeper
+    if (G.port && BANDV.length) put(canhBox, '--band', BANDV[curB]);
   }
 
 
