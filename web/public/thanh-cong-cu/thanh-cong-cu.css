@@ -134,3 +134,14 @@
   .tcc__muc--phong .tcc__ong { display: none; }
   .tcc__muc--phong .tcc__phong { padding: 0 20px; }
 }
+
+/* Nút Đăng ký cạnh Đăng nhập (cô góp ý 07/12): nền mật ong, nổi hơn chữ nhưng nhẹ hơn nút Phòng học */
+.tcc__dang-ky { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #F3DDBE; color: var(--tcc-tim); font-weight: 600; white-space: nowrap; text-decoration: none; transition: background-color .2s; }
+.tcc__dang-ky:hover, .tcc__dang-ky[aria-current="page"] { background: #E9C58F; }
+.tcc__dang-ky:focus-visible { outline: 3px solid var(--tcc-tim); outline-offset: 2px; }
+@media (max-width: 1100px) and (min-width: 768px) { .tcc__dang-ky { padding: 0 13px; font-size: 14.5px; } }
+@media (max-width: 800px) and (min-width: 768px) { .tcc__dang-ky { padding: 0 10px; font-size: 14px; } }
+@media (max-width: 767px) {
+  .tcc__muc--dang-ky { border-bottom: 0; padding: 14px 0 4px; }
+  .tcc__dang-ky { display: flex; justify-content: center; width: 100%; min-height: 52px; font-size: 18px; }
+}

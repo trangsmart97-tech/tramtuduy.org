@@ -9,6 +9,7 @@
      data-phong-hoc  địa chỉ Phòng học        (mặc định https://tramtuduy.org/phong-hoc/)
      data-dang-nhap  địa chỉ đăng nhập        (mặc định https://tramtuduy.org/#/dang-nhap)
      data-tuyen-sinh trang khoá đang tuyển     (mặc định https://tramtuduy.org/chinh-phuc-lop-6/)
+     data-dang-ky    nơi đăng ký tài khoản    (mặc định https://tramtuduy.org/dang-ky/; cô sửa 07/12)
      data-hinh       thư mục ảnh logo và ong  (mặc định https://tramtuduy.org/trang-chu/hinh/)
    Chương trình: Toán → toan.tramtuduy.org, Chinh phục lớp 6 → trang khoá; Viết, Ngữ pháp tạm nhảy khối trang chủ (chưa có trang con).
    Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá). Hai lối Đăng nhập cùng → #/dang-nhap. */
@@ -29,6 +30,9 @@
   var dangNhap = d.dangNhap || "https://tramtuduy.org/#/dang-nhap";
   var hinh = d.hinh || "https://tramtuduy.org/trang-chu/hinh/";
   var tuyenSinh = d.tuyenSinh || "https://tramtuduy.org/chinh-phuc-lop-6/";
+  // Đăng ký tài khoản (cô sửa 07/12): trang đăng ký kiểu nền tảng web. Phụ huynh đã ghi danh điền họ tên, email, tên con;
+  // cô bấm "Cấp mật khẩu", mật khẩu về email. Không đưa về khối hẹn Zalo của trang khoá nữa.
+  var dangKy = d.dangKy || "https://tramtuduy.org/dang-ky/";
 
   // Năm mục cô chốt. Mục có "cot" là mục có ▾.
   var MUC = [
@@ -51,7 +55,11 @@
     { ma: "dang-nhap", ten: "Đăng nhập", cot: [
       { nhan: "Đăng nhập", lien: [
         { ten: "Học sinh và gia đình", phu: "Ba mẹ dùng chung tài khoản của con", href: dangNhap },
-        { ten: "Đội ngũ Trạm", href: dangNhap } ] } ] }
+        { ten: "Đội ngũ Trạm", href: dangNhap } ] },
+      { nhan: "Chưa có tài khoản", lien: [
+        { ten: "Đăng ký tài khoản", phu: "Gia đình đã ghi danh, nhận mật khẩu qua email", href: dangKy } ] } ] },
+    // Nút Đăng ký đứng ngay cạnh Đăng nhập (cô góp ý 07/12), để gia đình mới thấy lối vào mà không phải mở danh mục
+    { ma: "dang-ky", ten: "Đăng ký", href: dangKy }
   ];
 
   function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
@@ -65,6 +73,7 @@
     '<img src="' + e(hinh) + 'logo-tram-tu-duy-ngang.png" alt="Trạm Tư Duy · Xây nền trí tuệ" width="720" height="295"></a>' +
     '<ul class="tcc__ds" id="tcc-ds">';
   MUC.forEach(function (m) {
+    if (m.ma === "dang-ky") { html += '<li class="tcc__muc tcc__muc--dang-ky"><a class="tcc__dang-ky" href="' + e(m.href) + '"' + (dangO === "dang-ky" ? ' aria-current="page"' : "") + '>' + e(m.ten) + '</a></li>'; return; }
     if (!m.cot) { html += '<li class="tcc__muc tcc__muc--phong">' + nutPhong() + '</li>'; return; }
     html += '<li class="tcc__muc' + (dangO === m.ma ? " tcc__muc--dang-o" : "") + '">' +
       '<button type="button" class="tcc__ten" aria-expanded="false" aria-controls="tcc-bang-' + m.ma + '">' + e(m.ten) + '<span class="tcc__mui" aria-hidden="true"></span></button>' +
