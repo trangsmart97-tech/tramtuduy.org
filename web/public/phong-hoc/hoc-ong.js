@@ -13,9 +13,10 @@
   // Ngày bỏ dở trên con đường tuần (cô 05/12): ngày trước hôm nay mà chưa học. Ong vàng bay tới nhắc và khích lệ.
   var TEN_NGAY = { T2: 'thứ Hai', T3: 'thứ Ba', T4: 'thứ Tư', T5: 'thứ Năm', T6: 'thứ Sáu', T7: 'thứ Bảy', CN: 'Chủ nhật' };
   var ngayBoDo = [], quaHomNay = false;
+  var chuaSo = !!document.querySelector('.duong-tuan[data-chua-so]');   // Phòng học số thật (08/12): chưa có số từng ngày thì không gán "bỏ dở"
   [].forEach.call(document.querySelectorAll('.duong-tuan li'), function (li) {
     if (li.classList.contains('hom-nay')) quaHomNay = true;
-    if (!quaHomNay && !li.classList.contains('da-di')) { li.classList.add('bo-do'); ngayBoDo.push(li); }
+    if (!quaHomNay && !li.classList.contains('da-di') && !chuaSo) { li.classList.add('bo-do'); ngayBoDo.push(li); }
   });
   function loiNhac(li) {
     var b = li.querySelector('b'), ngay = TEN_NGAY[b ? b.textContent.trim() : ''] || 'hôm ấy';

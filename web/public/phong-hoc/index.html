@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="trang-chu.css">
 <link rel="stylesheet" href="hoc.css">
 <link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
+<style>/* Số thật 08/12: máy có mã học sinh chờ tên thật, không loé tên mẫu */
+.hs-dang-tai .ga__chu, .hs-cho .ga__chu { visibility: hidden; }
+.hs-cho .khach { display: none; }</style>
 </head>
 <body class="trang-hoc">
 <a class="bo-qua" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
@@ -140,7 +143,8 @@
   <div class="khung">Trạm Tư Duy · Xây nền trí tuệ · <a href="/">Trang chủ</a> · <a href="https://zalo.me/0703091449">Cần giúp? Nhắn cô Trang</a></div>
   <p class="khung hoc-chan__ghi">Bản xem thử: tên, ngày, số liệu là minh hoạ.</p>
 </footer>
-<script src="hoc-ong.js" defer></script>
+<!-- Số thật (08/12): so-that.js nhận máy có mã học sinh, điền tên, việc hôm nay; rồi tự nạp hoc-ong.js (khách: nạp ngay) -->
+<script src="so-that.js"></script>
 <script src="lich-khung-v2.js" defer></script>
 <script src="mot-tuan.js" defer></script>
 </body>
