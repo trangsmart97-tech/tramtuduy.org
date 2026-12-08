@@ -51,7 +51,8 @@ img { height: auto; }
 /* ------------------------------------------------------------------ world */
 .world { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .world .sky { position: absolute; inset: 0; background: linear-gradient(to bottom, var(--sky-top), var(--sky-bot)); }
-.world .sun { position: absolute; width: 120vmax; height: 120vmax; left: var(--sun-x, 72%); top: var(--sun-y, 48%);
+.world .sun { position: absolute; width: 120vmax; height: 120vmax; left: 0; top: 0;
+  transform: translate3d(var(--sun-x, 72vw), var(--sun-y, 48vh), 0); will-change: transform, opacity;
   translate: -50% -50%; border-radius: 50%; opacity: var(--sunv, 0);
   background: radial-gradient(closest-side, hsl(42 100% 82% / .95), hsl(40 95% 75% / .45) 35%, hsl(40 90% 80% / 0) 70%); }
 .lyr { position: absolute; left: 0; top: 0; width: 100%; overflow: visible; will-change: transform; }
@@ -390,11 +391,11 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
   <div class="sun"></div>
   <!-- Canva paintings: one backdrop per stage of the climb, crossfaded by the scroll. -->
   <div class="canh">
-    <img data-canh="chan" src="assets/canh-chan-nui.webp" alt="" decoding="async">
-    <img data-canh="suong" src="assets/canh-suong-doc.webp" alt="" decoding="async">
-    <img data-canh="trai" src="assets/canh-trai-hoc.webp" alt="" decoding="async">
-    <img data-canh="vach" src="assets/canh-vach.webp" alt="" decoding="async">
-    <img data-canh="dinh" src="assets/canh-dinh-may.webp" alt="" decoding="async">
+    <img data-canh="chan" src="assets/canh-chan-nui.webp" alt="" decoding="async" fetchpriority="low">
+    <img data-canh="suong" src="assets/canh-suong-doc.webp" alt="" decoding="async" fetchpriority="low">
+    <img data-canh="trai" src="assets/canh-trai-hoc.webp" alt="" decoding="async" fetchpriority="low">
+    <img data-canh="vach" src="assets/canh-vach.webp" alt="" decoding="async" fetchpriority="low">
+    <img data-canh="dinh" src="assets/canh-dinh-may.webp" alt="" decoding="async" fetchpriority="low">
   </div>
   <!-- the ten holds on the painted cliff, one per skill -->
   <div class="moc"></div>
@@ -1556,8 +1557,9 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     }
     if (sun > 0.001) {
       var peakSy = (G.wy(PEAK) - camTop) / vh;
-      put(SUNEL, '--sun-y', (peakSy * 100 - 4).toFixed(1) + '%');
-      put(SUNEL, '--sun-x', (G.M.px * 100).toFixed(1) + '%');
+      // dời mặt trời bằng transform (không tính lại bố cục, không vẽ lại khi cuộn)
+      put(SUNEL, '--sun-y', ((peakSy - 0.04) * (SUNWH || innerHeight)).toFixed(1) + 'px');
+      put(SUNEL, '--sun-x', (G.M.px * (SUNWW || innerWidth)).toFixed(1) + 'px');
     }
     if (worldShown) BANDS.forEach(function (b) {
       var d = camAlt - b.a0;
@@ -1741,11 +1743,12 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
   /* ------------------------------------------------------------ wiring */
   api = ScrollCraft.mount(document.body);
   api.acts.forEach(function (a) { if (a.el.id) acts[a.el.id] = a; });
-  function relayout() { build(); buildTicks(); placeSao(); layoutKeys(); ys = scrollY; frame(); }
+  var SUNWW = 0, SUNWH = 0; // cỡ khung .world, đọc một lần mỗi khi đổi cỡ
+  function relayout() { SUNWW = world.clientWidth; SUNWH = world.clientHeight; build(); buildTicks(); placeSao(); layoutKeys(); ys = scrollY; frame(); }
   addEventListener('scroll', kick, { passive: true });
   var lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', function () {
-    if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 120) { layoutKeys(); frame(); return; }
+    if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 120) { SUNWW = world.clientWidth; SUNWH = world.clientHeight; layoutKeys(); frame(); return; }
     lastW = innerWidth; lastH = innerHeight; relayout();
   }, { passive: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { requestAnimationFrame(function () { layoutKeys(); frame(); }); });

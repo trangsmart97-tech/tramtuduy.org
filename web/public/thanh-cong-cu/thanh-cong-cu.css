@@ -212,3 +212,8 @@
   .tcc__ph-duoi { flex-direction: column; gap: 0; }
 }
 .tcc__phong--dt.tcc__phong--dang-o[aria-expanded="true"] { background: var(--tcc-tim-vua); color: #fff; }
+/* Máy cảm ứng (iPad, điện thoại): bỏ làm mờ nền khi cuộn và khi mở bảng, đỡ giật (08/12) */
+@media (hover: none), (pointer: coarse) {
+  .tcc { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .97); }
+  .tcc__nen { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(232, 232, 237, .72); }
+}

@@ -150,7 +150,7 @@
 
   var html = '<nav class="tcc__hang" aria-label="Thanh công cụ chính">' +
     '<a class="tcc__logo" href="' + e(trangChu) + '"' + (dangO === "trang-chu" ? ' aria-current="page"' : "") + ' aria-label="Trạm Tư Duy, trang chủ">' +
-    '<img src="' + e(hinh) + 'logo-tram-tu-duy-ngang.png" alt="Trạm Tư Duy · Xây nền trí tuệ" width="720" height="295"></a>' +
+    '<img src="' + e(hinh) + 'logo-tram-tu-duy-ngang-480.webp" alt="Trạm Tư Duy · Xây nền trí tuệ" width="720" height="295"></a>' +
     '<ul class="tcc__ds" id="tcc-ds">';
   MUC.forEach(function (m) {
     if (m.ma === "dang-ky") { html += '<li class="tcc__muc tcc__muc--dang-ky"><a class="tcc__dang-ky" href="' + e(m.href) + '"' + (dangO === "dang-ky" ? ' aria-current="page"' : "") + '>' + e(m.ten) + '</a></li>'; return; }
@@ -172,6 +172,9 @@
     '<button type="button" class="tcc__mo" aria-expanded="false" aria-controls="tcc-ds" aria-label="Mở danh mục"><i></i><i></i></button>' +
     '</nav><div class="tcc__nen" aria-hidden="true"></div>';
   dau.innerHTML = html;
+  // logo .webp nhẹ; nơi nào chưa có tệp .webp thì lùi về logo .png cũ (08/12)
+  var anhLogo = dau.querySelector(".tcc__logo img");
+  if (anhLogo) anhLogo.addEventListener("error", function lui() { anhLogo.removeEventListener("error", lui); anhLogo.src = hinh + "logo-tram-tu-duy-ngang.png"; });
 
   var ds = dau.querySelector(".tcc__ds");
   var nutMo = dau.querySelector(".tcc__mo");
