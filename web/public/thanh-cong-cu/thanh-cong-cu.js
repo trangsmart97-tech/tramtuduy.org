@@ -279,6 +279,12 @@
  // sang trang con mang ?ma= theo, bỏ ?xem-mau=1 (bản mẫu bạn An). Lối "làm thử" (khach=1) giữ nguyên.
  if (!window.__tccMangMa) {
   window.__tccMangMa = true;
+  // Cookie "ttd-ma" ở *.tramtuduy.org: luyende, luyennghe (may-hoc.js) đọc khi máy của chúng chưa nhớ mã, kể cả khi gõ thẳng địa chỉ.
+  window.TramGhiMa = function (m) {
+   if (!/^[a-z0-9]{24,64}$/.test(m || "") || !/(^|\.)tramtuduy\.org$/.test(location.hostname)) return;
+   document.cookie = "ttd-ma=" + m + "; path=/; max-age=34560000; SameSite=Lax; Secure; domain=.tramtuduy.org";
+  };
+  try { window.TramGhiMa(localStorage.getItem("luyende-ma") || ""); } catch (e) {}
   var mangMa = function (ev) {
    var a = ev.target && ev.target.closest && ev.target.closest("a[href]"), u, ma = "";
    if (!a) return;
@@ -298,7 +304,7 @@
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (ds) {
      var con = (ds || []).filter(function (c) { return c && HOP.test(c.ma || ""); })[0];
-     if (con) { try { localStorage.setItem("luyende-ma", con.ma); } catch (e) {} gan(con.ma); }
+     if (con) { try { localStorage.setItem("luyende-ma", con.ma); } catch (e) {} window.TramGhiMa(con.ma); gan(con.ma); }
      di();
     }, di);
   };

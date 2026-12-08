@@ -53,6 +53,7 @@
   return;
 
   function hocSinh() {
+  if (window.TramGhiMa) window.TramGhiMa(ma);              // cookie chung cho luyende, luyennghe (thanh-cong-cu.js)
   // ===== Chế độ học sinh: dọn mọi chỗ minh hoạ NGAY (trước khi vẽ), rồi mới hỏi kho =====
   html.classList.add("hs-that", "hs-dang-tai");
   var khach = $(".khach"); if (khach) khach.hidden = true;
