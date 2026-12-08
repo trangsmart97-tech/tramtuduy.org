@@ -41,12 +41,13 @@
   var luyende = d.luyende || "https://luyende.tramtuduy.org/";
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var phongThi = d.phongThi || luyende + "phong-thi.html";
+  var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/"; // hồ sơ bản 2 (08/12), thay ho-so.html cũ của luyende
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
   function doanPhong() {
    if (d.phong) return d.phong;
    var p = location.pathname;
    if (/(phong-thi|\/thi)\.html$/.test(p)) return "thi";
-   if (/ho-so\.html$/.test(p)) return "ho-so";
+   if (/ho-so\.html$/.test(p) || /\/hoc-sinh\/ho-so\//.test(p)) return "ho-so";
    if (/tang3\.html$/.test(p) || (/luyende\./.test(location.hostname) && /\/(index\.html)?$/.test(p))) return "bai";
    return dangO === "phong-hoc" ? "phong" : "";
   }
@@ -87,7 +88,7 @@
      phu: khach ? "Xem một tuần mẫu: 8 phiếu, Tầng 3 mỗi môn" : "Việc tuần này: phiếu, Tầng 3, Cốt lõi",
      nut: khach ? { ten: "Làm thử một phiếu", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
    { ma: "thi", ten: "Phòng thi", hinh: "thi", href: phongThi, phu: "Đề đầu vào, 5 Mốc, thi thử chặng 2", dong: deSapToi() },
-   { ma: "ho-so", ten: "Hồ sơ học tập", hinh: "ho-so", href: luyende + "ho-so.html", phu: khach ? "Xem hồ sơ mẫu của bạn An" : "Đã làm được gì, đang ở đâu, chỗ cần gỡ" }
+   { ma: "ho-so", ten: "Hồ sơ học tập", hinh: "ho-so", href: hoSo, phu: khach ? "Xem hồ sơ mẫu của bạn An" : "Đã làm được gì, đang ở đâu, chỗ cần gỡ" }
   ];
   function bangPhong() {
    var h = '<div class="tcc__bang tcc__bang--phong" id="tcc-bang-phong-hoc"><div class="tcc__bang-hang tcc__ph">';
