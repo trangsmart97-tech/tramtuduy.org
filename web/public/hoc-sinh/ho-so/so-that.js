@@ -1,0 +1,37 @@
+/* Số thật cho Hồ sơ học tập và Hành trình (cô Trang chốt 08/12/2026).
+   Mã học sinh: ?ma=<mã luyende> lần đầu, sau đó máy nhớ ở "luyende-ma" (cùng khoá với luyende và thanh công cụ).
+   - Không có mã (khách) hoặc ?mau=1: chay(null) → bản mẫu bạn An, giữ dải "Bản mẫu".
+   - Có mã: gọi ld_ho_so → chay(soLieu). Chưa làm bài nào thì trang của chính bạn còn trống, Kiên hẹn 14/12.
+   Không gửi dữ liệu học sinh đi đâu khác ngoài kho Supabase của Trạm. */
+(function () {
+  "use strict";
+  var KHOA = "luyende-ma", HOP = /^[a-z0-9]{24,64}$/;
+  function baoLoi(loi) {
+    var o = document.getElementById("app") || document.body;
+    o.innerHTML = '<div style="max-width:560px;margin:48px auto;padding:22px 24px;border-radius:18px;background:#fff;border:1px solid #E7E0D4;font:16px/1.55 system-ui,-apple-system,\'Segoe UI\',sans-serif;color:#2B1C47">' +
+      '<h1 style="font-size:22px;margin:0 0 8px">Chưa mở được hồ sơ của bạn</h1><p style="margin:0 0 14px"></p>' +
+      '<p style="margin:0"><a href="?mau=1" style="color:#6B569A;font-weight:600">Xem bản mẫu của bạn An</a></p></div>';
+    o.querySelector("p").textContent = loi;
+  }
+  window.taiHoSo = function (chay) {
+    var Q = new URLSearchParams(location.search), ma = Q.get("ma") || "";
+    try {
+      if (HOP.test(ma)) localStorage.setItem(KHOA, ma); else ma = localStorage.getItem(KHOA) || "";
+    } catch (e) { /* trình duyệt chặn lưu: dùng mã trên đường dẫn */ }
+    if (Q.get("ma")) { Q.delete("ma"); history.replaceState(null, "", location.pathname + (Q.toString() ? "?" + Q : "") + location.hash); }
+    if (Q.get("mau") || !HOP.test(ma)) { chay(null); return; }
+    var ch = window.CAU_HINH;
+    if (!ch || !window.fetch) { baoLoi("Trang chưa kết nối được kho dữ liệu. Bạn tải lại trang giúp cô nhé."); return; }
+    fetch(ch.supabase + "/rest/v1/rpc/ld_ho_so", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: ch.khoaCongKhai, Authorization: "Bearer " + ch.khoaCongKhai },
+      body: JSON.stringify({ p_ma: ma })
+    }).then(function (r) {
+      return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || "Kho dữ liệu chưa trả lời."); return d; });
+    }).then(function (d) {
+      d.bac = d.bac || {}; d.truoc = d.truoc || [0, 0, 0, 0, 0]; d.nghen = d.nghen || {}; d.kyNang = d.kyNang || {};
+      d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
+      chay(d);
+    }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });
+  };
+})();

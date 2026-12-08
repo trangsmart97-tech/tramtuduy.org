@@ -12,6 +12,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--nen);color:var(--tim);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
 .trong{max-width:1180px;margin:0 auto;padding:0 22px}
+.dau-xem{display:flex;justify-content:flex-end;padding-top:16px}
 header.thanh{background:#fff;border-bottom:1px solid var(--vien)}
 header.thanh .trong{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}
 header.thanh img{height:34px}
@@ -128,12 +129,16 @@ h1{font-size:28px;line-height:1.2;margin:0}
 .the-mon .dong-ten{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;min-height:52px;width:100%;border:0;background:none;text-align:left}
 @media (prefers-reduced-motion:reduce){.suong{transition:none}}
 </style>
+<link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
 </head>
 <body>
-<div role="note" style="background:#FFF6DF;color:#5A4520;font:500 15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:10px 16px;border-bottom:1px solid #F0DDAE"><b>Bản mẫu</b> · Số liệu của bạn An để xem trước. Hồ sơ của chính bạn sẽ hiện ở đây khi lớp bắt đầu học.</div>
-<header class="thanh"><div class="trong"><img src="a/logo-ngang.webp" alt="Trạm Tư Duy">
-  <div class="chon-xem" role="group" aria-label="Ai đang xem"><button aria-pressed="true">Bản đồ của An</button><a href="../?man=ba-me" id="ba-me">Ba mẹ xem</a></div>
-</div></header>
+<div role="note" id="dai-mau" style="background:#FFF6DF;color:#5A4520;font:500 15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:10px 16px;border-bottom:1px solid #F0DDAE"><b>Bản mẫu</b> · Số liệu của bạn An để xem trước. Hồ sơ của chính bạn sẽ hiện ở đây khi lớp bắt đầu học.</div>
+<!-- Thanh công cụ chung (cô Trang 08/12: thanh menu giống các trang khác) -->
+<header class="tcc" data-thanh-cong-cu data-dang-o="phong-hoc" data-phong="ho-so"></header>
+<script src="/thanh-cong-cu/thanh-cong-cu.js"></script>
+<div class="trong dau-xem">
+  <div class="chon-xem" role="group" aria-label="Ai đang xem"><button aria-pressed="true" id="ten-ban-do">Bản đồ của An</button><a href="../?man=ba-me" id="ba-me">Ba mẹ xem</a></div>
+</div>
 <div class="trong" id="app"></div>
 <div id="lop"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -150,7 +155,10 @@ h1{font-size:28px;line-height:1.2;margin:0}
   </defs>
 </svg>
 <script src="a/chude.js"></script>
+<script src="https://luyende.tramtuduy.org/cau-hinh.js"></script>
+<script src="../so-that.js"></script>
 <script>
+taiHoSo(function chay(THAT){
 /* ============================================================
    BẢN PHÁC HƯỚNG A · Hành trình thám hiểm, dựng Trạm của bạn
    Dữ liệu: đúng bạn An tuần 3 như hồ sơ bản 2 (không thêm phần thưởng nào).
@@ -159,7 +167,12 @@ h1{font-size:28px;line-height:1.2;margin:0}
    ============================================================ */
 var Q = new URLSearchParams(location.search);
 var MAN = Q.get('man') || 'ban-do', MON_CHON = +(Q.get('mon') || 0), MO_CD = Q.get('cd') || null;
-var TUAN = 3;
+var TUAN = 3, TEN = 'An';
+// Số thật (ld_ho_so): THAT = null là khách, xem bản mẫu An.
+if (THAT) {
+  TEN = THAT.ten || 'bạn';
+  TUAN = Math.max(THAT.tuan || 0, CD.reduce(function(m, x){ return THAT.bac[x[0]] ? Math.max(m, x[3]) : m; }, 0));
+}
 var VUNG = [ // Hành trình xuyên Việt (cô duyệt 08/12): mỗi vùng là một nơi có thật làm đúng việc của môn
   { ten:'Ruộng bậc thang Toán', noi:'Mù Cang Chải', mau:'#D5E6C9', bo:'#A9C79A', x:520, y:12, gx:84.5, gy:83.6,
     vi:'Ruộng bậc thang là Toán hiện ra trên núi: bậc lặp lại có quy luật, thửa nào cũng có diện tích.',
@@ -187,17 +200,30 @@ var BAC_LEN = ['', 'Lên lều: tự làm đúng câu của chủ đề này ở
 var BAC_MAU = { KH01:3, KH02:3, LS01:2, LS02:2, MO01:2, TA01:3, TA21:3, TO01:3, TO02:3, TV01:3, TV21:2, XH01:3,
   DL01:3, DL02:3, KH03:3, KH04:3, MO02:2, TA02:2, TA22:3, TO03:2, TO04:2, TV02:3, TV22:2, XH02:3,
   TO05:2, TO06:1, TV03:2, TV23:1, TA03:2, TA23:1, KH05:2, KH06:2, LS03:1, LS04:1, MO03:1, XH03:1 };
-var TRUOC = [0, 3, 13, 8, 0];
+var TRUOC = THAT ? THAT.truoc : [0, 3, 13, 8, 0];
 var GO = { TO04:{ loai:'Chưa hiểu bài', bang:[1,3], loi:'Bạn đúng 1 trên 3 câu tính diện tích bằng cắt ghép.' },
            TA02:{ loai:'Hiểu nhầm', bang:[2,4], loi:'Bạn chọn “Chắc” nhưng sai 2 lần ở thì quá khứ.' } };
-var TAN = {}; if (Q.get('tan')) TAN.TO04 = true;
-var HOC = CD.filter(function(x){ return x[3] <= TUAN; }).map(function(x){ return { ma:x[0], ten:x[1], mon:x[2], tuan:x[3], kn:x[4], bac:BAC_MAU[x[0]] || 1 }; });
+if (THAT) {
+  GO = {};
+  Object.keys(THAT.nghen || {}).forEach(function(ma){ var n = THAT.nghen[ma];
+    GO[ma] = n.loai === 'cs'
+      ? { loai:'Hiểu nhầm', bang:[n.dung, n.tong], loi:'Ở bài ' + n.bai + ', bạn chọn “Chắc” mà vẫn trượt vài câu.' }
+      : { loai:'Chưa hiểu bài', bang:[n.dung, n.tong], loi:'Ở bài ' + n.bai + ', bạn đúng ' + n.dung + ' trên ' + n.tong + ' câu.' };
+  });
+}
+var TAN = {}; if (!THAT && Q.get('tan')) TAN.TO04 = true;
+var HOC = CD.filter(function(x){ return THAT ? THAT.bac[x[0]] >= 1 : x[3] <= TUAN; }).map(function(x){ return { ma:x[0], ten:x[1], mon:x[2], tuan:x[3], kn:x[4], bac:THAT ? THAT.bac[x[0]] : BAC_MAU[x[0]] || 1 }; });
 function cua(m){ return HOC.filter(function(c){ return c.mon === m; }); }
 function dem(b){ return HOC.filter(function(c){ return c.bac === b; }).length; }
 function conSuong(ma){ return GO[ma] && !TAN[ma]; }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function hinh(b, w){ return '<svg viewBox="0 0 48 48" aria-hidden="true"' + (w ? ' width="' + w + '" height="' + w + '"' : '') + '><use href="#s' + b + '" width="48" height="48"/></svg>'; }
 var app = document.getElementById('app'), lop = document.getElementById('lop');
+if (THAT) {
+  var dm = document.getElementById('dai-mau'); if (dm) dm.remove();
+  document.getElementById('ten-ban-do').textContent = 'Bản đồ của ' + TEN;
+  document.title = 'Hành trình của ' + TEN;
+}
 
 /* ---------- Con đường 26 tuần ---------- */
 var MOC = { 4:'Mốc 1', 7:'Mốc 2', 11:'Mốc 3', 15:'Mốc 4', 18:'Mốc 5' };
@@ -216,8 +242,11 @@ function duong(){
     s += '<text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="' + (nay ? 13 : 11) + '" font-weight="600" fill="' + (qua || nay ? '#fff' : '#9A90AC') + '">' + t + '</text>';
     if (nay) s += '<image href="a/kien-kinh-lup.webp" x="' + (x - 26) + '" y="' + (y - 78) + '" width="52" height="58"/>';
   }
-  s += '<text x="' + x0 + '" y="128" font-size="13" fill="#6A5F7C">Tuần 3 / 26 · Bạn đang ở đây, còn 1 tuần nữa tới Mốc 1</text>';
-  return '<div class="duong" data-khoi="M1.1" aria-label="Con đường 26 tuần, bạn đang ở tuần 3"><svg viewBox="0 0 960 136" role="img">' + s + '</svg></div>';
+  var tMoc = Object.keys(MOC).map(Number).filter(function(t){ return t > TUAN; })[0];
+  var dong = TUAN < 1 ? 'Hành trình bắt đầu ở buổi học đầu tiên, thứ Hai 14/12'
+    : 'Tuần ' + TUAN + ' / 26 · Bạn đang ở đây' + (tMoc ? ', còn ' + (tMoc - TUAN) + ' tuần nữa tới ' + MOC[tMoc] : '');
+  s += '<text x="' + x0 + '" y="128" font-size="13" fill="#6A5F7C">' + dong + '</text>';
+  return '<div class="duong" data-khoi="M1.1" aria-label="Con đường 26 tuần, ' + (TUAN < 1 ? 'chưa bắt đầu' : 'bạn đang ở tuần ' + TUAN) + '"><svg viewBox="0 0 960 136" role="img">' + s + '</svg></div>';
 }
 
 /* ---------- Một Trạm vẽ trong SVG ---------- */
@@ -298,10 +327,11 @@ function loiKien(){
   var them = [1,2,3,4].map(function(b){ return [b, dem(b) - TRUOC[b] + (b < 4 ? Math.max(0, dem(b + 1) - TRUOC[b + 1]) * 0 : 0)]; });
   var con = HOC.filter(function(c){ return conSuong(c.ma); }).sort(function(a, b){ return a.mon - b.mon; });
   var vuaTan = Object.keys(TAN).filter(function(m){ return cd(m); });
+  if (THAT && !HOC.length) return '<div class="kien" data-khoi="M1.3"><div class="ai"><img src="a/kien-vay-tay.webp" alt=""><p>Chào ' + esc(TEN) + '! Hành trình của bạn bắt đầu từ buổi học đầu tiên, <b>thứ Hai 14/12</b>. Mỗi chủ đề bạn học sẽ thành một Trạm trên bản đồ này.</p></div></div>';
   var cau = vuaTan.length && con.length
     ? 'Sương ở <b>' + esc(cd(vuaTan[0]).ten) + '</b> đã tan, giỏi lắm! Còn <b>' + con.length + ' vùng sương mù</b> nữa, cũng chỉ 3 câu.'
     : con.length
-    ? 'Tuần này bạn xây thêm <b>' + (dem(3) - TRUOC[3]) + ' ngôi nhà</b> và cắm thêm <b>' + (dem(1) - TRUOC[1]) + ' lá cờ</b> mới. Còn <b>' + con.length + ' vùng sương mù</b> chờ bạn. Mỗi vùng chỉ cần 3 câu.'
+    ? (THAT ? 'Bạn đã dựng <b>' + HOC.length + ' Trạm</b>. Còn <b>' : 'Tuần này bạn xây thêm <b>' + (dem(3) - TRUOC[3]) + ' ngôi nhà</b> và cắm thêm <b>' + (dem(1) - TRUOC[1]) + ' lá cờ</b> mới. Còn <b>') + con.length + ' vùng sương mù</b> chờ bạn. Mỗi vùng chỉ cần 3 câu.'
     : 'Mọi vùng sương mù đã tan! Các Trạm sẵn sàng lên bậc ở bài ôn tuần sau.';
   var nut = con.length ? '<button class="nut" data-cd="' + con[0].ma + '" style="width:100%">Gỡ sương ở ' + VUNG[con[0].mon].ten + '</button>' : '<button class="nut phu2" data-man="ba-lo" style="width:100%">Mở ba lô đồ nghề</button>';
   return '<div class="kien" data-khoi="M1.3"><div class="ai"><img src="a/kien-vay-tay.webp" alt=""><p>' + cau + '</p></div>' + nut + '</div>';
@@ -320,7 +350,7 @@ function tab(){
     return '<button data-man="' + t[0] + '" aria-current="' + (MAN === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav>';
 }
 function veBanDo(){
-  return '<div class="dau"><div><h1>Hành trình của An</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
+  return '<div class="dau"><div><h1>Hành trình của ' + esc(TEN) + '</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
     duong() +
     '<div class="khung"><div><div class="dao rong" data-khoi="M1.2">' + daoSvg() + '</div><div class="dt-mon">' + theMonDt() + '</div></div>' +
     '<div class="ben">' + loiKien() + chuGiai() + '</div></div>';
@@ -344,7 +374,7 @@ function veVung(){
     return '<li><button data-cd="' + c.ma + '"><span class="stt">' + (i + 1) + '</span>' + hinh(c.bac) + '<span><b>' + esc(c.ten) + '</b><small' + (conSuong(c.ma) ? ' class="go">Sương mù · chạm để gỡ' : '>' + BAC_TEN[c.bac] + ' · tuần ' + c.tuan) + '</small></span>' + doNghe(c.kn) + '</button></li>';
   }).join('');
   var chon = '<div class="tab" style="margin-top:10px">' + THU.map(function(m){ var x = VUNG[m]; return '<button data-mon="' + m + '" aria-current="' + (m === MON_CHON) + '">' + x.ten + '</button>'; }).join('') + '</div>';
-  return '<div class="dau"><div><button class="ve-lai" data-man="ban-do">← Về bản đồ</button><h1>' + v.ten + '</h1><p class="phu">' + v.noi + ' · ' + ds.length + ' Trạm bạn đã dựng trong 3 tuần. ' + v.vi + '</p></div>' + tab() + '</div>' + chon +
+  return '<div class="dau"><div><button class="ve-lai" data-man="ban-do">← Về bản đồ</button><h1>' + v.ten + '</h1><p class="phu">' + v.noi + ' · ' + ds.length + ' Trạm bạn đã dựng' + (TUAN > 0 ? ' trong ' + TUAN + ' tuần' : '') + '. ' + v.vi + '</p></div>' + tab() + '</div>' + chon +
     '<div class="kien-vung"><img src="a/kien-vay-tay.webp" alt=""><p><b>Kiên:</b> ' + v.kien + '</p></div><div class="vung2"><div class="dao" data-khoi="M2.1"><svg viewBox="0 0 ' + rong + ' ' + cao + '" role="img" aria-label="Các Trạm của ' + v.ten + '">' + s + '</svg></div><ol class="ds-tram" data-khoi="M2.2">' + list + '</ol></div>';
 }
 var DO = [
@@ -360,6 +390,7 @@ var DO = [
   ['KN10','Chìa khoá “vì sao”','Trả lời đủ ý, có lý do', 'chia']
 ];
 var KN_SO = { KN01:[17,22], KN02:[9,16], KN03:[13,15], KN04:[11,15], KN05:null, KN06:null, KN07:null, KN08:[3,4], KN09:[5,7], KN10:[4,6] };
+if (THAT) { KN_SO = {}; DO.forEach(function(d){ KN_SO[d[0]] = THAT.kyNang[d[0]] || null; }); }
 var DO_GON = { KN01:'Kính lúp', KN02:'Ống nhòm', KN03:'Bút gạch', KN04:'La bàn', KN05:'Sổ lời giải', KN06:'Đồng hồ cát', KN07:'Đèn pin', KN08:'Cờ đánh dấu', KN09:'Thước đếm chữ', KN10:'Chìa khoá' };
 function doNghe(kn){
   var d = DO.filter(function(x){ return x[0] === kn; })[0];
@@ -371,7 +402,7 @@ function veBaLo(){
   var nhom = { sang:[], mai:[], hop:[], moc:[] };
   DO.forEach(function(d){
     var x = KN_SO[d[0]];
-    if (!x) nhom.moc.push(d); else if (x[1] < 8) nhom.hop.push(d); else if (x[0] / x[1] >= .8) nhom.sang.push(d); else nhom.mai.push(d);
+    if (!x) (!THAT || ['KN05','KN06','KN07'].indexOf(d[0]) >= 0 ? nhom.moc : nhom.hop).push(d); else if (x[1] < 8) nhom.hop.push(d); else if (x[0] / x[1] >= .8) nhom.sang.push(d); else nhom.mai.push(d);
   });
   function the(d, lop, nhan){
     var x = KN_SO[d[0]];
@@ -379,7 +410,7 @@ function veBaLo(){
   }
   return '<div class="dau"><div><h1>Ba lô đồ nghề</h1><p class="phu">Mỗi kỹ năng làm bài là một món đồ. Mỗi chấm là một câu bạn đã dùng món đó.</p></div>' + tab() + '</div><div class="balo">' +
     '<section class="nhom" data-khoi="M3.1"><h2>Dùng thạo rồi</h2><p>Đủ 8 câu trở lên và gần như câu nào cũng dùng đúng.</p><div class="luoi-do">' + nhom.sang.map(function(d){ return the(d, '', 'Sáng bóng'); }).join('') + '</div></section>' +
-    '<section class="nhom" data-khoi="M3.2"><h2>Đang mài cho sắc</h2><p>Đã dùng nhiều lần, còn vài câu trượt tay. Ống nhòm là món Kiên rủ bạn mài tuần này.</p><div class="luoi-do">' + nhom.mai.map(function(d){ return the(d, 'mai', 'Đang mài'); }).join('') + '</div></section>' +
+    '<section class="nhom" data-khoi="M3.2"><h2>Đang mài cho sắc</h2><p>Đã dùng nhiều lần, còn vài câu trượt tay.' + (THAT ? (nhom.mai[0] ? ' ' + DO_GON[nhom.mai[0][0]] + ' là món Kiên rủ bạn mài tuần này.' : '') : ' Ống nhòm là món Kiên rủ bạn mài tuần này.') + '</p><div class="luoi-do">' + nhom.mai.map(function(d){ return the(d, 'mai', 'Đang mài'); }).join('') + '</div></section>' +
     '<section class="nhom" data-khoi="M3.3"><h2>Mới lấy ra khỏi hộp</h2><p>Bạn mới dùng vài lần, chưa đủ câu để nói thạo hay chưa.</p><div class="luoi-do">' + nhom.hop.map(function(d){ return the(d, 'hop', 'Mới dùng'); }).join('') + '</div></section>' +
     '<section class="nhom" data-khoi="M3.4"><h2>Mở ở đề thi thử và Mốc</h2><p>Ba món này chỉ dùng khi làm trọn một đề có bấm giờ. Mốc 1 là lần đầu bạn mở chúng.</p><div class="luoi-do">' + nhom.moc.map(function(d){ return the(d, 'hop', 'Mở ở Mốc 1'); }).join('') + '</div></section></div>';
 }
@@ -388,7 +419,8 @@ function moTram(ma){
   var go = GO[ma], dangSuong = conSuong(ma);
   var thang = '<div class="thang4">' + [1,2,3,4].map(function(b){ return '<div class="' + (b === c.bac ? 'o' : b > c.bac ? 'chua' : '') + '">' + hinh(b) + BAC_TEN[b] + '</div>'; }).join('') + '</div>';
   var than = dangSuong
-    ? '<div class="hop-go"><b>Sương mù: ' + go.loai.toLowerCase() + '</b><p style="margin:4px 0 0">' + go.loi + cham(go.bang[0], go.bang[1]) + '</p><p style="margin:8px 0 0">Kiên đã chọn sẵn 3 câu, đi từ dễ tới khó. Làm xong là sương tan.</p><button class="nut" id="go-ngay" style="width:100%">Làm 3 câu gỡ</button></div>'
+    ? '<div class="hop-go"><b>Sương mù: ' + go.loai.toLowerCase() + '</b><p style="margin:4px 0 0">' + go.loi + cham(go.bang[0], go.bang[1]) + '</p>' + (THAT ? '<p style="margin:8px 0 0">Cô đưa 3 câu gỡ vào bài ôn đầu tuần sau, đi từ dễ tới khó. Bạn làm đúng là sương tan.</p></div>'
+      : '<p style="margin:8px 0 0">Kiên đã chọn sẵn 3 câu, đi từ dễ tới khó. Làm xong là sương tan.</p><button class="nut" id="go-ngay" style="width:100%">Làm 3 câu gỡ</button></div>')
     : '<p>' + BAC_NGHIA[c.bac] + '</p><p class="phu">Bước tiếp: ' + BAC_LEN[c.bac] + '</p>' + (TAN[ma] ? '<p style="color:#3E7A4C;font-weight:600">Sương đã tan hôm nay. Giỏi lắm!</p>' : '');
   lop.innerHTML = '<div class="man-che" id="che"><div class="tam" role="dialog" aria-modal="true" aria-label="' + esc(c.ten) + '"><button class="dong" id="dong" aria-label="Đóng">×</button><span class="mon">' + VUNG[c.mon].ten + ' · tuần ' + c.tuan + '</span><h2>' + esc(c.ten) + '</h2>' + thang + than + '</div></div>';
   document.getElementById('dong').onclick = dongTam;
@@ -412,6 +444,7 @@ function ve(){
 }
 ve();
 if (MO_CD) moTram(MO_CD);
+});
 </script>
 </body>
 </html>
