@@ -92,7 +92,7 @@ begin
   select count(*) into thua from unnest(tu) w where w <> all (tu_da);
   if thua = 0 and thieu > 0 then return 'thieu-tu'; end if;
   if thieu = 0 and thua > 0 then return 'thua-tu'; end if;
-  -- Con số khác (78 thành 87) là tai nghe nhầm, không phải chính tả.
+  -- Số khác nhau (78 thành 87) là tai nghe nhầm, không phải chính tả.
   if array_to_string(array(select (regexp_matches(t, '\d+', 'g'))[1]), ' ')
      <> array_to_string(array(select (regexp_matches(d, '\d+', 'g'))[1]), ' ') then return 'nghe-khac'; end if;
   if kc <= greatest(1, floor(length(d) * 0.2)) then return 'chinh-ta'; end if;
