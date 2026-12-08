@@ -43,7 +43,9 @@ const themCau = (id, loai, c, rieng) => {
   if (!c.nhan) dungMacDinh.push(id);
   const n = { ...nhanMacDinh(loai, c), ...(c.nhan || {}) };
   cau[id] = { loai, diem: 1, nhom: "Tiếng Anh", chuDe: n.chuDe, kyNang: n.kyNang, bloom: n.bloom, ...rieng,
-    giaiThich: c.giaiThich || "", meo: c.meo || "", kyNangNghe: c.kyNang || "", doan: c.doan || null };
+    giaiThich: c.giaiThich || "", meo: c.meo || "", kyNangNghe: c.kyNang || "", doan: c.doan || null,
+    // Năm việc của đôi tai (NG1–NG5) và nhãn "đổi một từ / đổi cả câu" của câu nhận ra cách nói khác (cô Trang duyệt 08/12).
+    ...(/^NG[1-5]$/.test(c.viec || "") ? { viec: c.viec } : {}), ...(["mot-tu", "ca-cau"].includes(c.doiCach) ? { doiCach: c.doiCach } : {}) };
 };
 (bai.dienTu || []).forEach((c, i) => themCau("dt" + (i + 1), "dien", c, { dapAn: [].concat(c.dapAn || []), toiDaTu: 4 }));
 (bai.tracNghiem || []).forEach((c, i) => themCau("tn" + (i + 1), "chon", c, { dung: c.dung }));

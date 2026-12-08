@@ -195,3 +195,17 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-spac
   .ban-do .tuan { grid-template-columns: 1fr; gap: 6px; }
   .tram { min-width: 0; max-width: none; flex: 1 1 100%; }
 }
+
+/* Luyện nghe trong hồ sơ quản lý (cô Trang duyệt 08/12): chấm tím là bậc, cột vàng là số đếm theo tuần; không màu đỏ */
+.ln-bang td:first-child { min-width: 150px; } .ln-bang td, .ln-bang th { font-size: 13px; }
+.ln-bang th small { display: block; font-weight: 400; color: var(--chu-mo); font-size: 11px; }
+.ln-o { white-space: nowrap; } .ln-o i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e7e3ee; margin-right: 2px; }
+.ln-o i.c { background: #6b569a; } .ln-o small { display: block; color: var(--chu-phu); font-size: 11px; }
+.ln-cho { color: var(--chu-mo); font-style: italic; font-size: 12px; white-space: nowrap; }
+.ln-nhieu { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-top: 16px; }
+.ln-cot b { font-size: 14px; }
+.ln-cot-ve { display: flex; align-items: flex-end; gap: 4px; height: 60px; margin: 6px 0 2px; border-bottom: 1px solid var(--vien); }
+.ln-cot-ve span { flex: 1; background: #c99a4b; border-radius: 4px 4px 0 0; }
+.ln-cot-so { display: flex; gap: 4px; font-size: 11px; color: var(--chu-phu); } .ln-cot-so span { flex: 1; text-align: center; white-space: nowrap; }
+.ln-cot-so.mo { color: var(--chu-mo); }
+.ln-giot { display: inline-block; width: 7px; height: 9px; margin-left: 2px; background: #c99a4b; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }

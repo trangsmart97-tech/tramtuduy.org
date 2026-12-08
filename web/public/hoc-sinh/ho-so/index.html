@@ -389,6 +389,8 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
 .viec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--vien)}
 .viec b{display:block;font-size:17px;font-weight:600}.viec small{display:block;font-size:14px;color:var(--nhat);line-height:1.45}
 .viec .goi{color:var(--cham);font-style:italic}
+.viec small.len{color:var(--dung);font-weight:600;font-size:13.5px;margin-top:2px}
+.tong-ket-nghe{margin:0 0 16px;background:var(--cat-nhat);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.55}
 .tai{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;color:var(--tim);white-space:nowrap}
 .cham4{display:inline-flex;gap:4px}.cham4 i{width:13px;height:13px;border-radius:50%;background:var(--b0)}
 .cham4 i.qua{background:var(--b3)}.cham4 i.nay{background:var(--cat)}
@@ -745,7 +747,11 @@ var NGHE = THAT ? (THAT.nghe || null) : {
   soBai: 6, tuSua: 6,
   viec: { NG1:{ bac:3 }, NG2:{ bac:2 }, NG3:{ bac:3 }, NG4:{ bac:2 }, NG5:{ bac:1 } },
   truot: { 'am-cuoi':4, 'mao-tu':2, 'chinh-ta':1, 'nghe-khac':1 },
-  tuan: [ { tuan:1, phut:32, giot:true }, { tuan:2, phut:35, giot:true }, { tuan:3, phut:15, giot:false } ]
+  tuan: [ { tuan:1, phut:32, giot:true }, { tuan:2, phut:35, giot:true }, { tuan:3, phut:15, giot:false } ],
+  lichSu: [
+    { tuan:1, phut:32, viec:{ NG1:{bac:2,tong:8}, NG2:{bac:0,tong:3}, NG3:{bac:0,tong:2}, NG5:{bac:1,tong:4} }, truot:{ 'am-cuoi':3, 'mao-tu':1 } },
+    { tuan:2, phut:35, viec:{ NG1:{bac:2,tong:16}, NG2:{bac:1,tong:7}, NG3:{bac:2,tong:4}, NG5:{bac:1,tong:5} }, truot:{ 'am-cuoi':1, 'mao-tu':1 } },
+    { tuan:3, phut:15, viec:{ NG1:{bac:3,tong:22}, NG2:{bac:2,tong:10}, NG3:{bac:3,tong:6}, NG4:{bac:2,tong:6}, NG5:{bac:1,tong:6} }, truot:{ 'chinh-ta':1, 'nghe-khac':1 } } ]
 };
 var VIEC = [
   ['NG1', 'Bắt chi tiết', 'giờ, số, nơi chốn, màu, liệt kê'],
@@ -772,6 +778,30 @@ var VIEC_SAU = {
   'qua-dai':'bạn đọc lại giới hạn số từ trước khi điền.',
   'bo-trong':'chỗ nào chưa chắc, bạn vẫn viết điều nghe được gần nhất.' };
 function chamTai(b){ var s = ''; for (var i = 1; i <= 4; i++) s += '<i class="' + (i < b ? 'qua' : i === b ? 'nay' : '') + '"></i>'; return '<span class="cham4" aria-hidden="true">' + s + '</span>'; }
+/* Tiến bộ qua các tuần (cô Trang duyệt 08/12): bậc chốt mỗi tuần ở máy chủ (NGHE.lichSu). */
+function tienBo(ma){
+  var L = (NGHE.lichSu || []).filter(function(t){ return t.viec && t.viec[ma] && t.viec[ma].bac > 0; });
+  if (L.length < 2) return '';
+  var dau = L[0], cuoi = L[L.length - 1], b0 = dau.viec[ma].bac, b1 = cuoi.viec[ma].bac;
+  if (b1 > b0) { var len = L.filter(function(t){ return t.viec[ma].bac === b1; })[0];
+    return 'Tuần ' + dau.tuan + ' ' + TAI[b0] + ' → tuần ' + len.tuan + ' ' + TAI[b1]; }
+  if (b1 === b0) return 'Giữ ' + TAI[b1] + ' từ tuần ' + dau.tuan;
+  return '';   // bậc thấp hơn tuần trước: không nêu, chỉ so bạn với chính bạn ở điều đã đi lên
+}
+function loiTongKet(){
+  var L = (NGHE.lichSu || []).filter(function(t){ return (+t.phut || 0) > 0; });
+  if (L.length < 2) return '';
+  var V = NGHE.viec || {}, thinh = VIEC.filter(function(v){ return V[v[0]] && V[v[0]].bac >= 3; }).length;
+  var tb = Math.round(L.reduce(function(s, t){ return s + (+t.phut || 0); }, 0) / L.length);
+  var dauT = L.slice(0, 2), cuoiT = L[L.length - 1], het = [];
+  [['am-cuoi', 'đuôi “-s”, “-ed”'], ['mao-tu', '“a”, “the”']].forEach(function(x){
+    var truoc = dauT.reduce(function(s, t){ return s + ((t.truot || {})[x[0]] || 0); }, 0);
+    if (truoc >= 2 && !((cuoiT.truot || {})[x[0]])) het.push(x[1]); });
+  var tai = thinh ? (thinh === 5 ? 'Cả năm việc' : thinh + ' trong 5 việc') + ' đã ở bậc Tai thính: nghe hai lượt, tốc độ thật là bắt được, như trong phòng thi.' : '';
+  var truot = het.length ? ' Chỗ hay trượt lúc đầu là ' + het.join(' và ') + ', nay tuần gần nhất không còn.' : '';
+  return T('<b>Kiên ghi lại:</b> Sau ' + L.length + ' tuần, bạn nghe trung bình ' + tb + ' phút mỗi tuần. ' + tai + truot,
+           '<b>Lời cho ba mẹ:</b> Sau ' + L.length + ' tuần, ' + esc(AN) + ' nghe trung bình ' + tb + ' phút mỗi tuần. ' + tai + truot);
+}
 function veNghe(){
   var an = T('bạn', AN), An = T('Bạn', AN);
   if (!NGHE || !NGHE.soBai) {
@@ -785,10 +815,12 @@ function veNghe(){
   var maxT = dsTruot.length ? R[dsTruot[0]] : 1;
   var conDuoi = (R['am-cuoi'] || 0) + (R['mao-tu'] || 0) > 0;
   var nam = VIEC.map(function(v){
-    var x = V[v[0]], b = x ? x.bac : 0;
+    var x = V[v[0]], b = x ? x.bac : 0, tb = tienBo(v[0]);
     var goi = v[0] === 'NG2' && b === 2 && conDuoi ? '<span class="goi">còn sót đuôi “-ed”, “a/the”: bắt được là lên “Tai thính”</span>' : esc(v[2]);
-    return '<div class="viec"><div><b>' + v[1] + '</b><small>' + goi + '</small></div>' +
-      '<div class="tai">' + (b ? TAI[b] + chamTai(b) : '<span class="ghi">Chưa có câu</span>') + '</div></div>';
+    // Luật đo (cô duyệt 08/12): đủ 4 câu từ 2 bài mới xếp bậc; ít hơn thì "đang nghe thêm".
+    var o = b ? TAI[b] + chamTai(b) : x && x.tong ? '<span class="ghi">Đang nghe thêm: ' + (x.tong < 4 ? 'đã có ' + x.tong + '/4 câu' : 'cần thêm một bài') + '</span>' : '<span class="ghi">Chưa có câu</span>';
+    return '<div class="viec"><div><b>' + v[1] + '</b><small>' + goi + '</small>' + (tb ? '<small class="len">' + tb + '</small>' : '') + '</div>' +
+      '<div class="tai">' + o + '</div></div>';
   }).join('');
   var bang = '<div class="bang-bac">' + [1, 2, 3, 4].map(function(b){ return '<b>' + b + ' · ' + TAI[b] + '</b><p>' + TAI_NGHIA[b] + '</p>'; }).join('') + '</div>';
   var truot = dsTruot.length
@@ -803,10 +835,12 @@ function veNghe(){
     return '<div><span class="cot' + (t.giot ? ' giot' : '') + '" style="display:block;height:' + Math.max(14, Math.round(p / maxP * 90)) + 'px"></span>' +
       '<b>' + Math.round(p) + ' phút</b>Tuần ' + t.tuan + ' · ' + (t.giot ? 'có giọt mật' : t.tuan === cuoi ? 'đang nghe' : 'chưa có giọt mật') + '</div>';
   }).join('') + '<div><span class="cot trong" style="display:block;height:8px"></span><b style="color:var(--nhat)">—</b>Tuần ' + (cuoi + 1) + '</div>';
+  var tk = loiTongKet();
   return '<p class="ghi" style="margin:-6px 0 14px;font-size:15px">' + W.length + ' tuần · ' + NGHE.soBai + ' bài nghe · so ' + an + ' với chính ' + an + ', không so với lớp</p>' +
+    (tk ? '<p class="tong-ket-nghe">' + tk + '</p>' : '') +
     '<div class="nghe-hai">' +
     '<section class="khoi" id="khoi-nam-viec" data-diem="N1" data-ten="Năm việc đôi tai làm"><h2>Năm việc đôi tai làm</h2>' +
-      '<p class="ghi" style="margin-bottom:6px">Bậc đo bằng điều kiện nghe: cần nghe mấy lượt, tốc độ, giọng, câu hỏi đổi chữ hay không. Tính lần nộp đầu của 4 tuần gần nhất.</p>' + nam + bang + '</section>' +
+      '<p class="ghi" style="margin-bottom:6px">Bậc đo bằng điều kiện nghe: cần nghe mấy lượt, tốc độ, giọng, câu hỏi đổi chữ hay không. Tính lần nộp đầu của 4 tuần gần nhất; mỗi việc cần ít nhất 4 câu từ 2 bài.</p>' + nam + bang + '</section>' +
     '<section class="khoi" id="khoi-truot" data-diem="N2" data-ten="Tai hay trượt ở đâu"><h2>' + T('Tai bạn hay trượt ở đâu', 'Tai ' + esc(AN) + ' hay trượt ở đâu') + '</h2>' +
       '<p class="ghi">Đếm từ các chỗ điền chưa đúng của 4 tuần gần nhất.</p>' + truot + tuSua + '</section></div>' +
     '<section class="khoi" id="khoi-phut-nghe" data-diem="N3" data-ten="Phút nghe mỗi tuần" style="margin-top:18px"><h2>Phút nghe mỗi tuần</h2><div class="phut-tuan">' + cot + '</div></section>' +

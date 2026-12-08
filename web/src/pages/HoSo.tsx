@@ -9,6 +9,7 @@ import { CotDon, DuongDiem, ThanhDich, useGoiY } from "../components/BieuDo";
 import { BangXemThu } from "../components/Khung";
 import { useNguoiDung } from "../lib/nguoiDung";
 import { KhoiTheoDoiPhuHuynh } from "./TheoDoiTuan";
+import { PhanLuyenNghe } from "../components/LuyenNghe";
 
 // Trạm kiến thức mới (mã MO01–MO18) là phần mở rộng tự chọn (QĐ-063, QĐ-065): gắn nhãn ✚, không tính vào số trạm phải vững.
 const laMoRong = (cd: { ma: string; ten_day_du: string | null }) => /^MO\d+$/.test(cd.ma) || (cd.ten_day_du ?? "").startsWith("Trạm kiến thức mới");
@@ -47,8 +48,11 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const laPhuHuynh = con.some((c) => c.id === hs.id);
 
   const baiById = useMemo(() => new Map(baiLam.map((b) => [b.id, b])), [baiLam]);
-  const cauXep = useMemo(() => cau.filter((c) => (baiById.get(c.bai_lam_id)?.do_tin_cay ?? 4) <= 2), [cau, baiById]);
-  const kq = useMemo(() => tinhChuDe(chuDe, baiLam, cau, ngayXet), [chuDe, baiLam, cau, ngayXet]);
+  // Câu Luyện nghe không vào chủ đề, kỹ năng, bậc tư duy: chúng đo theo năm việc của đôi tai ở phần Luyện nghe,
+  // chỉ lấy lần nộp đầu (cô Trang duyệt 08/12). Lần làm lại bài nghe đã thấy đáp án nên không là số đo.
+  const cauKhongNghe = useMemo(() => cau.filter((c) => baiById.get(c.bai_lam_id)?.loai !== "nghe"), [cau, baiById]);
+  const cauXep = useMemo(() => cauKhongNghe.filter((c) => (baiById.get(c.bai_lam_id)?.do_tin_cay ?? 4) <= 2), [cauKhongNghe, baiById]);
+  const kq = useMemo(() => tinhChuDe(chuDe, baiLam, cauKhongNghe, ngayXet), [chuDe, baiLam, cauKhongNghe, ngayXet]);
   const viec = useMemo(() => baViec(kq, cauXep, kyNang), [kq, cauXep, kyNang]);
 
   const theoNhom = gomTheo(cauXep, (c) => c.nhom_mon);
@@ -228,6 +232,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
         </table></div>
         {tang3.length > 16 && <p className="rat-nho" style={{ marginTop: 8 }}>Đang hiện 16 lần gần nhất trên {tang3.length} lần.</p>}
       </div></section>
+
+      <PhanLuyenNghe hsId={hs.id} />
 
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Bài viết và lời giải Toán</h2><span className="nguon">Cô Nguyên chấm theo khung barem của trạm</span></div>
