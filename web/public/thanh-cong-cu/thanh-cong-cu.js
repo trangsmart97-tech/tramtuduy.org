@@ -12,7 +12,12 @@
      data-dang-ky    nơi đăng ký tài khoản    (mặc định https://tramtuduy.org/dang-ky/; cô sửa 07/12)
      data-hinh       thư mục ảnh logo và ong  (mặc định https://tramtuduy.org/trang-chu/hinh/)
    Chương trình: Toán → toan.tramtuduy.org, Chinh phục lớp 6 → trang khoá; Viết, Ngữ pháp tạm nhảy khối trang chủ (chưa có trang con).
-   Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá). Hai lối Đăng nhập cùng → #/dang-nhap. */
+   Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá). Hai lối Đăng nhập cùng → #/dang-nhap.
+   PHÒNG HỌC ▾ (bản đề xuất 08/12, chờ cô duyệt): ba ô lớn Bài của bạn · Phòng thi · Hồ sơ học tập, dải dưới: Phòng học của bạn, Luyện nghe.
+     data-phong      ô đang xem trong Phòng học: bai | thi | ho-so | phong (tô "Bạn đang ở đây"); bỏ trống thì đoán theo tên trang luyende
+     data-vai        khach | hoc-sinh (bỏ trống: tự đoán — có mã luyende hoặc phiên đăng nhập Supabase trên máy là học sinh)
+     data-phong-thi  địa chỉ Phòng thi (mặc định <luyende>phong-thi.html)
+     data-luyende    gốc luyende (mặc định https://luyende.tramtuduy.org/) · data-luyennghe (mặc định https://luyennghe.tramtuduy.org/) */
 (function () {
  // Trang thường: tự dựng khi tải. Trang React (trang chủ thật): gọi window.TramThanhCongCu.dung(theHeader), nhận lại hàm dọn.
  function dung(dau) {
@@ -33,6 +38,78 @@
   // Đăng ký tài khoản (cô sửa 07/12): trang đăng ký kiểu nền tảng web. Phụ huynh đã ghi danh điền họ tên, email, tên con;
   // cô bấm "Cấp mật khẩu", mật khẩu về email. Không đưa về khối hẹn Zalo của trang khoá nữa.
   var dangKy = d.dangKy || "https://tramtuduy.org/dang-ky/";
+  var luyende = d.luyende || "https://luyende.tramtuduy.org/";
+  var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
+  var phongThi = d.phongThi || luyende + "phong-thi.html";
+  // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
+  function doanPhong() {
+   if (d.phong) return d.phong;
+   var p = location.pathname;
+   if (/(phong-thi|\/thi)\.html$/.test(p)) return "thi";
+   if (/ho-so\.html$/.test(p)) return "ho-so";
+   if (/tang3\.html$/.test(p) || (/luyende\./.test(location.hostname) && /\/(index\.html)?$/.test(p))) return "bai";
+   return dangO === "phong-hoc" ? "phong" : "";
+  }
+  var oPhong = doanPhong();
+
+  // Khách hay học sinh: chỉ đọc máy này, không gọi máy chủ (thanh phải hiện tức thì).
+  // luyende giữ mã học sinh ở "luyende-ma"; tramtuduy.org giữ phiên đăng nhập Supabase ở "sb-…-auth-token".
+  function doanVai() {
+   if (d.vai) return d.vai;
+   try {
+    if (/^[a-z0-9]{24,64}$/.test(localStorage.getItem("luyende-ma") || "")) return "hoc-sinh";
+    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) return "hoc-sinh";
+   } catch (loi) { /* trình duyệt chặn lưu: coi như khách */ }
+   return "khach";
+  }
+  var khach = doanVai() === "khach";
+
+  // Đề có giờ sắp tới (lấy từ khung chương trình v2; trang nào có LICH_KHUNG thì dùng luôn bản đó)
+  var DE_GIO = [{ ten: "Đề đầu vào", mo: "2026-12-09T19:45:00+07:00" }];
+  var L = window.LICH_KHUNG;
+  ((L && L.moc) || [
+   { ten: "Mốc 1", mo: "2027-01-09T14:30:00+07:00" }, { ten: "Mốc 2", mo: "2027-01-30T14:30:00+07:00" },
+   { ten: "Mốc 3", mo: "2027-03-13T14:30:00+07:00" }, { ten: "Mốc 4", mo: "2027-04-10T14:30:00+07:00" },
+   { ten: "Mốc 5", mo: "2027-05-01T14:30:00+07:00" }]).forEach(function (m) { DE_GIO.push({ ten: m.ten, mo: m.mo }); });
+  var THU = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
+  function hai(n) { return ("0" + n).slice(-2); }
+  function deSapToi() {
+   var bay = Date.now(), gan = null;
+   DE_GIO.forEach(function (x) { var t = new Date(x.mo).getTime(); if (t + 3 * 3600e3 > bay && (!gan || t < gan.t)) gan = { ten: x.ten, t: t }; });
+   if (!gan) return "Thi thử chặng 2: tám tuần đề bấm giờ";
+   var n = new Date(gan.t);
+   return "Sắp tới: " + gan.ten + " · " + THU[n.getDay()] + " " + hai(n.getDate()) + "/" + hai(n.getMonth() + 1) + ", " + hai(n.getHours()) + ":" + hai(n.getMinutes());
+  }
+
+  // Ba ô của Phòng học (cô Trang gợi ý 08/12; ba nhóm theo quyết định hồ sơ 07/12). Khách đi vào bản mẫu của từng trang.
+  var PHONG = [
+   { ma: "bai", ten: "Bài của bạn", hinh: "bai", href: luyende + (khach ? "?xem-mau=1" : ""),
+     phu: khach ? "Xem một tuần mẫu: 8 phiếu, Tầng 3 mỗi môn" : "Việc tuần này: phiếu, Tầng 3, Cốt lõi",
+     nut: khach ? { ten: "Làm thử một phiếu", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
+   { ma: "thi", ten: "Phòng thi", hinh: "thi", href: phongThi, phu: "Đề đầu vào, 5 Mốc, thi thử chặng 2", dong: deSapToi() },
+   { ma: "ho-so", ten: "Hồ sơ học tập", hinh: "ho-so", href: luyende + "ho-so.html", phu: khach ? "Xem hồ sơ mẫu của bạn An" : "Đã làm được gì, đang ở đâu, chỗ cần gỡ" }
+  ];
+  function bangPhong() {
+   var h = '<div class="tcc__bang tcc__bang--phong" id="tcc-bang-phong-hoc"><div class="tcc__bang-hang tcc__ph">';
+   if (khach) h += '<p class="tcc__ph-khach"><span>Bạn đang xem bản mẫu. Học sinh của Trạm đăng nhập để thấy bài của mình.</span>' +
+     '<a href="' + e(dangNhap) + '">Đăng nhập</a><a href="' + e(dangKy) + '">Đăng ký</a></p>';
+   h += '<ul class="tcc__ph-o3">';
+   PHONG.forEach(function (o) {
+    var dangDay = oPhong === o.ma;
+    h += '<li class="tcc__ph-o' + (dangDay ? " tcc__ph-o--day" : "") + '">' +
+      '<a class="tcc__ph-lien" href="' + e(o.href) + '"' + (dangDay ? ' aria-current="page"' : "") + '>' +
+      '<img src="' + e(hinh) + 'icon-phong/' + o.hinh + '.webp" alt="" width="56" height="56" loading="lazy">' +
+      '<span class="tcc__ph-chu"><span class="tcc__ph-ten">' + e(o.ten) + (khach ? '<em class="tcc__ph-mau">Mẫu</em>' : "") + '</span>' +
+      '<span class="tcc__ph-phu">' + e(o.phu) + '</span>' + (o.dong ? '<span class="tcc__ph-dong">' + e(o.dong) + '</span>' : "") +
+      (dangDay ? '<span class="tcc__ph-day">Bạn đang ở đây</span>' : "") + '</span></a>' +
+      (o.nut ? '<a class="tcc__ph-nut" href="' + e(o.nut.href) + '">' + e(o.nut.ten) + ' <span aria-hidden="true">→</span></a>' : "") + '</li>';
+   });
+   h += '</ul><div class="tcc__ph-duoi">' +
+     '<a class="tcc__ph-nho' + (oPhong === "phong" ? " tcc__ph-nho--day" : "") + '" href="' + e(phongHoc) + '"' + (oPhong === "phong" ? ' aria-current="page"' : "") + '><img src="' + e(hinh) + 'icon-phong/tram.webp" alt="" width="32" height="32" loading="lazy">' + (khach ? "Phòng học mẫu: một tuần ở Trạm" : "Phòng học của bạn: lịch tuần, mọi phòng") + '</a>' +
+     '<a class="tcc__ph-nho" href="' + e(luyennghe) + '"><img src="' + e(hinh) + 'icon-phong/nghe.webp" alt="" width="32" height="32" loading="lazy">Luyện nghe mỗi ngày</a>' +
+     '</div></div></div>';
+   return h;
+  }
 
   // Năm mục cô chốt. Mục có "cot" là mục có ▾.
   var MUC = [
@@ -63,9 +140,11 @@
   ];
 
   function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  // Phòng học thành nút có ▾ (giữ dáng nút viền và chú ong). Điện thoại: nút trên thanh mở tấm Phòng học riêng.
   function nutPhong(them) {
-    return '<a class="tcc__phong' + (them || "") + '" href="' + e(phongHoc) + '"' + (dangO === "phong-hoc" ? ' aria-current="page"' : "") + '>' +
-      '<span>Phòng học</span><img class="tcc__ong" src="' + e(hinh) + 'ong-tram-tu-duy-256.webp" alt="" width="34" height="34" decoding="async"></a>';
+    var dt = !!them;
+    return '<button type="button" class="' + (dt ? "tcc__phong tcc__phong--dt" : "tcc__ten tcc__phong") + (dangO === "phong-hoc" ? " tcc__phong--dang-o" : "") + '" aria-expanded="false" aria-controls="tcc-bang-phong-hoc">' +
+      '<span>Phòng học</span><span class="tcc__mui" aria-hidden="true"></span><img class="tcc__ong" src="' + e(hinh) + 'ong-tram-tu-duy-256.webp" alt="" width="34" height="34" decoding="async"></button>';
   }
 
   var html = '<nav class="tcc__hang" aria-label="Thanh công cụ chính">' +
@@ -74,7 +153,7 @@
     '<ul class="tcc__ds" id="tcc-ds">';
   MUC.forEach(function (m) {
     if (m.ma === "dang-ky") { html += '<li class="tcc__muc tcc__muc--dang-ky"><a class="tcc__dang-ky" href="' + e(m.href) + '"' + (dangO === "dang-ky" ? ' aria-current="page"' : "") + '>' + e(m.ten) + '</a></li>'; return; }
-    if (!m.cot) { html += '<li class="tcc__muc tcc__muc--phong">' + nutPhong() + '</li>'; return; }
+    if (!m.cot) { html += '<li class="tcc__muc tcc__muc--phong">' + nutPhong() + bangPhong() + '</li>'; return; }
     html += '<li class="tcc__muc' + (dangO === m.ma ? " tcc__muc--dang-o" : "") + '">' +
       '<button type="button" class="tcc__ten" aria-expanded="false" aria-controls="tcc-bang-' + m.ma + '">' + e(m.ten) + '<span class="tcc__mui" aria-hidden="true"></span></button>' +
       '<div class="tcc__bang" id="tcc-bang-' + m.ma + '"><div class="tcc__bang-hang">';
@@ -112,11 +191,20 @@
     nutMo.setAttribute("aria-expanded", String(mo));
     nutMo.setAttribute("aria-label", mo ? "Đóng danh mục" : "Mở danh mục");
     dau.classList.toggle("tcc--mo-ds", mo);
+    if (!mo) { dau.classList.remove("tcc--chi-phong"); var pd = dau.querySelector(".tcc__phong--dt"); if (pd) pd.setAttribute("aria-expanded", "false"); }
     document.documentElement.style.overflow = mo ? "hidden" : "";
     cacNut.forEach(function (n) { datMo(n, mo); });
-    if (mo) { var dauTien = ds.querySelector(".tcc__ten"); if (dauTien) dauTien.focus({ preventScroll: true }); }
+    if (mo && !dau.classList.contains("tcc--chi-phong")) { var dauTien = ds.querySelector(".tcc__ten"); if (dauTien) dauTien.focus({ preventScroll: true }); }
   }
-  nutMo.addEventListener("click", function () { moDs(nutMo.getAttribute("aria-expanded") !== "true"); });
+  nutMo.addEventListener("click", function () { dau.classList.remove("tcc--chi-phong"); moDs(nutMo.getAttribute("aria-expanded") !== "true"); });
+  // Điện thoại: chạm "Phòng học" trên thanh → tấm chỉ có Phòng học (ba ô lớn), chạm lần nữa thì đóng
+  var nutPhongDt = dau.querySelector(".tcc__phong--dt");
+  nutPhongDt.addEventListener("click", function () {
+    var dangMo = dau.classList.contains("tcc--chi-phong") && dau.classList.contains("tcc--mo-ds");
+    dau.classList.toggle("tcc--chi-phong", !dangMo);
+    moDs(!dangMo);
+    nutPhongDt.setAttribute("aria-expanded", String(!dangMo));
+  });
 
   cacNut.forEach(function (nut) {
     var muc = nut.parentNode;
@@ -130,7 +218,7 @@
     nut.addEventListener("keydown", function (ev) {
       if (ev.key === "ArrowDown" && !hep.matches) {
         ev.preventDefault(); dongHet(nut); datMo(nut, true); capNhatNen();
-        var l = muc.querySelector(".tcc__lien"); if (l) l.focus();
+        var l = muc.querySelector(".tcc__lien, .tcc__ph-lien"); if (l) l.focus();
       }
     });
     // Máy có chuột: rê vào mở, rời ra đóng (iPad và điện thoại dùng chạm)
@@ -152,7 +240,7 @@
     // Mũi tên lên xuống giữa các dòng trong bảng
     muc.addEventListener("keydown", function (ev) {
       if (hep.matches || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") || ev.target === nut) return;
-      var lien = Array.prototype.slice.call(muc.querySelectorAll(".tcc__lien"));
+      var lien = Array.prototype.slice.call(muc.querySelectorAll(".tcc__lien, .tcc__ph-lien, .tcc__ph-nut, .tcc__ph-nho"));
       var i = lien.indexOf(document.activeElement); if (i < 0) return;
       ev.preventDefault();
       if (ev.key === "ArrowUp" && i === 0) nut.focus();

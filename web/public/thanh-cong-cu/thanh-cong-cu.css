@@ -145,3 +145,70 @@
   .tcc__muc--dang-ky { border-bottom: 0; padding: 14px 0 4px; }
   .tcc__dang-ky { display: flex; justify-content: center; width: 100%; min-height: 52px; font-size: 18px; }
 }
+
+/* ===== PHÒNG HỌC ▾ (bản đề xuất 08/12, chờ cô duyệt) =====
+   Nút Phòng học giữ dáng nút viền + ong, thêm ▾. Bảng xổ: ba ô lớn (Bài của bạn · Phòng thi · Hồ sơ học tập) + dải nhỏ dưới.
+   Trẻ 10–11 tuổi: mỗi ô là MỘT chỗ chạm lớn (≥ 100 px cao), hình + tên + một dòng nói ô đó để làm gì; không có tầng menu con. */
+.tcc__ten.tcc__phong { gap: 6px; padding: 0 30px 0 18px; border-radius: 999px; border: 1.5px solid var(--tcc-tim); color: var(--tcc-tim); font-weight: 500; }
+.tcc__ten.tcc__phong[aria-expanded="true"] { background: var(--tcc-mat-nhat); }
+.tcc__phong--dang-o, .tcc__ten.tcc__phong--dang-o { background: var(--tcc-tim); color: #fff; }
+.tcc__ten.tcc__phong--dang-o:hover { background: var(--tcc-tim-vua); color: #fff; }
+.tcc__ten.tcc__phong--dang-o[aria-expanded="true"] { background: var(--tcc-tim-vua); color: #fff; }
+.tcc__phong .tcc__ong { right: -14px; }
+
+.tcc__bang-hang.tcc__ph { display: block; padding: 24px 0 26px; }
+.tcc__ph-khach { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 16px; padding: 8px 8px 8px 16px; background: #FFF6E6; border-radius: 12px; font-size: 15px; color: var(--tcc-chu-phu); }
+.tcc__ph-khach span { flex: 1 1 260px; }
+.tcc__ph-khach a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--tcc-tim); background: #fff; }
+.tcc__ph-khach a:hover { background: var(--tcc-mat-nhat); }
+.tcc__ph-o3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tcc__ph-o { display: flex; flex-direction: column; background: #FAF7F2; border: 1.5px solid #EFE6D8; border-radius: 18px; transition: border-color .2s, background-color .2s; }
+.tcc__ph-o:hover { border-color: var(--tcc-mat); background: #fff; }
+.tcc__ph-o--day { border-color: var(--tcc-tim); background: #fff; }
+.tcc__ph-lien { display: flex; gap: 14px; align-items: flex-start; flex: 1; min-height: 108px; padding: 18px; border-radius: 16px; color: var(--tcc-tim); }
+.tcc__ph-lien img { width: 56px; height: 56px; flex: none; }
+.tcc__ph-chu { display: block; min-width: 0; }
+.tcc__ph-ten { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
+.tcc__ph-mau { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: 0; padding: 2px 8px; border-radius: 999px; background: #ECE7F3; color: var(--tcc-tim-vua); }
+.tcc__ph-phu { display: block; margin-top: 5px; font-size: 15px; line-height: 1.4; color: var(--tcc-chu-phu); }
+.tcc__ph-dong { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: var(--tcc-mat-nhat); color: #6B3F1D; font-size: 14px; font-weight: 600; }
+.tcc__ph-day { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--tcc-tim); }
+.tcc__ph-day::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--tcc-mat); vertical-align: 1px; }
+.tcc__ph-nut { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin: 0 14px 14px; border-radius: 999px; background: #F3DDBE; color: var(--tcc-tim); font-size: 16px; font-weight: 600; transition: background-color .2s; }
+.tcc__ph-nut:hover { background: #E9C58F; }
+.tcc__ph-duoi { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #ECECF0; }
+.tcc__ph-nho { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px 0 6px; border-radius: 12px; font-size: 16px; font-weight: 500; color: var(--tcc-tim-vua); }
+.tcc__ph-nho:hover { background: rgba(43, 28, 71, .05); }
+.tcc__ph-nho img { width: 32px; height: 32px; }
+.tcc__ph-nho--day { font-weight: 700; color: var(--tcc-tim); }
+
+/* iPad dọc: ô xếp hình trên chữ dưới để tên không bị gãy */
+@media (max-width: 1023px) and (min-width: 768px) {
+  .tcc__ten.tcc__phong { padding: 0 26px 0 14px; }
+  .tcc__ph-o3 { gap: 12px; }
+  .tcc__ph-lien { flex-direction: column; gap: 10px; padding: 16px; }
+  .tcc__ph-lien img { width: 48px; height: 48px; }
+  .tcc__ph-ten { font-size: 20px; }
+}
+
+/* Điện thoại: nút Phòng học trên thanh mở tấm riêng chỉ có Phòng học; trong danh mục ba gạch, Phòng học là một dòng như các mục khác */
+@media (max-width: 767px) {
+  .tcc__phong--dt { gap: 5px; padding: 0 26px 0 14px; }
+  .tcc__phong--dt[aria-expanded="true"] { background: var(--tcc-mat-nhat); }
+  .tcc__phong--dt[aria-expanded="true"] .tcc__mui { transform: translateY(2px) rotate(-135deg); }
+  .tcc__phong--dt .tcc__mui { width: 7px; height: 7px; margin: 0; }
+  .tcc__muc--phong { padding: 0; }
+  .tcc__muc--phong .tcc__ten.tcc__phong { display: flex; width: 100%; justify-content: space-between; min-height: 52px; padding: 0 4px; border: 0; border-radius: 0; font-size: 20px; font-weight: 600; background: none; color: var(--tcc-tim); }
+  .tcc--chi-phong .tcc__muc:not(.tcc__muc--phong) { display: none; }
+  .tcc--chi-phong .tcc__muc--phong { border-bottom: 0; }
+  .tcc--chi-phong .tcc__muc--phong > .tcc__ten { display: none; }
+  .tcc__bang-hang.tcc__ph { padding: 8px 0 16px; }
+  .tcc__ph-khach { font-size: 14.5px; }
+  .tcc__ph-o3 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tcc__ph-lien { min-height: 92px; padding: 14px; }
+  .tcc__ph-lien img { width: 48px; height: 48px; }
+  .tcc__ph-ten { font-size: 20px; }
+  .tcc__ph-nut { margin: 0 12px 12px; }
+  .tcc__ph-duoi { flex-direction: column; gap: 0; }
+}
+.tcc__phong--dt.tcc__phong--dang-o[aria-expanded="true"] { background: var(--tcc-tim-vua); color: #fff; }
