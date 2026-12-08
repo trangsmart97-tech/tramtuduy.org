@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đăng ký tài khoản · Trạm Tư Duy</title>
-<meta name="description" content="Gia đình đã ghi danh khoá học đăng ký tài khoản học trên Trạm Tư Duy: điền họ tên, email, tên con; Trạm gửi mật khẩu vào email.">
+<meta name="description" content="Gia đình đã ghi danh khoá học đăng ký tài khoản học trên Trạm Tư Duy: điền họ tên, email, tên con; Trạm gửi thư để ba mẹ tự đặt mật khẩu.">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
 <style>
   /* Trang Đăng ký tài khoản (cô Trang 07/12/2026: đăng ký kiểu nền tảng web).
      Theo bản mẫu cô đã xem: 11 TRUYỀN THÔNG/.../ke-hoach-bai-cua-ban/ban-f-07-12/dang-ky-mau.html, thẻ 1.
-     Phụ huynh gửi họ tên, email, tên con → hàm tk_gui (migration 20261207000003) → cô bấm "Cấp mật khẩu" → mật khẩu về email. */
+     Phụ huynh gửi họ tên, email, tên con → hàm tk_gui (migration 20261210000002). Email có trong danh sách lớp → ba mẹ tự đặt mật khẩu qua thư
+     (cô Trang 08/12: email + mật khẩu); email lạ → thư báo các cô (edge function thu-bao-yeu-cau), cô gọi lại. */
   :root { --tim:#2B1C47; --tim-vua:#4A3670; --phu:#4E4362; --mat:#D2A06C; --vet:#E3DCEB; --o:#F7F4FA; --xanh:#2F7D5B; --loi:#B4462B;
     --chu:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Inter","Segoe UI",Roboto,Arial,sans-serif; }
   * { box-sizing:border-box; }
@@ -22,8 +23,7 @@
   .dk { padding:36px 16px 72px; }
   .dk :focus-visible { outline:3px solid var(--tim-vua); outline-offset:3px; }
   .the { width:min(500px, 100%); margin:0 auto; background:#fff; border-radius:24px; padding:34px 32px 30px; box-shadow:0 0 0 1px var(--vet), 0 24px 50px -36px rgba(43,28,71,.5); }
-  .logo { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.02em; margin-bottom:18px; font-size:17px; }
-  .logo i { width:36px; height:36px; border-radius:10px; background:var(--tim); display:grid; place-items:center; color:var(--mat); font-style:normal; font-size:19px; }
+  /* Bỏ ô chữ "T" ở đầu thẻ (07/12, báo cáo thử bản F lỗi 4): thanh công cụ đã có logo Trạm. */
   .dk h1 { font-size:30px; margin:0 0 8px; line-height:1.2; font-weight:700; letter-spacing:-.01em; }
   .phu { color:var(--phu); margin:0 0 22px; font-size:17px; }
   .dk label { display:block; font-weight:600; font-size:17px; margin:0 0 16px; }
@@ -69,15 +69,14 @@
 <main class="dk" id="noi-dung">
   <!-- Thẻ 1: phụ huynh đăng ký -->
   <section class="the" id="the-dk" aria-labelledby="tieu-de">
-    <div class="logo"><i aria-hidden="true">T</i>Trạm Tư Duy</div>
     <h1 id="tieu-de">Đăng ký tài khoản</h1>
-    <p class="phu">Dành cho gia đình đã ghi danh khoá học. Trạm kiểm tra với danh sách lớp rồi gửi mật khẩu vào email của ba mẹ.</p>
+    <p class="phu">Dành cho gia đình đã ghi danh khoá học. Email đã có trong danh sách lớp thì ba mẹ vào được ngay; nếu chưa, cô sẽ gọi lại cho gia đình.</p>
     <form id="f" novalidate>
       <label>Họ và tên phụ huynh<input type="text" name="ten" autocomplete="name" maxlength="80" required><span class="bao">Ba mẹ ghi giúp họ và tên nhé.</span></label>
-      <label>Email<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="tenban@gmail.com" required aria-describedby="goi-email"><span class="bao">Email chưa đúng dạng, ví dụ tenban@gmail.com.</span><small class="goi" id="goi-email">Mật khẩu sẽ gửi tới email này.</small></label>
+      <label>Email<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="tenban@gmail.com" required aria-describedby="goi-email"><span class="bao">Email chưa đúng dạng, ví dụ tenban@gmail.com.</span><small class="goi" id="goi-email">Ba mẹ ghi email đã báo với Trạm khi ghi danh. Trạm gửi thư để ba mẹ tự đặt mật khẩu tới email này.</small></label>
       <label>Họ và tên của con<input type="text" name="con" autocomplete="off" maxlength="80" required><span class="bao">Ba mẹ ghi giúp họ và tên của con nhé.</span></label>
-      <label>Số điện thoại <span class="khong-bb">(không bắt buộc)</span><input type="tel" name="dt" autocomplete="tel" inputmode="tel" maxlength="20"><span class="bao">Số điện thoại cần đủ 10 chữ số, ví dụ 0901 234 567. Ba mẹ có thể bỏ trống ô này.</span></label>
-      <label class="dong-y"><input type="checkbox" name="dy"><span>Tôi đồng ý để Trạm Tư Duy lưu thông tin trên và bài làm của con để dạy học và báo kết quả cho gia đình (theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân).</span></label>
+      <label>Số điện thoại <span class="khong-bb">(không bắt buộc, để cô gọi lại khi cần)</span><input type="tel" name="dt" autocomplete="tel" inputmode="tel" maxlength="20"><span class="bao">Số điện thoại cần đủ 10 chữ số, ví dụ 0901 234 567. Ba mẹ có thể bỏ trống ô này.</span></label>
+      <label class="dong-y"><input type="checkbox" name="dy"><span>Tôi đồng ý để Trạm Tư Duy lưu thông tin trên và bài làm của con để dạy học và báo kết quả cho gia đình (theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân). Tài khoản chỉ dùng cho con đã ghi danh; nếu chia sẻ cho học sinh khác, Trạm có thể tạm khoá tài khoản.</span></label>
       <p class="bao" id="sai-dy" role="alert">Ba mẹ đánh dấu ô đồng ý giúp Trạm nhé.</p>
       <div class="bay" aria-hidden="true"><label>Để trống ô này<input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
       <button class="nut" type="submit" id="gui">Đăng ký</button>
@@ -94,10 +93,15 @@
     <div class="dau" aria-hidden="true">✓</div>
     <h1 id="tieu-de-xong">Đã gửi yêu cầu</h1>
     <p class="phu" id="loi-xong"></p>
-    <ol class="buoc" id="buoc">
-      <li>Cô kiểm tra tên của con với danh sách lớp.</li>
-      <li>Trạm gửi mật khẩu tới email trên, thường trong ngày. Ba mẹ xem cả hộp thư Quảng cáo, Thư rác.</li>
-      <li>Ba mẹ bấm Đăng nhập, gõ email và mật khẩu. Lần đầu, đổi sang mật khẩu của riêng mình.</li>
+    <ol class="buoc" id="buoc-co">
+      <li>Bấm "Tới trang Đăng nhập" bên dưới, gõ email này, bấm "Gửi thư để đặt mật khẩu".</li>
+      <li>Mở hộp thư, tìm thư của Trạm Tư Duy (xem cả mục Quảng cáo, Thư rác), bấm nút trong thư.</li>
+      <li>Đặt mật khẩu của riêng ba mẹ. Lần sau đăng nhập bằng email và mật khẩu này.</li>
+    </ol>
+    <ol class="buoc" id="buoc-chua" hidden>
+      <li>Cô kiểm tra tên của con với danh sách lớp và gọi hoặc nhắn Zalo cho gia đình, thường trong ngày.</li>
+      <li>Cô thêm email của ba mẹ vào danh sách lớp rồi báo ba mẹ.</li>
+      <li>Ba mẹ vào Đăng nhập, bấm "Gửi thư để đặt mật khẩu" rồi tự đặt mật khẩu.</li>
     </ol>
     <a class="nut" href="https://tramtuduy.org/#/dang-nhap">Tới trang Đăng nhập</a>
     <button class="nut vien" type="button" id="sua">Sửa thông tin vừa gửi</button>
@@ -121,13 +125,14 @@
     if (e.target.name === "dy" && e.target.checked) document.getElementById("sai-dy").classList.remove("hien");
   });
 
-  function xong(email, daCap) {
-    document.getElementById("loi-xong").textContent = daCap
-      ? "Tài khoản của gia đình đã được cấp. Mật khẩu đã gửi tới " + email + ". Ba mẹ mở thư rồi bấm Đăng nhập nhé."
-      : "Trạm đã nhận yêu cầu cho " + o("con").value.trim() + ". Mật khẩu sẽ gửi tới:";
+  function xong(email, coTk) {
     var em = document.getElementById("loi-xong");
-    if (!daCap) { var b = document.createElement("span"); b.className = "email"; b.textContent = " " + email; em.appendChild(document.createElement("br")); em.appendChild(b); }
-    document.getElementById("buoc").hidden = !!daCap;
+    em.textContent = coTk
+      ? "Email này đã có trong danh sách lớp. Tài khoản của gia đình đã sẵn sàng. Ba mẹ tự đặt mật khẩu cho email:"
+      : "Trạm đã nhận yêu cầu cho " + o("con").value.trim() + ". Email này chưa có trong danh sách lớp, cô sẽ liên hệ gia đình:";
+    var b = document.createElement("span"); b.className = "email"; b.textContent = " " + email; em.appendChild(document.createElement("br")); em.appendChild(b);
+    document.getElementById("buoc-co").hidden = !coTk;
+    document.getElementById("buoc-chua").hidden = !!coTk;
     document.getElementById("the-dk").hidden = true;
     var x = document.getElementById("the-xong"); x.hidden = false; x.focus(); window.scrollTo(0, 0);
   }
@@ -157,7 +162,7 @@
     }).then(function (r) {
       return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (x) {} return { r: r, j: j }; });
     }).then(function (kq) {
-      if (kq.r.ok && kq.j && kq.j.ok) { xong(kq.j.email || email, !!kq.j.daCap); return; }
+      if (kq.r.ok && kq.j && kq.j.ok) { xong(kq.j.email || email, !!(kq.j.coTaiKhoan || kq.j.daCap)); return; }
       // Lời kiểm tra của máy chủ (raise exception, mã P0001) là lời tiếng Việt cho ba mẹ: hiện đúng lời đó.
       if (kq.j && kq.j.code === "P0001" && kq.j.message) { baoLoi(kq.j.message, false); return; }
       // Hàm chưa có trên máy chủ (migration chưa áp) hoặc lỗi khác: báo nhẹ nhàng, có lối Zalo.

@@ -5,3 +5,7 @@ project_id = "pqildzyhzpudfkjinhyx"
 [auth]
 site_url = "https://tramtuduy.org"
 additional_redirect_urls = ["https://tramtuduy.org/", "https://www.tramtuduy.org/", "http://localhost:5173/", "http://127.0.0.1:5173/"]
+
+# Thư báo yêu cầu tài khoản: máy cơ sở dữ liệu gọi, không mang khoá đăng nhập.
+[functions.thu-bao-yeu-cau]
+verify_jwt = false

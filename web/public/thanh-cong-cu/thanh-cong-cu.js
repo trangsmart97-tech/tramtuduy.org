@@ -135,7 +135,7 @@
         { ten: "Học sinh và gia đình", phu: "Ba mẹ dùng chung tài khoản của con", href: dangNhap },
         { ten: "Đội ngũ Trạm", href: dangNhap } ] },
       { nhan: "Chưa có tài khoản", lien: [
-        { ten: "Đăng ký tài khoản", phu: "Gia đình đã ghi danh, nhận mật khẩu qua email", href: dangKy } ] } ] },
+        { ten: "Đăng ký tài khoản", phu: "Gia đình đã ghi danh, đăng nhập bằng email", href: dangKy } ] } ] },
     // Nút Đăng ký đứng ngay cạnh Đăng nhập (cô góp ý 07/12), để gia đình mới thấy lối vào mà không phải mở danh mục
     { ma: "dang-ky", ten: "Đăng ký", href: dangKy }
   ];
