@@ -274,6 +274,37 @@
   return function () { don.forEach(function (f) { f(); }); document.documentElement.style.overflow = ""; dau.removeAttribute("data-da-dung"); };
  }
  window.TramThanhCongCu = { dung: dung };
+ // Mang mã học sinh sang trang con (cô Trang 08/12, sau buổi thử của phụ huynh bạn Minh): mỗi trang con (luyende, luyennghe)
+ // nhớ mã riêng trong máy của nó. Máy đã có mã ở tramtuduy.org (nút "Mở phòng học của con" hay Phòng học tự lấy) thì mọi lối
+ // sang trang con mang ?ma= theo, bỏ ?xem-mau=1 (bản mẫu bạn An). Lối "làm thử" (khach=1) giữ nguyên.
+ if (!window.__tccMangMa) {
+  window.__tccMangMa = true;
+  var mangMa = function (ev) {
+   var a = ev.target && ev.target.closest && ev.target.closest("a[href]"), u, ma = "";
+   if (!a) return;
+   try { u = new URL(a.href, location.href); } catch (e) { return; }
+   if (u.hostname === location.hostname || !/^(luyende|luyennghe)\.tramtuduy\.org$/.test(u.hostname) || u.searchParams.get("khach")) return;
+   var HOP = /^[a-z0-9]{24,64}$/, gan = function (m) { u.searchParams.delete("xem-mau"); u.searchParams.set("ma", m); a.href = u.toString(); };
+   try { ma = localStorage.getItem("luyende-ma") || ""; } catch (e) { return; }
+   if (HOP.test(ma)) return gan(ma);
+   // Chưa có mã mà ba mẹ đã đăng nhập ở tramtuduy.org: hỏi mã của con (tk_ma_con) rồi mới sang trang con. Phiên hết hạn: đi như cũ.
+   var phien = null;
+   try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-pqildzyhzpudfkjinhyx-auth-token$/.test(k)) phien = JSON.parse(localStorage.getItem(k)); } } catch (e) { phien = null; }
+   if (!phien || !phien.access_token || !(phien.expires_at * 1000 > Date.now() + 30000) || ev.type !== "click" || ev.ctrlKey || ev.metaKey || ev.shiftKey || a.target === "_blank" || !window.fetch) return;
+   ev.preventDefault();
+   var khoa = "sb_publishable_A_TxFkSIx-evT5vTUEzp3w_vUIOH3l_", di = function () { location.href = a.href; };
+   fetch("https://pqildzyhzpudfkjinhyx.supabase.co/rest/v1/rpc/tk_ma_con", { method: "POST",
+     headers: { "Content-Type": "application/json", apikey: khoa, Authorization: "Bearer " + phien.access_token }, body: "{}" })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (ds) {
+     var con = (ds || []).filter(function (c) { return c && HOP.test(c.ma || ""); })[0];
+     if (con) { try { localStorage.setItem("luyende-ma", con.ma); } catch (e) {} gan(con.ma); }
+     di();
+    }, di);
+  };
+  document.addEventListener("click", mangMa, true);
+  document.addEventListener("auxclick", mangMa, true);
+ }
  // Trang React tự gọi dung() (thẻ script có data-thanh-cong-cu-js) để còn dọn khi rời trang
  var the = document.currentScript;
  if (!(the && the.hasAttribute("data-thanh-cong-cu-js"))) dung(document.querySelector("[data-thanh-cong-cu]"));
