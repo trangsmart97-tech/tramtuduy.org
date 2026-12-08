@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Hành trình của An · bản mẫu</title>
+<style>
+:root{--tim:#2B1C47;--cham:#463665;--cat:#D2A06C;--cat-nhat:#F6E9D8;--kem:#FFF9F0;--nen:#F7F3EC;--vien:#E7E0D4;--nhat:#6A5F7C;--b1:#D9CFEA;--b2:#A795C9;--b3:#6B569A;--b4:#2B1C47;--nau:#8A5A2B}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--nen);color:var(--tim);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.trong{max-width:1180px;margin:0 auto;padding:0 22px}
+header.thanh{background:#fff;border-bottom:1px solid var(--vien)}
+header.thanh .trong{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}
+header.thanh img{height:34px}
+.chon-xem{display:flex;background:var(--nen);border:1px solid var(--vien);border-radius:14px;padding:4px}
+.chon-xem button,.chon-xem a{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:none;font-weight:500;color:var(--cham);display:flex;align-items:center;text-decoration:none}
+.chon-xem [aria-pressed=true]{background:var(--tim);color:#fff;font-weight:600}
+.dau{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 12px}
+h1{font-size:28px;line-height:1.2;margin:0}
+.phu{color:var(--nhat);margin:4px 0 0}
+.tab{display:flex;gap:8px;flex-wrap:wrap}
+.tab button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--vien);background:#fff;font-weight:500}
+.tab button[aria-current=true]{background:var(--tim);border-color:var(--tim);color:#fff;font-weight:600}
+.ve-lai{border:0;background:none;color:var(--cham);font-weight:600;min-height:44px;padding:0}
+
+/* Con đường 26 tuần */
+.duong{background:#fff;border:1px solid var(--vien);border-radius:20px;padding:10px 12px 6px;overflow-x:auto}
+.duong svg{display:block;min-width:760px;width:100%;height:auto}
+
+/* Bản đồ đảo + lời Kiên */
+.khung{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;margin-top:16px;align-items:start}
+.dao{background:#DCEBEF;border-radius:24px;overflow:hidden;border:1px solid #C9DDE3}
+.dao svg{display:block;width:100%;height:auto}
+.ben{display:flex;flex-direction:column;gap:14px}
+.kien{background:#fff;border:1px solid var(--vien);border-radius:20px;padding:16px}
+.kien .ai{display:flex;gap:12px;align-items:flex-start}
+.kien img{width:64px;flex:none}
+.kien p{margin:0}
+.nut{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:14px;border:0;background:var(--tim);color:#fff;font-weight:600;margin-top:12px;text-align:center}
+.nut.phu2{background:#fff;color:var(--tim);border:1.5px solid var(--tim)}
+.chu-giai{background:#fff;border:1px solid var(--vien);border-radius:20px;padding:14px 16px}
+.chu-giai h3{font-size:16px;margin:0 0 6px}
+.bac{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--vien)}
+.bac:first-of-type{border-top:0}
+.bac svg{width:44px;height:44px}
+.bac b{display:block;font-size:15.5px}
+.bac small{display:block;font-size:13.5px;color:var(--nhat);line-height:1.3}
+.bac .dem{font-weight:700;font-size:20px;text-align:right}
+.bac .dem small{font-weight:600;color:var(--nau)}
+.tram{cursor:pointer}
+.tram:focus{outline:none}
+.tram:focus-visible .nen-tram,.tram:hover .nen-tram{stroke:var(--tim);stroke-width:2.5}
+.suong{transition:opacity .9s ease, transform .9s ease}
+.suong.tan{opacity:0;transform:translateY(-14px)}
+.ten-vung{font-weight:700;font-size:19px;fill:var(--tim);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.so-vung{font-size:14px;fill:var(--nhat);paint-order:stroke;stroke:#fff;stroke-width:4px}
+.vung-bam{cursor:pointer}
+
+/* Màn vùng */
+.vung2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+.ds-tram{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--vien);border-radius:20px;overflow:hidden}
+.ds-tram li button{display:grid;grid-template-columns:30px 44px 1fr 64px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--vien);padding:10px 14px;min-height:60px}
+.ds-tram li:first-child button{border-top:0}
+.ds-tram .stt{width:28px;height:28px;border-radius:50%;background:var(--nen);display:grid;place-items:center;font-weight:600;font-size:14px}
+.ds-tram svg{width:44px;height:44px}
+.ds-tram b{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.ds-tram small{color:var(--nhat);font-size:14px}
+.ds-tram small.go{color:var(--nau);font-weight:600}
+
+.ds-tram .dn{display:flex;flex-direction:column;align-items:center}
+.ds-tram .dn img{width:30px;height:30px;object-fit:contain}
+.ds-tram .dn small{font-size:11.5px;line-height:1.15;text-align:center;color:var(--nhat)}
+.kien-vung{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--vien);border-radius:16px;padding:10px 14px;margin-top:12px}
+.kien-vung img{width:46px;flex:none}.kien-vung p{margin:0}
+/* Tấm chi tiết Trạm */
+.man-che{position:fixed;inset:0;background:rgba(43,28,71,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.tam{background:#fff;width:min(560px,100%);border-radius:24px 24px 0 0;padding:20px 22px 26px;max-height:88vh;overflow:auto}
+@media (min-width:760px){.man-che{align-items:center}.tam{border-radius:24px}}
+.tam h2{font-size:22px;margin:4px 0 6px;line-height:1.25}
+.tam .mon{font-size:14px;color:var(--nhat);font-weight:600}
+.thang4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 10px}
+.thang4 div{text-align:center;border-radius:14px;padding:8px 4px;background:var(--nen);font-size:13px;color:var(--nhat);line-height:1.25}
+.thang4 svg{width:40px;height:40px;display:block;margin:0 auto 2px}
+.thang4 div.o{background:var(--b1);color:var(--tim);font-weight:600}
+.thang4 div.chua svg{opacity:.35}
+.hop-go{background:var(--kem);border:1.5px solid var(--cat);border-radius:16px;padding:12px 14px;margin-top:10px}
+.cham{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.cham i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--b2)}
+.cham i.d{background:var(--b3);box-shadow:none}
+.dong{float:right;border:0;background:var(--nen);border-radius:12px;min-height:44px;min-width:44px;font-size:20px}
+
+/* Ba lô */
+.balo{display:grid;gap:18px;margin-top:14px}
+.nhom h2{font-size:20px;margin:0 0 4px}
+.nhom>p{margin:0 0 10px;color:var(--nhat)}
+.luoi-do{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.do{background:#fff;border:1px solid var(--vien);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.do img{width:64px;height:64px;object-fit:contain}
+.do b{font-size:16.5px;line-height:1.3}
+.do small{color:var(--nhat);font-size:14px;line-height:1.35}
+.do .nhan{font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--b1);color:var(--tim)}
+.do.mai .nhan{background:var(--cat-nhat);color:var(--nau)}
+.do.hop{background:var(--nen);border-style:dashed}
+.do.hop .nhan{background:#fff;color:var(--nhat)}
+.do.hop img{opacity:.55}
+.dt-mon{display:none}
+
+@media (max-width:1000px){.khung{grid-template-columns:1fr}.ben{display:grid;grid-template-columns:1fr 1fr}}
+@media (max-width:760px){
+  .trong{padding:0 14px}
+  h1{font-size:23px}
+  .ben{grid-template-columns:1fr}
+  .vung2{grid-template-columns:1fr}
+  .dao.rong{display:none}
+  .dt-mon{display:grid;gap:12px}
+  .khung{display:flex;flex-direction:column}
+  .ben{display:contents}
+  .kien{order:-1}
+  .chu-giai{order:2}
+  header.thanh img{height:28px}
+  .chon-xem button,.chon-xem a{padding:0 10px;font-size:15px}
+}
+.the-mon{background:#fff;border:1px solid var(--vien);border-radius:20px;overflow:hidden}
+.the-mon svg{display:block;width:100%;height:auto}
+.the-mon .dong-ten{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;min-height:52px;width:100%;border:0;background:none;text-align:left}
+@media (prefers-reduced-motion:reduce){.suong{transition:none}}
+</style>
+</head>
+<body>
+<div role="note" style="background:#FFF6DF;color:#5A4520;font:500 15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:10px 16px;border-bottom:1px solid #F0DDAE"><b>Bản mẫu</b> · Số liệu của bạn An để xem trước. Hồ sơ của chính bạn sẽ hiện ở đây khi lớp bắt đầu học.</div>
+<header class="thanh"><div class="trong"><img src="a/logo-ngang.webp" alt="Trạm Tư Duy">
+  <div class="chon-xem" role="group" aria-label="Ai đang xem"><button aria-pressed="true">Bản đồ của An</button><a href="../?man=ba-me" id="ba-me">Ba mẹ xem</a></div>
+</div></header>
+<div class="trong" id="app"></div>
+<div id="lop"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Bốn bậc của một Trạm: gốc toạ độ ở chân công trình -->
+    <!-- Tranh Canva 08/12 (a/tranh/). Gốc toạ độ ở chân công trình, giữ nguyên chỗ đặt của bản phác -->
+    <symbol id="s1" viewBox="-24 -44 48 48"><image href="a/tranh/bac1.webp" x="-24" y="-45" width="48" height="48"/></symbol>
+    <symbol id="s2" viewBox="-24 -44 48 48"><image href="a/tranh/bac2.webp" x="-24" y="-45" width="48" height="48"/></symbol>
+    <symbol id="s3" viewBox="-24 -44 48 48"><image href="a/tranh/bac3.webp" x="-24" y="-45" width="48" height="48"/></symbol>
+    <symbol id="s4" viewBox="-24 -44 48 48"><image href="a/tranh/bac4.webp" x="-24" y="-45" width="48" height="48"/></symbol>
+    <symbol id="hd" viewBox="-24 -44 48 48"><image href="a/tranh/hai-dang.webp" x="-24" y="-46" width="48" height="48"/></symbol>
+    <symbol id="sg" viewBox="-30 -40 60 44"><image href="a/tranh/suong.webp" x="-30" y="-42" width="60" height="47"/></symbol>
+    <symbol id="nui" viewBox="-20 -30 40 30"><image href="a/tranh/nui.webp" x="-20" y="-33" width="40" height="34"/></symbol>
+  </defs>
+</svg>
+<script src="a/chude.js"></script>
+<script>
+/* ============================================================
+   BẢN PHÁC HƯỚNG A · Hành trình thám hiểm, dựng Trạm của bạn
+   Dữ liệu: đúng bạn An tuần 3 như hồ sơ bản 2 (không thêm phần thưởng nào).
+   Tham số: ?man=ban-do|vung|ba-lo &mon=0..4 &cd=TO04 &tan=1 (sương TO04 đã tan)
+   Tranh làm bằng Canva 08/12 (a/tranh/), bố cục giữ đúng bản cô duyệt; số, chấm, tên vẫn do máy vẽ.
+   ============================================================ */
+var Q = new URLSearchParams(location.search);
+var MAN = Q.get('man') || 'ban-do', MON_CHON = +(Q.get('mon') || 0), MO_CD = Q.get('cd') || null;
+var TUAN = 3;
+var VUNG = [ // Hành trình xuyên Việt (cô duyệt 08/12): mỗi vùng là một nơi có thật làm đúng việc của môn
+  { ten:'Ruộng bậc thang Toán', noi:'Mù Cang Chải', mau:'#D5E6C9', bo:'#A9C79A', x:520, y:12, gx:84.5, gy:83.6,
+    vi:'Ruộng bậc thang là Toán hiện ra trên núi: bậc lặp lại có quy luật, thửa nào cũng có diện tích.',
+    kien:'Mỗi bậc ruộng là một quy luật. Leo đúng từng bậc là tới đỉnh.' },
+  { ten:'Văn Miếu Tiếng Việt', noi:'Hà Nội', mau:'#F3E2C0', bo:'#DCC08A', x:765, y:12, gx:146.3, gy:114.4,
+    vi:'Văn Miếu là nơi người Việt tôn vinh chữ nghĩa và thơ văn từ gần nghìn năm.',
+    kien:'Mỗi bài thơ bạn hiểu là một tấm bia khắc tên bạn.' },
+  { ten:'Cảng Hội An Tiếng Anh', noi:'Quảng Nam', mau:'#CFE3EE', bo:'#9CC3D6', x:765, y:222, gx:234.7, gy:307.5,
+    vi:'Hội An xưa là cảng đón thuyền buôn khắp thế giới. Tiếng Anh là cánh cửa ra thế giới.',
+    kien:'Mỗi câu bạn dựng đúng là một con thuyền cập bến an toàn.' },
+  { ten:'Rừng Cát Tiên Khoa học', noi:'Đồng Nai', mau:'#E4DCF1', bo:'#BFB0DA', x:520, y:432, gx:201.0, gy:473.6,
+    vi:'Rừng là phòng thí nghiệm sống: chuỗi thức ăn, giọt nước đi vòng, cây tự làm ra thức ăn.',
+    kien:'Ở rừng, nhà khoa học nhìn thật kỹ rồi mới kết luận.' },
+  { ten:'Cố đô Huế Sử – Địa', noi:'Thừa Thiên Huế', mau:'#EEDFCB', bo:'#D3B791', x:520, y:222, gx:208.1, gy:285.8,
+    vi:'Kinh thành bên sông Hương: nơi lịch sử, bản đồ và đời sống cùng có mặt.',
+    kien:'Mỗi viên gạch thành cổ kể một câu chuyện. Bạn đọc được mấy câu rồi?' }
+];
+var THU = [0, 1, 4, 2, 3]; // thứ tự trên bản đồ, từ Bắc vào Nam (cô 08/12)
+function so(m){ return THU.indexOf(m) + 1; }
+var MON_DAY = ['Toán','Tiếng Việt','Tiếng Anh','Khoa học','Sử – Địa – Xã hội'];
+var BAC_TEN = ['', 'Cắm cờ', 'Dựng lều', 'Xây nhà', 'Hải đăng sáng đèn'];
+var BAC_HS = ['', 'Nhớ', 'Hiểu', 'Vận dụng', 'Vận dụng cao'];
+var BAC_NGHIA = ['', 'Bạn đã học chủ đề này trên lớp.', 'Bạn tự làm đúng ngay lần đầu.', 'Một tuần sau bạn vẫn làm đúng.', 'Bạn làm được câu khó ở đề Mốc.'];
+var BAC_LEN = ['', 'Lên lều: tự làm đúng câu của chủ đề này ở phiếu tuần.', 'Lên nhà: một tuần sau, làm đúng lại ở bài ôn đầu tuần.', 'Lên hải đăng: làm được câu khó ở đề Mốc 1 (thứ Bảy 09/01).', 'Hải đăng đã sáng. Giữ đèn sáng bằng các bài ôn trộn.'];
+var BAC_MAU = { KH01:3, KH02:3, LS01:2, LS02:2, MO01:2, TA01:3, TA21:3, TO01:3, TO02:3, TV01:3, TV21:2, XH01:3,
+  DL01:3, DL02:3, KH03:3, KH04:3, MO02:2, TA02:2, TA22:3, TO03:2, TO04:2, TV02:3, TV22:2, XH02:3,
+  TO05:2, TO06:1, TV03:2, TV23:1, TA03:2, TA23:1, KH05:2, KH06:2, LS03:1, LS04:1, MO03:1, XH03:1 };
+var TRUOC = [0, 3, 13, 8, 0];
+var GO = { TO04:{ loai:'Chưa hiểu bài', bang:[1,3], loi:'Bạn đúng 1 trên 3 câu tính diện tích bằng cắt ghép.' },
+           TA02:{ loai:'Hiểu nhầm', bang:[2,4], loi:'Bạn chọn “Chắc” nhưng sai 2 lần ở thì quá khứ.' } };
+var TAN = {}; if (Q.get('tan')) TAN.TO04 = true;
+var HOC = CD.filter(function(x){ return x[3] <= TUAN; }).map(function(x){ return { ma:x[0], ten:x[1], mon:x[2], tuan:x[3], kn:x[4], bac:BAC_MAU[x[0]] || 1 }; });
+function cua(m){ return HOC.filter(function(c){ return c.mon === m; }); }
+function dem(b){ return HOC.filter(function(c){ return c.bac === b; }).length; }
+function conSuong(ma){ return GO[ma] && !TAN[ma]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function hinh(b, w){ return '<svg viewBox="0 0 48 48" aria-hidden="true"' + (w ? ' width="' + w + '" height="' + w + '"' : '') + '><use href="#s' + b + '" width="48" height="48"/></svg>'; }
+var app = document.getElementById('app'), lop = document.getElementById('lop');
+
+/* ---------- Con đường 26 tuần ---------- */
+var MOC = { 4:'Mốc 1', 7:'Mốc 2', 11:'Mốc 3', 15:'Mốc 4', 18:'Mốc 5' };
+function duong(){
+  var x0 = 34, buoc = 35.2, s = '';
+  var d = 'M' + x0 + ' 92';
+  for (var i = 1; i < 26; i++) d += ' L' + (x0 + i * buoc) + ' ' + (92 + (i % 2 ? -8 : 0));
+  s += '<path d="' + d + '" fill="none" stroke="#E7E0D4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>';
+  s += '<path d="' + d.split(' L').slice(0, TUAN).join(' L') + '" fill="none" stroke="#A795C9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>';
+  for (var t = 1; t <= 26; t++) {
+    var x = x0 + (t - 1) * buoc, y = 92 + ((t - 1) % 2 ? -8 : 0);
+    if (MOC[t]) s += '<use href="#nui" x="' + (x - 20) + '" y="' + (y - 62) + '" width="40" height="30"/><text x="' + x + '" y="' + (y - 66) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#463665">' + MOC[t] + '</text>';
+    if (t === 26) s += '<text x="' + x + '" y="' + (y - 50) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#2B1C47">Ngày thi</text><use href="#hd" x="' + (x - 18) + '" y="' + (y - 46) + '" width="36" height="36"/>';
+    var qua = t < TUAN, nay = t === TUAN;
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + (nay ? 13 : 9) + '" fill="' + (qua ? '#6B569A' : nay ? '#2B1C47' : '#fff') + '" stroke="' + (qua || nay ? 'none' : '#C9BFD9') + '" stroke-width="2"/>';
+    s += '<text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="' + (nay ? 13 : 11) + '" font-weight="600" fill="' + (qua || nay ? '#fff' : '#9A90AC') + '">' + t + '</text>';
+    if (nay) s += '<image href="a/kien-kinh-lup.webp" x="' + (x - 26) + '" y="' + (y - 78) + '" width="52" height="58"/>';
+  }
+  s += '<text x="' + x0 + '" y="128" font-size="13" fill="#6A5F7C">Tuần 3 / 26 · Bạn đang ở đây, còn 1 tuần nữa tới Mốc 1</text>';
+  return '<div class="duong" data-khoi="M1.1" aria-label="Con đường 26 tuần, bạn đang ở tuần 3"><svg viewBox="0 0 960 136" role="img">' + s + '</svg></div>';
+}
+
+/* ---------- Một Trạm vẽ trong SVG ---------- */
+function tramSvg(c, x, y, co, so){
+  var s = '<g class="tram" tabindex="0" role="button" data-cd="' + c.ma + '" aria-label="' + esc(c.ten) + ': ' + BAC_TEN[c.bac] + (conSuong(c.ma) ? ', đang có sương mù' : '') + '">';
+  s += '<circle class="nen-tram" cx="' + x + '" cy="' + (y - co * .35) + '" r="' + (co * .62) + '" fill="#fff" fill-opacity=".55" stroke="none"/>';
+  s += '<use href="#s' + c.bac + '" x="' + (x - co / 2) + '" y="' + (y - co * .92) + '" width="' + co + '" height="' + co + '"/>';
+  if (so) s += '<circle cx="' + (x + co * .45) + '" cy="' + (y - co * .8) + '" r="10" fill="#2B1C47"/><text x="' + (x + co * .45) + '" y="' + (y - co * .8 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">' + so + '</text>';
+  if (GO[c.ma]) s += '<g class="suong' + (TAN[c.ma] ? ' tan' : '') + '" id="suong-' + c.ma + '"><use href="#sg" x="' + (x - co * .75) + '" y="' + (y - co * 1.05) + '" width="' + (co * 1.5) + '" height="' + (co * 1.1) + '"/></g>';
+  return s + '</g>';
+}
+function blob(v, k){
+  var d = '', n = 14;
+  for (var i = 0; i <= n; i++) {
+    var a = i / n * Math.PI * 2, r = 1 + Math.sin(a * 3 + k) * .06 + Math.cos(a * 5 + k * 2) * .04;
+    var x = v.cx + Math.cos(a) * v.rx * r, y = v.cy + Math.sin(a) * v.ry * r;
+    d += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }
+  return d + 'Z';
+}
+function anhVung(m, x, y, w, h, clip){
+  return '<image href="a/tranh/vung' + m + '.webp" x="' + x.toFixed(0) + '" y="' + y.toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" preserveAspectRatio="xMidYMid slice"' + (clip ? ' clip-path="url(#' + clip + ')"' : '') + '/>';
+}
+/* Bản đồ dải đất chữ S (máy vẽ giản lược, đủ quần đảo Hoàng Sa và Trường Sa) + năm thẻ vùng ảnh thật */
+/* Đường biên thật: Natural Earth 1:10m (công khai), máy rút gọn; Hoàng Sa, Trường Sa vẽ theo toạ độ đảo thật */
+var VN_DUONG = "M206.0 351.6L204.9 347.8L207.3 344.7L203.9 342.1L203.3 339.5L208.4 338.3L208.1 336.9L209.4 335.4L209.8 333.1L210.7 333.0L211.1 330.4L208.3 327.6L207.8 325.1L205.0 324.7L204.8 322.4L203.9 322.3L203.2 321.4L201.9 321.4L201.0 322.2L200.6 321.9L198.7 318.4L196.0 316.3L195.5 313.6L192.8 311.5L194.1 308.3L195.9 308.4L198.3 306.8L200.8 306.0L203.3 302.6L203.0 300.4L198.1 300.6L196.0 298.1L192.5 296.4L191.3 293.0L189.4 291.9L186.0 291.5L185.6 290.0L183.9 288.8L183.1 287.3L182.4 287.5L182.7 284.1L182.1 283.1L181.2 283.1L180.3 285.0L178.4 287.2L175.8 286.3L174.8 283.9L174.7 281.0L172.3 280.0L171.2 278.3L170.6 265.9L169.6 266.9L166.6 265.7L165.7 263.7L166.0 262.9L162.9 258.9L163.0 257.0L162.1 254.8L161.2 254.7L159.9 256.3L158.6 255.8L152.7 250.7L145.6 242.2L142.2 240.2L139.4 234.7L138.0 233.5L137.6 232.2L138.0 229.3L136.4 227.4L135.9 225.8L133.4 223.2L133.1 221.2L131.1 220.4L129.5 222.3L127.0 220.7L126.9 218.5L124.9 218.6L122.4 216.5L122.3 214.3L119.7 212.0L119.3 211.0L120.5 206.2L121.0 205.5L122.3 205.6L122.5 204.9L120.5 201.8L118.8 201.9L116.2 200.5L113.7 200.4L112.9 199.1L112.0 198.8L109.5 198.9L106.2 198.1L105.3 197.1L103.9 196.8L100.7 194.4L98.7 191.7L95.7 191.1L93.6 188.7L90.2 186.6L88.5 186.7L88.0 185.0L86.2 183.6L82.3 181.9L80.0 182.1L77.8 180.6L77.2 179.5L75.6 179.3L79.3 175.8L82.4 175.0L83.1 172.8L84.2 172.4L83.5 169.5L81.6 168.0L81.0 165.0L84.1 166.1L84.9 165.9L85.8 164.7L89.1 164.0L90.8 164.9L91.5 165.9L93.1 164.9L94.5 164.8L99.0 167.9L101.6 167.3L102.8 167.7L105.0 163.3L109.6 160.8L110.0 158.7L107.8 158.0L108.7 156.4L111.5 154.7L112.0 153.7L114.7 153.2L114.5 150.5L115.2 150.1L113.1 148.0L113.2 146.4L110.1 144.7L105.5 145.6L104.3 145.0L104.3 142.5L105.4 141.7L105.2 140.2L102.7 138.9L101.4 137.5L96.3 137.6L93.8 136.5L94.0 135.8L96.0 134.4L96.8 133.0L98.6 133.8L100.3 132.9L102.8 128.8L98.5 126.7L97.1 124.4L94.8 124.1L90.9 119.6L88.8 119.5L87.9 118.1L84.3 117.0L83.0 117.0L81.4 118.9L76.0 120.4L74.9 121.2L73.4 121.3L72.4 123.2L72.3 125.1L70.6 125.9L70.9 127.8L69.5 128.4L66.0 125.5L62.9 124.8L61.1 122.4L57.8 123.4L54.3 121.8L52.5 122.0L49.6 120.4L46.0 114.0L43.8 112.9L42.9 110.2L41.6 109.3L41.5 107.0L40.2 106.1L38.4 105.9L39.4 104.8L41.1 104.1L41.4 100.9L42.6 98.6L40.2 99.5L41.8 96.9L44.6 93.9L43.6 87.9L40.1 89.1L39.3 84.7L38.6 84.1L38.0 84.7L37.9 87.8L36.7 90.0L35.6 90.7L33.1 90.8L32.4 89.0L32.2 84.4L31.0 81.7L27.0 79.6L26.6 78.2L27.1 77.2L25.0 75.7L23.8 73.6L17.3 68.8L15.5 66.6L15.5 65.7L14.2 63.1L15.8 62.0L17.7 62.6L19.0 59.4L23.4 54.9L23.6 54.4L22.6 52.9L24.5 52.0L25.7 49.3L26.6 49.2L28.3 50.1L29.0 51.9L30.8 51.1L31.7 52.1L34.6 52.9L36.7 54.6L39.5 55.5L42.0 60.1L46.5 61.9L47.1 61.5L47.1 59.8L50.5 57.8L50.1 56.3L50.5 55.2L54.2 52.9L56.5 48.5L58.2 48.9L59.8 50.3L59.9 52.2L61.4 54.8L63.4 56.2L65.1 54.0L64.9 51.7L66.4 49.2L68.5 48.0L75.2 55.4L79.6 59.0L80.5 58.2L81.8 51.0L84.1 48.3L89.6 47.1L89.1 48.6L89.4 50.2L93.1 52.3L96.9 50.1L100.7 46.6L101.9 47.7L102.6 47.1L105.9 47.3L108.5 44.4L110.2 43.3L109.3 37.3L111.6 36.0L111.9 34.4L112.8 34.1L114.2 34.7L118.7 31.8L122.0 30.5L123.6 31.0L125.2 28.1L127.6 26.8L128.7 29.1L130.3 30.2L131.6 30.3L133.3 33.2L135.3 34.7L136.1 38.3L141.0 38.9L143.3 40.3L146.8 44.1L147.6 43.2L150.6 43.0L152.0 41.4L156.7 41.4L159.2 42.5L160.1 45.2L161.1 46.0L163.2 46.0L168.3 44.7L169.3 43.3L172.6 44.4L173.7 46.0L175.7 45.5L177.9 48.1L180.0 48.1L180.1 49.0L178.5 50.1L176.1 56.3L174.9 56.7L173.6 55.1L172.5 55.7L170.7 61.6L171.2 65.1L174.5 66.4L175.5 69.6L174.7 70.8L175.9 74.5L175.2 79.2L175.9 79.4L177.9 77.7L179.7 78.9L182.7 79.2L184.7 81.1L186.5 80.4L187.8 80.7L188.3 82.0L187.0 83.8L187.6 85.1L189.8 85.7L193.6 88.7L195.0 89.1L197.2 88.6L198.3 89.7L199.9 93.0L202.6 91.0L203.7 91.8L203.9 93.1L205.3 93.7L206.4 92.7L209.3 92.8L212.0 92.1L213.9 90.8L215.1 90.9L217.0 91.5L217.9 93.0L222.7 97.3L220.5 98.9L220.0 98.3L220.5 97.1L219.8 95.8L218.8 95.5L218.3 96.2L218.1 95.6L217.2 97.2L216.8 95.7L216.4 96.0L216.6 97.0L215.9 96.8L215.8 96.0L214.7 96.0L214.2 96.5L215.5 97.0L215.4 98.3L214.5 98.6L214.1 100.1L212.3 100.6L211.3 100.1L211.1 101.3L210.0 101.1L210.3 102.7L209.6 102.9L209.8 103.2L209.1 102.9L208.5 104.5L207.2 104.1L206.0 102.4L206.1 104.0L206.6 104.2L206.2 104.3L204.3 104.1L202.2 103.2L202.0 103.7L203.2 104.7L200.5 105.2L200.3 106.5L200.1 108.3L201.3 108.6L200.5 112.2L200.1 112.4L200.8 114.5L199.4 115.3L195.0 115.8L195.7 116.3L194.4 117.3L194.5 117.8L192.8 118.1L189.8 117.0L192.8 114.0L191.4 114.3L190.5 115.3L190.4 114.2L189.7 115.1L189.4 114.2L189.1 115.5L189.1 114.6L188.4 114.2L188.9 115.5L187.4 114.7L188.4 116.5L187.5 117.3L185.6 117.2L183.4 115.8L182.3 115.8L185.5 118.9L184.0 119.0L183.0 117.8L183.5 118.9L182.8 119.9L181.6 117.8L180.6 118.0L179.4 117.1L181.1 116.4L180.3 114.6L179.6 114.5L179.9 115.0L177.9 114.4L177.2 114.7L177.5 115.3L174.8 114.7L176.2 115.3L175.3 115.3L176.0 117.0L178.8 117.8L178.4 119.9L177.5 119.1L176.8 119.9L178.4 121.2L178.6 122.8L178.1 123.2L177.5 122.7L178.8 124.8L179.6 125.0L180.6 127.6L179.2 126.2L177.5 127.1L175.5 126.8L177.0 128.3L174.6 129.4L172.8 128.1L174.3 129.9L174.2 130.7L170.4 132.7L171.5 133.0L172.6 132.5L172.2 133.3L172.6 135.1L171.1 135.7L170.4 136.6L171.9 135.9L173.1 136.2L172.7 138.7L172.3 139.2L171.9 138.9L172.5 139.5L173.0 142.7L172.6 143.1L171.1 141.4L169.7 141.4L171.5 142.1L172.2 144.3L165.5 145.1L165.8 145.6L164.5 146.4L161.2 150.7L159.0 152.5L159.2 151.2L158.2 153.3L155.8 154.3L155.8 151.8L155.0 154.3L152.9 153.0L150.4 155.8L150.5 157.7L149.7 158.7L149.5 160.7L149.0 160.2L147.3 161.5L149.5 161.2L149.3 161.7L148.3 163.4L147.3 163.5L145.8 166.4L145.6 168.5L145.5 167.6L144.6 167.9L144.6 168.5L145.1 167.7L145.6 169.0L145.4 174.6L144.9 174.4L144.4 175.4L143.9 175.4L145.3 178.4L145.4 179.0L144.6 178.5L145.2 180.0L144.2 180.6L143.9 181.7L142.9 181.8L142.7 186.4L141.2 187.5L140.2 187.1L139.4 188.0L138.3 191.0L139.0 193.9L141.9 196.0L141.5 196.7L140.5 196.0L140.9 197.0L142.1 197.1L143.2 198.5L143.2 203.1L143.8 202.8L143.6 199.5L144.3 200.0L145.8 205.7L147.7 208.8L149.0 210.3L150.2 210.3L151.2 212.9L155.9 217.7L156.0 218.1L155.3 218.3L157.9 218.0L161.6 220.3L164.3 223.0L164.6 223.7L163.5 223.6L162.9 224.2L164.1 224.2L164.3 225.8L164.8 224.2L166.0 224.2L167.0 223.2L167.4 223.4L167.2 225.3L170.6 229.9L168.2 232.4L167.5 232.4L168.0 233.0L167.7 233.8L168.7 237.4L169.7 238.9L167.9 238.6L167.5 237.8L165.3 236.8L162.1 236.5L167.2 238.1L165.6 238.5L165.5 239.3L166.5 239.9L166.0 239.1L166.8 238.8L169.9 239.9L174.5 247.9L179.1 252.9L191.5 262.2L192.0 263.3L191.8 264.8L194.7 268.5L192.5 270.5L194.3 270.2L194.2 269.5L195.2 269.0L209.0 280.7L210.1 281.0L208.7 280.9L204.3 278.5L203.2 278.7L207.5 281.1L208.6 281.0L210.1 282.0L209.3 282.0L209.1 282.6L211.0 282.3L210.5 283.4L211.0 284.4L212.2 283.5L217.4 288.8L215.8 288.5L216.3 291.3L219.3 292.6L220.8 291.3L220.5 289.8L223.4 291.0L224.5 290.0L226.4 294.1L224.8 293.2L224.9 294.2L230.3 294.9L228.1 297.4L228.1 298.5L230.0 300.3L231.1 299.6L231.3 301.6L230.0 302.9L231.9 302.1L232.2 302.6L231.6 300.2L231.8 298.4L231.0 298.2L231.7 296.9L234.3 297.9L234.8 297.2L235.4 297.9L234.2 299.3L232.4 299.0L232.2 300.3L232.9 303.2L233.9 304.7L236.8 306.8L237.1 307.5L236.3 307.9L237.6 307.5L238.1 310.3L239.2 312.5L245.0 320.7L245.9 321.2L247.3 321.1L246.7 322.4L246.3 321.9L245.3 322.3L245.3 323.4L246.2 324.0L247.7 322.1L248.0 323.8L250.4 326.0L250.4 328.3L250.9 327.5L252.2 327.5L251.0 326.5L251.9 325.2L251.4 324.4L252.4 324.4L252.8 326.5L254.3 327.9L254.5 329.8L256.8 331.1L256.1 332.0L255.1 332.1L255.8 332.9L255.3 332.7L254.9 334.7L253.6 334.8L254.7 335.2L254.9 336.0L255.3 335.0L256.5 341.3L258.7 346.5L258.0 346.6L258.9 347.2L261.6 351.2L261.9 353.0L261.2 352.3L261.6 355.9L260.7 356.9L260.9 357.3L261.1 356.3L263.0 360.5L263.3 364.2L265.3 367.1L265.6 369.1L265.3 369.7L267.0 373.0L266.3 372.9L265.5 371.7L264.7 371.5L264.6 372.1L266.5 374.1L267.5 376.8L268.0 381.0L269.4 382.6L269.3 387.0L268.1 387.2L268.2 384.6L267.4 382.1L266.3 385.3L266.7 385.1L267.7 386.4L266.5 387.6L266.5 388.4L267.3 392.1L269.3 394.2L268.7 394.6L268.9 395.6L266.3 391.2L266.0 391.8L268.7 396.4L269.7 395.9L269.3 397.5L270.6 398.0L269.4 400.2L268.2 399.3L269.2 398.2L267.8 397.2L267.2 397.3L266.7 400.8L268.4 402.3L269.1 401.8L269.4 402.3L269.4 403.0L268.7 403.1L268.9 404.3L268.2 403.9L267.7 404.3L268.9 406.7L269.3 404.1L269.8 404.7L269.4 410.5L270.2 412.3L275.0 418.8L274.8 421.1L273.8 421.3L274.5 420.3L274.1 420.1L272.8 421.6L271.6 422.1L271.9 423.9L273.4 427.1L275.3 428.4L274.5 429.0L274.5 431.6L274.1 431.8L272.9 429.8L273.6 428.5L272.8 427.2L272.6 427.8L271.9 427.7L271.9 429.0L270.6 428.2L272.3 426.3L271.2 423.1L265.8 428.8L265.8 432.4L266.3 432.6L267.0 431.3L266.7 430.8L267.3 431.0L266.9 433.4L269.1 435.1L269.1 436.8L270.8 438.1L270.6 438.8L269.9 438.5L269.1 439.8L265.1 435.8L264.1 436.0L264.5 436.7L263.8 436.5L264.8 438.0L265.5 437.9L266.1 440.5L267.1 441.5L266.9 442.1L266.3 441.9L265.8 443.1L264.8 442.6L266.0 443.7L265.8 444.2L266.5 445.5L265.5 445.2L265.0 445.7L265.8 445.7L266.6 447.8L266.0 448.9L266.3 451.1L267.3 453.1L268.7 454.2L267.9 456.4L268.9 457.8L266.5 457.6L266.3 452.4L265.1 448.6L264.8 448.1L264.3 448.8L265.0 450.0L264.8 451.0L266.0 452.8L265.9 453.9L265.0 455.9L263.4 456.9L263.2 459.4L264.3 459.6L265.8 457.9L265.3 459.5L265.7 461.1L267.1 462.9L263.3 469.1L260.9 468.6L260.0 466.6L259.2 466.8L259.9 467.9L259.9 470.1L258.9 470.1L259.5 472.7L259.3 476.7L258.7 477.6L256.8 478.9L254.0 478.0L252.8 478.1L250.5 479.7L248.9 483.7L246.3 483.3L243.5 483.8L241.9 484.8L240.8 486.0L239.8 488.5L236.1 489.6L235.2 492.2L234.2 492.6L233.7 493.8L233.1 492.6L232.2 492.3L226.8 493.6L225.3 495.5L222.9 501.8L220.1 501.0L216.7 502.0L214.8 503.6L208.1 506.6L205.7 509.2L202.7 510.4L199.4 511.0L197.2 513.8L194.3 512.8L195.2 511.7L193.7 510.1L192.5 510.0L192.3 510.5L191.1 509.6L189.6 510.0L189.6 508.9L188.6 510.2L188.4 509.2L187.2 510.0L188.7 508.3L188.6 505.2L187.9 504.1L188.4 504.3L188.3 503.4L186.9 501.8L186.8 502.3L187.9 503.4L187.6 504.9L188.4 505.4L187.9 506.9L188.5 507.6L188.2 508.0L187.4 507.4L187.2 504.6L186.9 506.7L187.9 508.4L186.2 510.5L186.2 509.2L185.3 507.4L185.5 505.5L183.3 503.5L181.4 504.4L179.9 502.5L178.5 502.7L178.2 503.3L179.4 505.4L178.0 508.4L176.5 509.1L175.3 508.4L175.7 509.5L173.1 511.5L172.6 509.7L172.7 511.0L173.2 511.8L173.8 511.6L175.3 510.2L175.8 511.8L176.5 511.8L177.3 510.4L178.3 510.4L180.0 513.3L180.1 517.3L179.5 517.7L173.2 517.2L167.0 516.1L169.1 517.5L177.6 520.5L180.3 522.1L180.1 523.9L178.2 526.0L177.0 526.2L176.7 524.9L175.7 526.8L176.3 527.5L175.6 527.8L175.0 529.0L173.0 528.7L168.6 525.8L164.8 519.7L163.8 518.6L162.4 518.2L164.4 519.9L165.1 522.2L168.4 526.7L176.7 531.9L175.7 533.9L176.0 533.0L175.5 532.4L174.6 534.5L172.8 534.6L169.9 531.5L166.0 529.0L157.1 519.4L156.0 519.2L157.6 520.7L158.9 523.5L168.9 533.2L171.1 537.3L172.4 537.8L172.4 541.2L171.3 543.6L169.2 545.0L165.7 544.9L160.9 541.8L154.3 535.3L149.6 529.7L145.6 527.7L154.6 537.5L155.3 539.5L159.0 545.2L159.5 547.9L158.0 549.8L158.9 550.5L158.9 551.7L152.6 553.7L135.6 560.6L131.0 565.5L127.7 572.5L125.7 574.5L123.0 575.2L120.1 579.2L111.4 581.8L106.7 580.4L106.6 580.0L108.0 579.9L110.6 578.2L110.1 577.1L110.6 576.8L113.4 577.3L115.2 576.0L113.2 576.8L111.3 576.3L111.3 575.7L114.0 575.0L113.7 572.7L110.0 574.1L109.1 573.6L108.5 572.3L109.8 567.9L109.8 560.5L111.4 537.8L112.7 533.6L115.4 533.5L118.4 530.5L119.6 530.4L120.5 533.4L120.3 529.8L119.6 528.1L116.6 524.5L115.2 524.0L113.0 524.4L108.4 519.5L106.1 519.7L104.1 522.6L102.8 522.6L101.9 518.2L100.6 516.9L100.1 517.4L98.7 514.1L99.6 513.4L99.6 512.3L97.7 513.8L97.1 513.8L97.0 512.3L98.5 512.0L101.1 508.2L108.5 508.7L111.3 508.1L114.1 504.3L118.9 501.2L116.9 494.9L117.5 493.7L119.3 492.5L120.0 493.7L125.5 494.9L127.8 496.5L129.2 494.0L131.1 491.9L133.3 492.7L138.9 491.5L142.3 489.8L143.2 489.9L145.7 493.5L146.6 495.9L147.7 496.9L148.8 496.6L149.6 494.4L152.6 497.3L157.5 498.6L158.3 499.2L156.3 493.3L156.7 491.7L158.7 491.4L157.7 488.5L156.0 487.2L155.1 488.4L151.6 483.9L148.4 482.3L148.0 480.5L146.5 479.6L147.5 473.9L146.8 470.0L145.0 469.3L144.6 468.5L145.1 467.1L147.0 465.7L149.7 466.4L152.5 461.6L159.9 463.3L161.7 465.1L164.6 464.6L167.1 465.7L167.4 465.1L166.1 461.9L167.6 458.1L166.0 454.1L167.7 453.9L168.8 454.8L169.9 454.0L174.7 454.5L174.4 453.9L176.9 454.1L178.6 451.0L179.4 450.5L183.2 450.6L185.8 450.0L192.9 442.6L195.0 441.5L198.9 440.7L201.5 443.5L202.3 443.5L203.5 441.8L205.8 440.1L207.3 435.3L207.6 430.3L206.5 423.0L204.8 420.4L204.0 417.3L204.6 415.9L203.8 414.7L209.0 401.6L209.0 396.8L205.8 389.5L203.2 386.1L203.0 382.9L203.4 381.4L202.8 378.6L202.0 378.0L200.1 377.9L199.7 375.0L198.9 373.5L200.2 369.1L200.0 365.2L201.2 362.2L202.0 361.8L202.5 362.3L203.2 362.1L204.0 361.2L205.4 357.7L205.4 355.4L206.4 352.6L206.0 351.6ZM159.5 542.2L162.4 543.5L162.3 544.4L161.6 545.5L160.7 545.4L160.8 544.5L159.0 542.6L160.0 544.3L159.0 544.1L156.5 540.3L155.3 537.0L159.5 542.2ZM177.7 517.9L178.9 518.8L177.7 519.5L176.5 518.6L170.2 516.9L177.7 517.9ZM193.6 510.6L195.0 512.0L194.3 511.8L193.4 513.3L192.3 513.8L190.6 515.9L190.3 513.3L192.8 512.4L193.6 510.6ZM185.2 511.5L186.7 512.8L183.8 514.1L183.0 512.0L183.8 510.0L183.5 510.5L183.2 509.6L184.9 508.5L185.7 509.0L184.7 512.0L185.2 511.5ZM184.3 508.0L183.6 508.3L182.3 506.9L182.9 505.2L182.3 504.3L183.5 504.2L185.0 505.6L184.7 507.6L183.8 506.4L184.3 508.0ZM270.2 444.7L270.9 445.5L270.2 446.0L269.5 445.6L269.4 446.0L268.1 445.5L267.2 444.4L268.2 444.7L268.2 444.2L270.2 444.7ZM175.5 575.3L174.7 575.3L175.3 576.8L173.4 576.9L173.4 578.4L172.7 578.6L171.9 577.4L172.3 576.5L175.4 574.2L175.5 575.3ZM169.7 532.1L171.3 534.1L170.5 534.1L167.0 530.3L169.7 532.1ZM83.9 514.1L84.0 518.7L82.2 524.4L82.8 525.4L82.8 527.7L81.4 526.9L79.5 519.2L78.8 518.0L75.9 516.0L75.5 514.1L78.6 514.3L80.4 511.4L81.2 511.1L83.9 514.1ZM183.0 510.7L181.1 510.5L182.5 511.8L182.5 512.5L181.8 512.8L179.4 510.6L178.7 506.8L179.6 506.4L179.9 505.4L178.7 503.0L179.8 503.1L182.1 505.0L182.3 506.1L181.8 507.0L183.0 508.7L181.8 509.5L182.7 509.7L183.0 510.7ZM190.4 123.0L189.8 122.5L190.1 123.7L189.6 123.9L188.6 123.5L190.1 125.5L189.6 125.3L189.1 126.6L189.1 125.8L188.1 125.8L188.9 125.5L188.6 125.0L188.1 125.3L187.4 124.8L187.7 125.5L187.0 125.1L184.3 122.3L184.4 121.6L185.5 121.2L186.0 120.1L186.2 120.9L187.7 121.4L187.9 120.8L188.8 120.8L189.0 121.8L190.6 122.2L191.3 123.0L190.4 123.0ZM181.8 120.0L183.3 122.2L183.5 123.1L183.0 123.4L182.1 123.1L181.1 120.1L181.1 121.4L179.4 120.8L179.9 118.1L181.3 118.7L181.8 120.0ZM206.2 118.9L207.1 116.5L207.1 117.9L204.7 122.2L204.0 122.5L204.6 120.5L204.2 119.9L205.4 119.7L206.2 118.9ZM214.0 114.7L215.6 116.0L214.9 115.8L214.9 117.1L213.7 117.8L214.4 116.2L213.7 115.4L214.0 114.7ZM206.4 114.7L207.3 114.2L205.7 118.4L201.5 119.4L205.0 116.8L205.4 114.7L206.0 115.0L206.4 114.0L206.4 114.7ZM209.6 111.1L209.9 111.3L208.1 116.1L207.4 116.0L208.6 112.2L209.6 111.1ZM208.1 107.6L209.0 107.3L208.5 108.3L206.9 109.6L206.1 109.5L204.2 111.9L201.3 113.7L200.7 113.3L202.3 108.1L203.0 108.4L203.5 107.8L203.7 105.2L206.1 106.8L206.4 108.0L208.1 107.6ZM216.4 102.0L216.5 102.4L212.8 104.0L215.3 102.1L216.4 102.0ZM218.3 100.9L222.9 100.4L221.0 101.7L220.5 101.4L217.4 102.4L217.6 101.6L217.9 102.2L218.5 101.5L216.9 101.4L218.3 100.9ZM256.5 507.3L257.0 507.8L257.1 509.1L256.0 508.7L256.0 507.6L256.5 507.3ZM272.5 430.4L272.7 432.1L269.6 430.0L269.9 429.5L271.6 429.5L272.5 430.4ZM201.1 119.7L201.3 120.5L200.6 120.8L199.3 119.9L201.1 119.7ZM216.8 114.6L217.9 114.3L216.5 115.9L216.8 114.6Z";
+var LANG_GIENG = ["M-5.0 -5.0L1005.0 -5.0L561.8 -5.0L744.4 -5.0L570.6 -5.0L582.5 -5.0L579.4 -5.0L576.9 -3.0L575.6 -4.8L574.7 -4.0L575.8 -3.1L574.2 1.9L572.3 2.1L569.1 6.5L568.7 4.9L570.8 2.2L569.5 2.4L569.6 0.4L568.2 1.7L566.2 0.6L567.7 1.7L567.2 4.7L565.5 6.4L565.2 10.7L563.5 12.9L563.7 8.5L562.8 6.6L557.3 5.0L557.0 6.2L559.1 6.3L560.2 7.7L559.9 9.3L557.9 11.4L556.1 10.7L553.8 11.9L552.3 11.2L551.6 17.4L551.0 17.8L550.6 14.5L550.3 16.9L545.5 19.9L544.9 16.1L543.3 15.8L540.8 17.6L539.5 15.6L538.0 17.7L537.8 23.6L534.4 27.4L530.4 27.2L525.6 24.8L527.3 28.4L533.6 28.3L534.6 31.5L535.6 31.6L534.8 32.5L530.7 30.0L532.4 31.4L530.0 34.4L528.8 33.8L528.7 31.5L525.1 31.7L525.7 33.0L528.5 32.6L525.9 36.4L527.0 39.8L524.6 42.8L520.5 43.2L517.3 41.3L514.6 41.1L517.0 42.1L512.1 46.2L510.4 47.0L510.2 45.4L511.4 44.4L508.5 43.0L510.1 44.6L509.7 45.5L500.3 50.0L500.1 47.4L495.8 45.1L497.4 43.0L491.4 46.2L490.4 45.7L490.9 44.4L485.9 43.3L488.6 44.2L489.0 45.7L488.1 46.2L491.4 46.6L493.2 45.6L490.2 49.2L491.2 51.2L491.6 50.0L492.4 50.4L491.5 51.5L491.9 52.9L484.8 52.0L483.5 50.5L486.6 49.4L486.1 48.4L484.4 49.4L479.8 48.4L482.9 46.1L482.3 44.1L480.2 46.7L477.6 47.2L477.9 48.6L476.2 47.6L473.8 48.2L472.1 50.4L472.5 51.4L471.0 52.2L469.4 49.7L466.6 49.4L467.3 50.9L470.3 52.6L467.8 57.5L466.7 55.4L462.8 55.9L462.4 55.1L462.3 50.5L465.2 48.4L463.5 47.4L462.8 48.7L460.7 48.3L456.0 50.5L456.3 51.7L454.5 51.5L454.0 53.8L457.0 53.9L453.6 56.9L455.3 56.6L457.9 58.7L454.3 61.0L453.2 60.4L453.0 57.5L450.0 55.0L444.2 57.2L441.7 57.0L438.0 59.0L434.7 57.8L432.1 61.0L431.2 58.8L432.2 58.5L429.7 56.0L427.4 49.7L424.4 50.0L422.4 44.6L422.0 46.2L422.2 44.1L421.5 44.7L423.2 39.2L421.7 43.6L422.4 39.2L421.0 42.8L421.2 39.7L420.2 41.0L419.3 40.1L419.5 38.1L421.2 36.8L426.1 35.3L430.0 36.1L425.5 34.6L418.6 38.2L415.3 36.9L414.7 37.4L418.3 39.7L417.7 43.3L408.1 44.1L412.9 44.6L418.0 48.9L416.1 50.3L413.9 49.2L417.1 51.1L421.8 56.4L419.9 61.6L420.3 63.7L422.2 64.1L420.9 66.7L421.4 69.1L416.8 72.1L410.3 64.0L406.4 56.4L406.2 59.7L414.8 71.3L411.2 71.1L409.4 73.7L409.3 76.0L406.1 77.1L404.4 74.3L404.4 69.8L403.5 70.2L402.6 73.5L401.2 73.3L401.4 79.9L397.4 83.4L394.3 79.3L387.9 83.6L386.6 86.4L384.6 86.5L380.1 83.8L379.6 81.7L382.5 79.3L378.9 79.7L379.1 75.4L377.7 78.8L379.3 85.4L377.9 88.0L375.2 88.9L371.5 87.3L371.8 83.9L371.1 85.0L366.0 85.6L365.3 84.8L366.5 82.3L363.9 84.6L361.1 80.8L361.6 84.9L365.0 86.5L360.3 90.1L359.3 90.1L360.6 89.3L359.2 88.6L359.1 86.7L358.1 87.6L353.6 86.2L356.5 88.3L357.2 90.2L356.0 91.4L357.5 92.4L354.8 92.1L351.9 95.6L350.2 93.7L350.6 95.5L346.4 96.2L344.8 92.9L344.1 94.2L345.0 95.5L342.4 95.2L343.9 95.7L339.0 99.0L340.2 96.8L336.3 95.6L335.1 96.0L335.6 96.8L337.5 96.8L332.6 97.8L333.9 96.5L332.6 97.0L330.5 95.2L329.0 96.2L330.0 97.3L328.8 98.8L331.0 97.3L331.9 97.8L329.2 99.6L324.9 101.1L321.3 100.6L317.1 105.7L318.1 102.4L316.8 103.4L316.6 101.6L320.8 100.0L321.0 98.8L316.6 101.2L315.9 104.2L316.6 106.9L314.4 106.2L314.9 107.0L309.3 108.3L309.1 104.7L311.0 105.2L311.3 104.2L309.8 104.0L311.3 102.9L310.5 102.4L309.4 103.9L309.5 100.6L308.2 101.0L307.1 99.6L307.8 98.5L306.7 99.2L307.8 103.2L305.6 102.9L308.5 106.6L308.2 108.9L301.8 114.5L300.9 112.8L299.1 115.8L300.3 120.7L299.6 120.1L299.6 121.2L307.1 121.2L308.5 124.8L307.6 126.2L306.7 125.5L306.1 122.2L304.7 128.4L305.6 127.6L305.2 129.1L306.9 128.9L308.5 131.0L311.0 131.7L313.0 135.1L308.4 141.6L304.0 143.5L302.4 142.7L298.5 143.7L295.3 141.7L291.3 144.1L291.5 140.8L289.1 137.8L290.6 136.8L293.4 139.8L294.3 136.7L292.8 135.1L292.0 135.7L291.5 134.0L291.1 136.3L290.3 134.5L287.7 133.6L288.6 130.7L287.6 132.2L287.0 129.9L285.0 129.4L285.2 127.7L288.4 127.3L289.0 126.2L286.4 127.1L285.4 124.9L285.5 120.9L284.5 120.9L284.7 122.7L283.5 121.4L284.0 122.7L282.0 118.2L283.8 114.2L282.3 110.9L283.5 108.8L285.2 109.3L285.9 107.4L285.7 102.2L286.4 103.2L287.2 102.2L291.3 101.9L290.6 100.8L292.0 97.0L289.0 97.4L288.4 96.5L287.4 98.3L285.9 93.7L285.0 95.1L285.9 97.3L284.8 97.7L281.6 96.0L282.5 92.1L281.1 94.2L280.1 93.9L280.3 91.1L279.3 91.8L278.4 90.3L279.6 87.5L278.7 87.0L276.0 89.3L277.0 90.5L275.0 90.6L278.8 93.7L277.3 97.1L275.3 98.0L275.3 96.8L273.6 98.5L270.7 98.5L269.9 97.5L269.1 98.9L267.2 99.3L267.0 97.3L266.1 99.8L263.8 99.1L263.4 100.4L259.9 98.6L263.6 96.4L263.3 92.9L260.1 92.9L260.9 91.4L258.2 92.7L255.9 92.4L254.9 90.3L253.4 89.8L253.7 87.8L255.8 86.7L253.9 87.2L253.6 84.9L251.4 84.8L250.7 84.9L252.1 85.5L252.9 87.6L252.0 88.6L251.6 87.1L250.7 88.3L252.6 89.8L252.1 91.4L253.6 91.4L251.0 91.4L249.5 92.9L248.2 91.1L249.7 91.1L249.7 89.6L249.2 90.3L248.3 89.7L248.7 87.5L247.3 89.0L246.0 88.0L247.3 87.7L245.9 87.3L247.0 84.9L246.3 85.7L245.8 84.7L245.6 86.5L244.8 86.0L245.3 87.5L244.1 87.7L244.6 86.0L243.6 86.2L243.3 85.0L245.6 82.1L244.1 81.1L242.9 81.9L243.4 79.8L240.9 81.3L240.4 83.4L239.4 83.1L240.0 80.1L239.3 81.1L238.9 83.0L240.9 86.0L240.4 87.7L239.5 87.7L240.9 88.5L240.0 89.3L240.9 90.3L241.9 88.5L241.4 90.3L242.6 89.3L243.1 90.1L242.4 91.4L241.2 91.4L241.4 93.2L240.1 93.7L240.4 92.1L239.5 93.2L239.7 94.4L236.8 93.9L237.4 93.0L238.3 93.6L238.8 92.1L237.8 91.9L239.7 90.3L237.5 90.6L238.0 89.3L236.7 90.3L235.0 89.3L235.1 88.3L233.1 95.1L230.5 96.7L232.0 93.4L231.5 91.4L230.3 91.4L230.5 92.9L229.3 93.9L225.4 94.4L225.5 95.4L222.7 94.9L224.4 96.0L223.8 97.3L225.9 97.3L222.0 99.3L222.7 97.3L216.3 91.2L213.9 90.8L205.3 93.7L202.6 91.0L199.9 93.0L197.2 88.6L193.6 88.7L187.6 85.1L187.8 80.7L184.7 81.1L182.7 79.2L177.9 77.7L175.2 79.2L175.9 74.5L174.7 70.8L175.5 69.6L174.5 66.4L171.2 65.1L170.7 61.6L172.5 55.7L173.6 55.1L174.9 56.7L176.1 56.3L180.0 48.1L177.9 48.1L175.7 45.5L173.7 46.0L172.6 44.4L169.3 43.3L168.3 44.7L161.1 46.0L159.2 42.5L156.7 41.4L152.0 41.4L150.6 43.0L146.8 44.1L141.0 38.9L136.1 38.3L135.3 34.7L131.6 30.3L128.7 29.1L127.6 26.8L125.2 28.1L123.6 31.0L122.0 30.5L118.7 31.8L114.2 34.7L111.9 34.4L111.6 36.0L109.3 37.3L110.2 43.3L105.9 47.3L101.9 47.7L100.7 46.6L93.1 52.3L89.4 50.2L89.6 47.1L84.1 48.3L81.8 51.0L79.6 59.0L68.5 48.0L66.4 49.2L63.4 56.2L61.4 54.8L59.8 50.3L56.5 48.5L54.2 52.9L50.5 55.2L50.5 57.8L47.1 59.8L46.5 61.9L42.0 60.1L39.5 55.5L30.8 51.1L29.0 51.9L26.6 49.2L22.6 52.9L23.6 54.4L19.0 59.4L17.7 62.6L15.8 62.0L13.8 63.1L13.0 61.9L9.8 61.2L6.2 61.9L5.3 63.8L1.3 59.4L-1.0 60.0L-4.0 67.3L-5.0 67.6L-5.0 75.4L-3.6 79.7L-1.6 80.6L1.2 84.9L0.4 88.6L3.1 92.8L0.6 94.1L-0.1 103.5L3.7 106.7L1.5 108.2L1.7 109.9L0.7 110.3L-0.5 110.4L-2.2 108.4L-4.8 108.9L-5.0 106.4L-5.0 109.0L-5.0 -5.0ZM329.9 164.9L330.7 166.4L328.3 166.7L325.1 170.3L323.2 169.2L324.1 167.2L322.2 168.0L323.2 169.7L322.3 172.3L317.8 176.2L318.1 178.0L316.8 178.8L314.6 184.7L311.0 184.2L312.0 185.5L313.4 185.3L313.7 187.2L314.7 184.9L312.2 194.0L309.3 197.2L311.5 198.3L311.9 194.9L313.0 198.5L310.6 198.9L308.3 203.1L305.9 202.8L308.3 201.6L303.6 202.9L297.1 209.1L295.2 208.8L296.9 210.1L295.4 213.7L292.9 213.4L294.5 212.7L294.7 211.1L288.2 213.7L285.0 213.2L284.5 217.8L283.5 217.0L282.3 217.8L284.7 218.3L283.7 220.2L282.5 218.8L280.0 220.2L280.4 221.4L278.4 221.6L278.4 218.3L277.5 220.1L275.5 220.8L276.5 218.5L274.1 217.2L264.3 217.2L263.3 214.5L258.2 214.2L251.2 209.8L247.3 208.7L247.6 201.0L245.1 196.2L246.3 192.6L244.8 186.7L247.3 184.6L246.6 182.6L245.1 182.3L245.3 180.2L247.4 176.3L250.1 175.9L255.8 171.5L256.5 172.0L258.8 168.1L264.1 166.1L266.0 163.3L269.4 163.8L268.3 162.1L269.4 161.0L268.2 160.7L264.3 163.3L264.4 160.3L267.6 156.8L269.6 156.0L269.9 157.0L274.2 157.8L275.0 159.2L279.2 158.4L277.0 157.4L276.8 156.6L278.3 156.1L277.2 154.8L279.6 153.3L284.0 152.6L284.0 154.6L284.7 153.8L287.2 154.8L287.5 153.3L288.2 155.6L289.9 153.6L292.0 153.3L293.1 155.5L292.3 155.6L293.6 156.5L294.5 154.6L298.4 154.0L299.3 152.8L296.4 153.6L298.6 152.5L299.6 150.5L303.3 151.8L306.2 150.8L308.8 155.9L307.6 150.0L313.5 153.4L314.4 153.0L315.5 155.9L316.1 154.1L314.1 150.4L318.1 146.9L319.2 150.2L322.0 152.6L327.2 153.2L329.9 164.9ZM363.7 90.8L365.0 91.0L365.0 92.2L358.2 94.3L359.2 91.4L363.7 90.8ZM387.9 88.8L388.1 91.5L383.7 93.0L384.7 90.1L387.9 88.8ZM395.0 86.5L395.6 87.5L393.3 89.0L393.8 93.4L392.2 93.7L391.1 91.9L392.5 89.6L390.4 90.0L390.3 89.2L392.6 86.5L395.0 86.5ZM414.4 77.0L414.9 77.7L411.5 77.1L414.1 74.6L415.1 75.2L414.4 77.0ZM413.4 72.1L411.6 75.1L410.4 75.2L410.1 73.5L413.4 72.1ZM421.6 48.6L421.6 49.6L420.3 49.6L414.6 44.3L417.4 44.2L421.6 48.6ZM545.0 22.8L547.0 22.4L547.1 25.5L540.5 24.4L545.0 22.8ZM559.1 12.3L561.2 12.7L559.7 13.8L559.5 15.6L557.5 16.3L557.8 18.7L553.9 19.0L556.5 15.0L554.6 14.7L555.7 11.7L559.1 12.3ZM315.2 117.0L316.5 117.9L314.9 119.9L313.4 118.6L315.2 117.0ZM313.4 114.1L312.4 117.8L309.7 115.3L302.7 116.0L302.7 114.5L304.2 114.2L303.7 113.2L305.9 112.9L304.2 112.7L307.8 111.9L308.8 114.0L312.7 112.4L313.4 114.1ZM315.9 108.3L313.3 111.6L308.8 108.8L313.3 107.8L314.2 108.3L313.7 109.6L315.1 107.9L315.9 108.3ZM419.9 50.2L423.1 53.4L423.3 55.4L417.4 51.0L419.9 50.2Z", "M14.2 63.1L17.3 68.8L27.1 77.2L27.0 79.6L31.0 81.7L33.1 90.8L36.7 90.0L38.6 84.1L40.1 89.1L43.6 87.9L44.6 93.9L40.2 99.5L42.6 98.6L41.1 104.1L38.4 105.9L41.5 107.0L41.3 108.9L43.6 112.7L46.0 114.0L50.1 120.9L57.8 123.4L61.1 122.4L62.9 124.8L66.0 125.5L69.5 128.4L70.9 127.8L70.6 125.9L72.3 125.1L73.4 121.3L81.4 118.9L84.3 117.0L87.9 118.1L88.8 119.5L90.9 119.6L94.8 124.1L97.1 124.4L98.5 126.7L102.8 128.8L100.3 132.9L98.6 133.8L96.8 133.0L93.8 136.5L96.3 137.6L101.4 137.5L105.2 140.2L104.3 145.0L110.1 144.7L113.2 146.4L113.1 148.0L115.2 150.1L114.7 153.2L112.0 153.7L108.7 156.4L107.8 158.0L110.0 158.7L109.6 160.8L105.0 163.3L102.8 167.7L99.0 167.9L94.5 164.8L91.5 165.9L89.1 164.0L84.1 166.1L81.0 165.0L84.2 172.4L82.4 175.0L79.3 175.8L75.6 179.3L80.0 182.1L82.3 181.9L86.2 183.6L88.5 186.7L90.2 186.6L95.7 191.1L98.7 191.7L106.2 198.1L112.0 198.8L113.7 200.4L120.5 201.8L122.5 204.9L120.5 206.2L119.3 211.0L122.3 214.3L122.4 216.5L124.9 218.6L126.9 218.5L127.0 220.7L129.5 222.3L131.1 220.4L133.1 221.2L133.4 223.2L138.0 229.3L138.0 233.5L142.2 240.2L145.6 242.2L152.7 250.7L158.6 255.8L159.9 256.3L162.1 254.8L162.9 258.9L166.0 262.9L166.6 265.7L169.6 266.9L170.6 265.9L171.2 278.3L174.7 281.0L175.8 286.3L178.4 287.2L182.1 283.1L182.4 287.5L186.0 291.5L191.3 293.0L192.5 296.4L198.1 300.6L203.0 300.4L203.3 302.6L200.8 306.0L194.1 308.3L192.8 311.5L195.5 313.6L196.0 316.3L198.7 318.4L200.6 321.9L203.2 321.4L204.8 322.4L205.0 324.7L207.8 325.1L208.3 327.6L211.1 330.4L210.7 333.0L209.8 333.1L208.1 336.9L208.4 338.3L203.3 339.5L203.9 342.1L207.3 344.7L204.9 347.8L206.0 351.6L202.2 357.6L197.7 355.6L195.3 359.3L193.9 359.4L191.1 362.7L188.5 361.7L185.6 365.9L183.4 365.4L181.7 366.5L177.1 361.9L171.3 358.8L170.2 355.9L168.8 356.8L169.2 358.4L167.5 358.4L167.8 359.3L166.0 360.9L162.9 361.3L160.2 359.6L158.2 364.1L150.9 364.7L152.4 369.5L157.3 376.0L154.9 378.7L154.5 381.1L148.4 380.9L144.4 377.6L142.9 374.7L138.4 374.1L135.4 371.8L129.4 374.1L125.6 371.2L123.0 365.0L131.3 361.9L134.5 356.8L133.9 348.5L136.0 344.2L135.5 343.0L137.6 340.8L132.5 336.9L132.3 335.5L132.9 333.4L136.5 330.3L136.3 328.3L134.2 328.3L133.5 327.3L138.0 324.0L139.3 314.9L136.7 312.4L132.4 311.8L131.1 310.5L129.3 306.0L131.5 302.6L118.6 298.5L117.0 292.6L113.2 289.7L111.4 286.0L108.2 283.8L107.6 281.6L108.7 276.6L107.3 265.4L109.8 259.1L110.0 251.5L105.9 245.7L98.1 241.5L93.5 234.8L90.9 233.1L81.0 216.1L78.5 215.7L76.5 217.4L73.9 215.3L65.0 212.4L59.6 211.4L56.4 212.0L53.8 214.7L56.0 217.2L51.5 218.6L50.4 221.7L48.0 223.3L48.1 226.7L46.8 228.3L43.9 227.5L40.3 229.0L33.9 233.0L34.2 235.1L31.1 234.0L31.3 229.7L24.6 228.2L19.1 224.5L16.1 220.5L12.8 220.0L6.6 226.6L2.6 225.2L0.4 231.3L-2.9 231.9L-4.2 233.5L-5.0 232.9L-5.0 248.2L-5.0 94.8L-5.0 109.0L-5.0 106.4L-4.8 108.9L-2.2 108.4L-0.5 110.4L0.7 110.3L1.7 109.9L1.5 108.2L3.7 106.7L-0.1 103.5L0.6 94.1L2.7 93.4L3.0 92.0L1.3 91.2L0.4 88.6L1.2 84.9L-1.6 80.6L-4.0 79.2L-5.0 67.6L-2.6 64.3L-2.3 61.3L-0.2 59.6L2.4 60.3L4.4 63.6L5.3 63.8L6.2 61.9L9.8 61.2L14.2 63.1Z", "M206.0 351.6L205.4 357.7L204.0 361.2L201.2 362.2L200.0 365.2L200.2 369.1L198.9 373.5L200.1 377.9L202.8 378.6L203.2 386.1L209.0 396.8L209.0 401.6L203.8 414.7L207.6 430.3L206.0 439.3L202.3 443.5L198.9 440.7L195.0 441.5L185.8 450.0L179.4 450.5L176.9 454.1L166.0 454.1L167.6 458.1L166.1 461.9L167.1 465.7L164.6 464.6L161.7 465.1L159.9 463.3L152.5 461.6L149.7 466.4L147.0 465.7L145.1 467.1L144.6 468.5L146.8 470.0L147.5 473.9L146.5 479.6L155.1 488.4L156.0 487.2L157.7 488.5L158.7 491.4L156.7 491.7L156.3 493.3L158.3 499.2L152.6 497.3L149.6 494.4L147.7 496.9L143.2 489.9L133.3 492.7L131.1 491.9L127.8 496.5L125.5 494.9L120.0 493.7L119.3 492.5L116.9 494.9L118.9 500.0L118.0 502.1L114.1 504.3L111.3 508.1L101.1 508.2L97.7 512.4L93.9 509.7L91.6 510.0L89.9 506.6L84.2 507.2L79.1 505.9L76.3 501.8L76.1 505.4L74.6 507.6L70.4 506.9L72.0 508.9L67.6 509.2L67.0 507.2L65.7 507.2L63.3 504.9L65.6 500.8L69.9 500.2L69.6 498.0L71.1 496.3L71.1 494.4L68.9 489.4L69.4 488.1L64.4 484.4L62.1 484.8L59.8 494.8L58.0 495.3L55.3 493.0L53.4 495.1L50.0 495.0L50.5 494.3L48.9 493.0L49.7 484.9L48.6 482.3L47.5 482.2L48.3 480.2L50.9 478.6L50.5 477.1L49.1 477.1L47.8 473.7L50.1 473.2L51.7 474.5L50.5 471.4L49.5 473.0L47.8 471.6L46.8 467.8L46.6 470.1L44.6 470.7L43.9 469.6L45.6 469.9L45.3 466.7L47.0 467.1L45.1 465.3L44.4 466.6L45.0 464.1L48.5 463.2L44.9 463.7L41.7 459.4L44.4 463.7L43.9 469.1L42.4 466.3L42.4 461.8L34.6 446.3L35.6 439.5L37.1 436.6L30.9 430.1L27.3 428.2L28.0 423.5L26.5 418.2L27.4 415.6L23.6 410.4L21.7 405.2L21.1 395.2L21.8 394.3L28.2 394.2L31.2 392.8L29.3 390.4L34.8 386.9L37.4 380.4L40.9 377.2L43.2 370.5L49.7 366.3L61.5 364.1L64.4 362.3L66.7 362.8L68.1 361.4L69.3 361.9L69.5 363.5L76.9 365.2L78.2 364.3L81.0 365.1L84.9 363.7L86.0 364.3L87.3 362.8L88.1 363.8L89.8 363.0L100.3 364.5L102.7 362.3L104.7 362.6L105.6 361.7L106.3 362.7L108.4 361.5L115.6 363.7L115.6 366.7L118.2 370.0L120.1 369.4L123.0 365.0L123.5 367.9L128.5 373.9L131.5 374.0L135.4 371.8L138.4 374.1L142.9 374.7L144.4 377.6L148.4 380.9L154.5 381.1L154.9 378.7L157.3 376.0L152.4 369.5L151.1 364.3L153.4 365.0L154.3 364.0L158.2 364.1L160.2 359.6L162.9 361.3L166.9 360.5L167.5 358.4L169.2 358.4L168.8 356.8L170.2 355.9L171.3 358.8L177.1 361.9L180.6 366.3L185.1 366.0L188.5 361.7L190.3 363.0L192.2 362.0L197.7 355.6L202.2 357.6L206.0 351.6ZM56.0 500.6L56.8 501.5L55.3 502.8L52.5 499.4L54.2 498.8L56.0 500.6ZM46.8 477.1L47.0 480.2L45.8 480.9L44.8 475.3L46.4 474.9L46.8 477.1Z", "M42.4 466.3L41.7 461.6L37.6 456.7L37.2 452.6L32.4 447.3L33.2 447.0L31.5 444.7L29.8 446.1L30.4 451.2L26.8 447.4L20.3 445.7L19.3 442.1L21.9 441.5L22.5 439.2L20.4 441.1L20.8 437.0L19.6 438.3L19.6 436.5L17.3 436.7L19.7 440.8L19.4 441.5L18.1 440.9L13.1 435.6L12.8 433.9L13.5 434.4L14.0 432.9L11.7 432.7L12.3 431.6L10.3 431.8L12.3 433.4L12.0 435.4L10.3 433.0L8.6 432.9L8.2 430.3L8.1 433.1L4.0 427.8L1.7 426.5L-0.5 426.5L-2.7 428.6L-4.9 428.5L-5.0 430.7L-5.0 392.5L-5.0 645.0L-5.0 642.2L-5.0 645.0L12.6 645.0L-5.0 645.0L-5.0 136.3L-5.0 248.2L-5.0 232.9L-4.2 233.5L-2.9 231.9L0.4 231.3L2.6 225.2L6.6 226.6L12.8 220.0L16.1 220.5L19.1 224.5L24.6 228.2L31.3 229.7L31.1 234.0L34.2 235.1L33.9 233.0L40.3 229.0L43.9 227.5L46.8 228.3L48.1 226.7L48.0 223.3L50.4 221.7L51.5 218.6L56.0 217.2L53.8 214.7L56.4 212.0L59.6 211.4L65.0 212.4L73.9 215.3L76.5 217.4L80.1 215.6L81.7 216.8L85.3 224.4L88.5 227.7L90.6 232.7L93.5 234.8L97.0 240.5L105.9 245.7L110.0 251.5L109.8 259.1L107.3 265.4L108.7 276.6L107.6 281.6L108.2 283.8L111.4 286.0L113.2 289.7L117.0 292.6L118.6 298.5L131.5 302.6L129.3 306.0L131.1 310.5L132.4 311.8L138.3 313.4L139.6 316.7L138.0 324.0L133.5 327.3L134.2 328.3L136.3 328.3L136.5 330.3L132.9 333.4L132.3 335.5L132.5 336.9L137.6 340.8L135.5 343.0L136.0 344.2L133.9 348.5L134.5 356.8L131.3 361.9L122.0 365.6L120.1 369.4L118.2 370.0L116.8 368.9L115.6 363.7L109.0 361.6L106.3 362.7L105.6 361.7L104.7 362.6L102.7 362.3L100.3 364.5L89.8 363.0L88.1 363.8L87.3 362.8L86.0 364.3L84.9 363.7L81.0 365.1L78.2 364.3L76.9 365.2L69.5 363.5L68.5 361.4L66.7 362.8L64.4 362.3L61.5 364.1L49.7 366.3L43.2 370.5L40.9 377.2L37.4 380.4L34.8 386.9L29.3 390.4L31.2 392.8L28.2 394.2L21.8 394.3L21.1 395.2L21.7 405.2L23.6 410.4L27.4 415.6L26.5 418.2L28.0 423.5L27.0 427.6L30.9 430.1L37.1 436.6L35.6 439.5L34.6 446.3L42.4 461.8L42.4 466.3ZM30.0 464.0L31.5 464.8L31.2 469.4L28.8 467.8L29.5 462.3L30.0 464.0ZM24.2 451.4L25.7 454.2L23.5 452.9L23.4 454.1L20.3 453.9L20.4 450.9L18.9 447.3L22.2 448.4L24.2 451.4Z"];
+var VN_HS = [[376.7, 271.9], [374.6, 266.2], [390.9, 277.9], [336.6, 311.3], [350.8, 283.1], [356.1, 286.1], [353.6, 286.1], [347.2, 285.4], [356.1, 301.1], [372.1, 303.0], [384.5, 267.4]], VN_TS = [[362.2, 579.0], [447.7, 474.4], [448.8, 473.6], [448.8, 521.2], [453.0, 513.8], [447.7, 532.5], [397.7, 607.9], [425.4, 566.6], [373.9, 571.1], [448.8, 513.8], [450.9, 502.5], [445.9, 488.6], [490.3, 531.8], [411.1, 597.4], [439.5, 565.5]];
+function theVung(v, m){
+  var w = 225, h = 196, ds = cua(m), go = ds.filter(function(c){ return conSuong(c.ma); }).length;
+  var s = '<g class="vung-bam" data-mon="' + m + '"><clipPath id="cv' + m + '"><rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14"/></clipPath>';
+  s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14" fill="' + v.mau + '"/>' + anhVung(m, v.x, v.y, w, h, 'cv' + m);
+  s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="50" fill="#fff" fill-opacity=".88" clip-path="url(#cv' + m + ')"/>';
+  s += '<circle cx="' + (v.x + 20) + '" cy="' + (v.y + 25) + '" r="11" fill="#2B1C47"/><text x="' + (v.x + 20) + '" y="' + (v.y + 29.5) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">' + so(m) + '</text>';
+  s += '<text x="' + (v.x + 38) + '" y="' + (v.y + 22) + '" font-size="14.5" font-weight="700" fill="#2B1C47">' + v.ten + '</text>';
+  s += '<text x="' + (v.x + 38) + '" y="' + (v.y + 40) + '" font-size="12" fill="#463665">' + v.noi + ' · ' + ds.length + ' Trạm</text>';
+  s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14" fill="none" stroke="' + v.bo + '" stroke-width="2"/></g>';
+  var cot = ds.length > 8 ? 5 : 4, hang = Math.ceil(ds.length / cot), buocX = (w - 30) / cot, buocY = hang > 2 ? 44 : 62;
+  ds.forEach(function(c, i){
+    var r = Math.floor(i / cot), k = i % cot, soCot = Math.min(cot, ds.length - r * cot);
+    var x = v.x + w / 2 + (k - (soCot - 1) / 2) * buocX, y = v.y + 130 + r * buocY - (hang - 1) * buocY / 2;
+    s += tramSvg(c, x, y, hang > 2 ? 30 : 38);
+  });
+  return s;
+}
+function daoSvg(){
+  var s = '<rect width="1000" height="640" fill="#D7E8EE"/>';
+  LANG_GIENG.forEach(function(d){ s += '<path d="' + d + '" fill="#ECE8E0" stroke="#CFC6B6" stroke-width=".8" stroke-linejoin="round"/>'; });
+  s += '<path d="' + VN_DUONG + '" fill="#F7EAD0" stroke="#9C8461" stroke-width="1.3" stroke-linejoin="round"/>';
+  VN_HS.concat(VN_TS).forEach(function(p){ s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="#F7EAD0" stroke="#9C8461" stroke-width="1"/>'; });
+  [['TRUNG QUỐC', 150, 16], ['LÀO', 44, 205], ['THÁI LAN', 34, 318], ['CĂM-PU-CHIA', 105, 420]].forEach(function(t){ s += '<text x="' + t[1] + '" y="' + t[2] + '" font-size="10.5" letter-spacing="1.5" fill="#9A9186" text-anchor="middle">' + t[0] + '</text>'; });
+  [['Vịnh Bắc Bộ', 222, 160], ['Biển Đông', 330, 440], ['Vịnh Thái Lan', 48, 540]].forEach(function(t, i){ s += '<text x="' + t[1] + '" y="' + t[2] + '" font-size="' + (i === 1 ? 16 : 11.5) + '" font-style="italic" fill="#4F7E8F" text-anchor="middle">' + t[0] + '</text>'; });
+  s += '<text x="370" y="258" font-size="11.5" fill="#463665" text-anchor="middle">Quần đảo Hoàng Sa</text>';
+  s += '<text x="430" y="630" font-size="11.5" fill="#463665" text-anchor="middle">Quần đảo Trường Sa</text>';
+  s += '<text x="226" y="396" font-size="12" font-weight="700" letter-spacing="1.5" fill="#6B569A" text-anchor="middle">VIỆT NAM</text>';
+  VUNG.forEach(function(v, m){
+    s += '<g class="vung-bam" data-mon="' + m + '"><circle cx="' + v.gx + '" cy="' + v.gy + '" r="13" fill="#2B1C47" stroke="#fff" stroke-width="2.5"/><text x="' + v.gx + '" y="' + (v.gy + 4.5) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">' + so(m) + '</text></g>';
+  });
+  VUNG.forEach(function(v, m){ s += theVung(v, m); });
+  s += '<g><rect x="765" y="432" width="225" height="196" rx="14" fill="#fff" stroke="#E7E0D4"/>';
+  ['Hành trình xuyên Việt', 'Năm nơi có thật, mỗi nơi', 'một môn học. Số trên bản đồ', 'là chỗ của từng vùng.', 'Chạm vào một vùng để vào.'].forEach(function(t, i){
+    s += '<text x="781" y="' + (466 + i * 24 + (i ? 8 : 0)) + '" font-size="' + (i ? 13.5 : 16) + '" font-weight="' + (i ? 400 : 700) + '" fill="' + (i ? '#463665' : '#2B1C47') + '">' + t + '</text>';
+  });
+  s += '</g>';
+  return '<svg viewBox="0 0 1000 640" role="img" aria-label="Bản đồ Việt Nam với năm vùng học và các Trạm bạn đã dựng">' + s + '</svg>';
+}
+function theMonDt(){
+  return THU.map(function(m){
+    var v = VUNG[m], ds = cua(m), cao = 76, s = '<rect width="360" height="' + cao + '" fill="' + v.mau + '"/>' + anhVung(m, 0, 0, 360, cao);
+    ds.forEach(function(c, i){ s += tramSvg(c, 26 + i * (308 / Math.max(ds.length - 1, 1)), 64, 34); });
+    var go = ds.filter(function(c){ return conSuong(c.ma); }).length;
+    return '<div class="the-mon"><button class="dong-ten" data-mon="' + m + '"><b>' + v.ten + '</b><span class="phu" style="margin:0">' + ds.length + ' Trạm' + (go ? ' · ' + go + ' sương mù' : '') + ' ›</span></button><svg viewBox="0 0 360 ' + cao + '">' + s + '</svg></div>';
+  }).join('');
+}
+
+/* ---------- Lời Kiên và chú giải ---------- */
+function loiKien(){
+  var them = [1,2,3,4].map(function(b){ return [b, dem(b) - TRUOC[b] + (b < 4 ? Math.max(0, dem(b + 1) - TRUOC[b + 1]) * 0 : 0)]; });
+  var con = HOC.filter(function(c){ return conSuong(c.ma); }).sort(function(a, b){ return a.mon - b.mon; });
+  var vuaTan = Object.keys(TAN).filter(function(m){ return cd(m); });
+  var cau = vuaTan.length && con.length
+    ? 'Sương ở <b>' + esc(cd(vuaTan[0]).ten) + '</b> đã tan, giỏi lắm! Còn <b>' + con.length + ' vùng sương mù</b> nữa, cũng chỉ 3 câu.'
+    : con.length
+    ? 'Tuần này bạn xây thêm <b>' + (dem(3) - TRUOC[3]) + ' ngôi nhà</b> và cắm thêm <b>' + (dem(1) - TRUOC[1]) + ' lá cờ</b> mới. Còn <b>' + con.length + ' vùng sương mù</b> chờ bạn. Mỗi vùng chỉ cần 3 câu.'
+    : 'Mọi vùng sương mù đã tan! Các Trạm sẵn sàng lên bậc ở bài ôn tuần sau.';
+  var nut = con.length ? '<button class="nut" data-cd="' + con[0].ma + '" style="width:100%">Gỡ sương ở ' + VUNG[con[0].mon].ten + '</button>' : '<button class="nut phu2" data-man="ba-lo" style="width:100%">Mở ba lô đồ nghề</button>';
+  return '<div class="kien" data-khoi="M1.3"><div class="ai"><img src="a/kien-vay-tay.webp" alt=""><p>' + cau + '</p></div>' + nut + '</div>';
+}
+function chuGiai(){
+  return '<div class="chu-giai" data-khoi="M1.4"><h3>Bốn bậc của một Trạm</h3>' + [1,2,3,4].map(function(b){
+    var t = dem(b) - TRUOC[b];
+    return '<div class="bac">' + hinh(b) + '<span><b>' + BAC_TEN[b] + '</b><small>' + BAC_NGHIA[b] + '</small></span><span class="dem">' + dem(b) + (t > 0 ? '<small>+' + t + '</small>' : '') + '</span></div>';
+  }).join('') + '<div class="bac"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#sg" width="60" height="44"/></svg><span><b>Sương mù</b><small>Chỗ cần gỡ. Làm 3 câu gỡ là sương tan.</small></span><span class="dem">' + HOC.filter(function(c){ return conSuong(c.ma); }).length + '</span></div></div>';
+}
+function cd(ma){ return HOC.find(function(c){ return c.ma === ma; }); }
+
+/* ---------- Các màn ---------- */
+function tab(){
+  return '<nav class="tab" aria-label="Các màn">' + [['ban-do','Bản đồ'],['vung', VUNG[MON_CHON].ten],['ba-lo','Ba lô đồ nghề']].map(function(t){
+    return '<button data-man="' + t[0] + '" aria-current="' + (MAN === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav>';
+}
+function veBanDo(){
+  return '<div class="dau"><div><h1>Hành trình của An</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
+    duong() +
+    '<div class="khung"><div><div class="dao rong" data-khoi="M1.2">' + daoSvg() + '</div><div class="dt-mon">' + theMonDt() + '</div></div>' +
+    '<div class="ben">' + loiKien() + chuGiai() + '</div></div>';
+}
+function veVung(){
+  var v = VUNG[MON_CHON], ds = cua(MON_CHON);
+  var rong = 620, cao = 450, s = '<rect width="' + rong + '" height="' + cao + '" fill="' + v.mau + '"/>' + anhVung(MON_CHON, 0, 0, rong, cao);
+  var duongDi = 'M40 390', pts = [];
+  // Đường rắn lượn: hàng dưới đi trái → phải, hàng trên đi ngược lại, từ tuần 1 lên dần
+  var cot = ds.length > 8 ? 4 : ds.length > 6 ? 4 : 3, hang = Math.ceil(ds.length / cot);
+  var cachX = 480 / (cot - 1), cachY = hang > 1 ? Math.min(170, 300 / (hang - 1)) : 0, y0 = 240 + (hang - 1) * cachY / 2;
+  ds.forEach(function(c, i){
+    var h = Math.floor(i / cot), k = i % cot; if (h % 2) k = cot - 1 - k;
+    var x = 70 + k * cachX + (h % 2 ? -12 : 12), y = y0 - h * cachY + (k % 2 ? -18 : 0);
+    var truoc = pts.length ? pts[pts.length - 1] : [40, 390];
+    pts.push([x, y]); duongDi += ' Q' + ((truoc[0] + x) / 2).toFixed(0) + ' ' + (Math.max(truoc[1], y) + 26).toFixed(0) + ' ' + x.toFixed(0) + ' ' + y.toFixed(0);
+  });
+  s += '<path d="' + duongDi + '" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".8"/><path d="' + duongDi + '" fill="none" stroke="' + v.bo + '" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>';
+  ds.forEach(function(c, i){ s += tramSvg(c, pts[i][0], pts[i][1] + 24, 62, i + 1); });
+  var list = ds.map(function(c, i){
+    return '<li><button data-cd="' + c.ma + '"><span class="stt">' + (i + 1) + '</span>' + hinh(c.bac) + '<span><b>' + esc(c.ten) + '</b><small' + (conSuong(c.ma) ? ' class="go">Sương mù · chạm để gỡ' : '>' + BAC_TEN[c.bac] + ' · tuần ' + c.tuan) + '</small></span>' + doNghe(c.kn) + '</button></li>';
+  }).join('');
+  var chon = '<div class="tab" style="margin-top:10px">' + THU.map(function(m){ var x = VUNG[m]; return '<button data-mon="' + m + '" aria-current="' + (m === MON_CHON) + '">' + x.ten + '</button>'; }).join('') + '</div>';
+  return '<div class="dau"><div><button class="ve-lai" data-man="ban-do">← Về bản đồ</button><h1>' + v.ten + '</h1><p class="phu">' + v.noi + ' · ' + ds.length + ' Trạm bạn đã dựng trong 3 tuần. ' + v.vi + '</p></div>' + tab() + '</div>' + chon +
+    '<div class="kien-vung"><img src="a/kien-vay-tay.webp" alt=""><p><b>Kiên:</b> ' + v.kien + '</p></div><div class="vung2"><div class="dao" data-khoi="M2.1"><svg viewBox="0 0 ' + rong + ' ' + cao + '" role="img" aria-label="Các Trạm của ' + v.ten + '">' + s + '</svg></div><ol class="ds-tram" data-khoi="M2.2">' + list + '</ol></div>';
+}
+var DO = [
+  ['KN01','Kính lúp đọc đề','Đọc kỹ đề và gạch từ khoá', 'kinh'],
+  ['KN02','Ống nhòm đọc hình','Đọc hình, bảng và biểu đồ', 'nhom'],
+  ['KN03','Bút gạch phương án sai','Loại trừ phương án', 'but'],
+  ['KN04','La bàn thử lại','Kiểm tra lại đáp số', 'labn'],
+  ['KN05','Sổ ghi lời giải','Trình bày lời giải', 'so'],
+  ['KN06','Đồng hồ cát','Chia giờ cho từng bài', 'dh'],
+  ['KN07','Đèn pin soát bài','Soát bài ba phút cuối', 'den'],
+  ['KN08','Cờ đánh dấu câu khó','Làm hai lượt, đánh dấu câu khó', 'co'],
+  ['KN09','Thước đếm chữ','Viết đúng giới hạn số từ', 'thuoc'],
+  ['KN10','Chìa khoá “vì sao”','Trả lời đủ ý, có lý do', 'chia']
+];
+var KN_SO = { KN01:[17,22], KN02:[9,16], KN03:[13,15], KN04:[11,15], KN05:null, KN06:null, KN07:null, KN08:[3,4], KN09:[5,7], KN10:[4,6] };
+var DO_GON = { KN01:'Kính lúp', KN02:'Ống nhòm', KN03:'Bút gạch', KN04:'La bàn', KN05:'Sổ lời giải', KN06:'Đồng hồ cát', KN07:'Đèn pin', KN08:'Cờ đánh dấu', KN09:'Thước đếm chữ', KN10:'Chìa khoá' };
+function doNghe(kn){
+  var d = DO.filter(function(x){ return x[0] === kn; })[0];
+  return d ? '<span class="dn" title="' + d[1] + '"><img src="a/tranh/do-' + d[3] + '.webp" alt=""><small>' + DO_GON[d[0]] + '</small></span>' : '';
+}
+function veDo(k){ return '<img src="a/tranh/do-' + k + '.webp" alt="" width="64" height="64">'; }
+function cham(d, t){ var s = ''; for (var i = 0; i < t; i++) s += '<i class="' + (i < d ? 'd' : '') + '"></i>'; return '<span class="cham" style="flex-wrap:wrap;max-width:170px;margin:0">' + s + '</span>'; }
+function veBaLo(){
+  var nhom = { sang:[], mai:[], hop:[], moc:[] };
+  DO.forEach(function(d){
+    var x = KN_SO[d[0]];
+    if (!x) nhom.moc.push(d); else if (x[1] < 8) nhom.hop.push(d); else if (x[0] / x[1] >= .8) nhom.sang.push(d); else nhom.mai.push(d);
+  });
+  function the(d, lop, nhan){
+    var x = KN_SO[d[0]];
+    return '<div class="do ' + lop + '">' + veDo(d[3]) + '<span class="nhan">' + nhan + '</span><b>' + d[1] + '</b><small>' + d[2] + '</small>' + (x ? '<small>Đúng ' + x[0] + ' trên ' + x[1] + ' câu</small>' + cham(x[0], x[1]) : '') + '</div>';
+  }
+  return '<div class="dau"><div><h1>Ba lô đồ nghề</h1><p class="phu">Mỗi kỹ năng làm bài là một món đồ. Mỗi chấm là một câu bạn đã dùng món đó.</p></div>' + tab() + '</div><div class="balo">' +
+    '<section class="nhom" data-khoi="M3.1"><h2>Dùng thạo rồi</h2><p>Đủ 8 câu trở lên và gần như câu nào cũng dùng đúng.</p><div class="luoi-do">' + nhom.sang.map(function(d){ return the(d, '', 'Sáng bóng'); }).join('') + '</div></section>' +
+    '<section class="nhom" data-khoi="M3.2"><h2>Đang mài cho sắc</h2><p>Đã dùng nhiều lần, còn vài câu trượt tay. Ống nhòm là món Kiên rủ bạn mài tuần này.</p><div class="luoi-do">' + nhom.mai.map(function(d){ return the(d, 'mai', 'Đang mài'); }).join('') + '</div></section>' +
+    '<section class="nhom" data-khoi="M3.3"><h2>Mới lấy ra khỏi hộp</h2><p>Bạn mới dùng vài lần, chưa đủ câu để nói thạo hay chưa.</p><div class="luoi-do">' + nhom.hop.map(function(d){ return the(d, 'hop', 'Mới dùng'); }).join('') + '</div></section>' +
+    '<section class="nhom" data-khoi="M3.4"><h2>Mở ở đề thi thử và Mốc</h2><p>Ba món này chỉ dùng khi làm trọn một đề có bấm giờ. Mốc 1 là lần đầu bạn mở chúng.</p><div class="luoi-do">' + nhom.moc.map(function(d){ return the(d, 'hop', 'Mở ở Mốc 1'); }).join('') + '</div></section></div>';
+}
+function moTram(ma){
+  var c = cd(ma); if (!c) return;
+  var go = GO[ma], dangSuong = conSuong(ma);
+  var thang = '<div class="thang4">' + [1,2,3,4].map(function(b){ return '<div class="' + (b === c.bac ? 'o' : b > c.bac ? 'chua' : '') + '">' + hinh(b) + BAC_TEN[b] + '</div>'; }).join('') + '</div>';
+  var than = dangSuong
+    ? '<div class="hop-go"><b>Sương mù: ' + go.loai.toLowerCase() + '</b><p style="margin:4px 0 0">' + go.loi + cham(go.bang[0], go.bang[1]) + '</p><p style="margin:8px 0 0">Kiên đã chọn sẵn 3 câu, đi từ dễ tới khó. Làm xong là sương tan.</p><button class="nut" id="go-ngay" style="width:100%">Làm 3 câu gỡ</button></div>'
+    : '<p>' + BAC_NGHIA[c.bac] + '</p><p class="phu">Bước tiếp: ' + BAC_LEN[c.bac] + '</p>' + (TAN[ma] ? '<p style="color:#3E7A4C;font-weight:600">Sương đã tan hôm nay. Giỏi lắm!</p>' : '');
+  lop.innerHTML = '<div class="man-che" id="che"><div class="tam" role="dialog" aria-modal="true" aria-label="' + esc(c.ten) + '"><button class="dong" id="dong" aria-label="Đóng">×</button><span class="mon">' + VUNG[c.mon].ten + ' · tuần ' + c.tuan + '</span><h2>' + esc(c.ten) + '</h2>' + thang + than + '</div></div>';
+  document.getElementById('dong').onclick = dongTam;
+  document.getElementById('che').onclick = function(e){ if (e.target.id === 'che') dongTam(); };
+  var g = document.getElementById('go-ngay');
+  if (g) g.onclick = function(){
+    TAN[ma] = true; dongTam();
+    var el = document.getElementById('suong-' + ma);
+    if (el) { el.classList.add('tan'); setTimeout(ve, 950); } else ve();
+  };
+}
+function dongTam(){ lop.innerHTML = ''; }
+function ve(){
+  app.innerHTML = MAN === 'vung' ? veVung() : MAN === 'ba-lo' ? veBaLo() : veBanDo();
+  app.querySelectorAll('[data-man]').forEach(function(b){ b.onclick = function(){ MAN = b.dataset.man; ve(); scrollTo(0, 0); }; });
+  app.querySelectorAll('[data-mon]').forEach(function(b){ b.onclick = function(e){ if (e.target.closest('.tram')) return; MON_CHON = +b.dataset.mon; MAN = 'vung'; ve(); scrollTo(0, 0); }; });
+  app.querySelectorAll('[data-cd]').forEach(function(b){
+    b.onclick = function(e){ e.stopPropagation(); moTram(b.dataset.cd); };
+    b.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moTram(b.dataset.cd); } };
+  });
+}
+ve();
+if (MO_CD) moTram(MO_CD);
+</script>
+</body>
+</html>
