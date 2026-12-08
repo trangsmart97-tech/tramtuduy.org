@@ -1,7 +1,7 @@
 // Bàn làm việc Luyện đề: các cô xem lượt thi, chấm câu tự luận, tạo đường dẫn riêng cho từng con.
 // Mọi dữ liệu đi qua các hàm ld_co_* trong cơ sở dữ liệu; hàm tự kiểm danh tính và vai của cô.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { sb } from "../lib/supabase";
 
 const DIA_CHI_THI = "https://luyende.tramtuduy.org/thi.html";
@@ -11,6 +11,8 @@ type Muc = { id?: string; loai: string; cau?: string; diem?: number };
 type Luot = { id: string; hoTen: string; maHs: string; batDau: string; nop: string | null; nopMuon: boolean | null; phan: number; soRoiTrang: number; suKien: { loai: string; luc: number }[]; diem: number | null; diemToiDa: number | null; diemMay: number | null; choCham: number };
 type DongCham = { id: string; luotId: string; hoTen: string; maHs: string; maCau: string; tieuChi: string; baiLam: string | null; diem: number | null; diemToiDa: number | null; nhanXet: string | null; nguoiCham: string | null; anh: string[] };
 type ChiTietDe = { de: { ma: string; tieuDe: string; mo: string; dong: string; noiDung: { phan: { ten: string; muc: Muc[] }[] } }; luot: Luot[]; cham: DongCham[] };
+type May = { id: string; moTa: string; taoLuc: string; lanCuoi: string };
+type MayCuaBan = { id: string; maHs: string; hoTen: string; may: May[]; choMo: { moTa: string; lanCuoi: string; soLan: number }[] };
 type HocSinhMa = { id: string; maHs: string; hoTen: string; laMau: boolean; ma: string | null };
 
 const gio = (s: string | null) => (s ? new Date(s).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "–");
@@ -49,7 +51,8 @@ export function NutXemNhuHocSinh() {
 export default function LuyenDe() {
   const [dsDe, setDsDe] = useState<De[] | null>(null);
   const [maDe, setMaDe] = useState<string>("");
-  const [tab, setTab] = useState<"luot" | "duong-dan">("luot");
+  const [thamSo] = useSearchParams();
+  const [tab, setTab] = useState<"luot" | "duong-dan" | "may-hoc">(thamSo.get("the") === "may-hoc" ? "may-hoc" : "luot");
   const [loi, setLoi] = useState<string | null>(null);
   useEffect(() => {
     goi<De[]>("ld_co_de_thi").then((ds) => { setDsDe(ds); if (ds[0]) setMaDe(ds[0].ma); }).catch((e) => setLoi(e.message));
@@ -82,10 +85,12 @@ export default function LuyenDe() {
         <div className="the-vai" role="tablist">
           <button role="tab" aria-selected={tab === "luot"} className={tab === "luot" ? "dang" : ""} onClick={() => setTab("luot")}>Lượt thi và chấm bài</button>
           <button role="tab" aria-selected={tab === "duong-dan"} className={tab === "duong-dan" ? "dang" : ""} onClick={() => setTab("duong-dan")}>Đường dẫn riêng</button>
+          <button role="tab" aria-selected={tab === "may-hoc"} className={tab === "may-hoc" ? "dang" : ""} onClick={() => setTab("may-hoc")}>Máy học</button>
         </div>
       </div></section>
       {tab === "luot" && maDe && <LuotVaCham maDe={maDe} />}
       {tab === "duong-dan" && <DuongDan maDe={maDe} />}
+      {tab === "may-hoc" && <MayHoc />}
     </main>
   );
 }
@@ -256,6 +261,48 @@ function DuongDan({ maDe }: { maDe: string }) {
                 <button className="nut phu" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => tao(h.id, true)}>Đổi mã</button>
               </> : <button className="nut phu" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => tao(h.id)}>Tạo mã</button>}
             </td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </div></section>
+  );
+}
+
+// Máy học (cô Trang chốt 08/12/2026): mỗi bạn học trên tối đa 2 máy (iPad, máy tính). Máy xem hồ sơ của ba mẹ không tính.
+// Máy thứ 3 hiện màn chờ và ba cô nhận thư báo. Cô Ngọc (giáo vụ) gỡ máy cũ ở đây; hàm ld_co_go_may tự kiểm vai.
+function MayHoc() {
+  const [ds, setDs] = useState<MayCuaBan[] | null>(null);
+  const [loi, setLoi] = useState<string | null>(null);
+  const [dang, setDang] = useState<string>("");
+  useEffect(() => { goi<MayCuaBan[]>("ld_co_may_hoc").then(setDs).catch((e) => setLoi(e.message)); }, []);
+  const go = async (h: MayCuaBan, m: May) => {
+    if (!window.confirm(`Gỡ máy “${m.moTa}” của ${h.hoTen}? Máy này phải mở lại phòng học (được nếu bạn còn dưới 2 máy).`)) return;
+    setDang(m.id);
+    try { setDs(await goi<MayCuaBan[]>("ld_co_go_may", { p_id: m.id })); setLoi(null); }
+    catch (e) { setLoi((e as Error).message); }
+    setDang("");
+  };
+  if (!ds) return <div className="dang-tai">{loi ?? "Đang tải máy học của lớp…"}</div>;
+  const nut = { padding: "6px 12px", fontSize: 13 } as const;
+  return (
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Máy học của từng bạn</h2><span className="nguon">Mỗi bạn tối đa 2 máy học</span></div>
+      <p className="gt nho">Máy học là iPad hoặc máy tính bạn mở phòng học để làm bài. Máy ba mẹ đăng nhập xem hồ sơ không tính. Khi bạn mở trên máy thứ 3, máy ấy chờ và các cô nhận thư. Gia đình đổi máy thật thì cô gỡ một máy cũ; bạn tải lại trang trên máy mới là vào học được.</p>
+      {loi && <p role="alert" className="nho">{loi}</p>}
+      <div className="bang-bao"><table>
+        <thead><tr><th>Học sinh</th><th>Máy học</th><th>Máy đang chờ</th></tr></thead>
+        <tbody>{ds.map((h) => (
+          <tr key={h.id}>
+            <td><strong>{h.hoTen}</strong><div className="rat-nho">{h.maHs} · {h.may.length}/2 máy</div></td>
+            <td>{h.may.length === 0 ? <span className="rat-nho">Chưa mở trên máy nào</span> : h.may.map((m) => (
+              <div key={m.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
+                <span><strong style={{ fontWeight: 600 }}>{m.moTa}</strong><span className="rat-nho"> · dùng gần nhất {gio(m.lanCuoi)}</span></span>
+                <button className="nut phu" style={nut} disabled={dang === m.id} onClick={() => go(h, m)}>{dang === m.id ? "Đang gỡ…" : "Gỡ máy"}</button>
+              </div>
+            ))}</td>
+            <td>{h.choMo.length === 0 ? <span className="rat-nho">–</span> : h.choMo.map((c, i) => (
+              <div key={i} className="nho">{c.moTa}<span className="rat-nho"> · {gio(c.lanCuoi)}{c.soLan > 1 ? ` · thử ${c.soLan} lần` : ""}</span></div>
+            ))}</td>
           </tr>
         ))}</tbody>
       </table></div>

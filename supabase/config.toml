@@ -9,3 +9,7 @@ additional_redirect_urls = ["https://tramtuduy.org/", "https://www.tramtuduy.org
 # Thư báo yêu cầu tài khoản: máy cơ sở dữ liệu gọi, không mang khoá đăng nhập.
 [functions.thu-bao-yeu-cau]
 verify_jwt = false
+
+# Thư báo máy học thứ 3 bị chặn (giới hạn 2 máy, cô Trang 08/12): máy cơ sở dữ liệu gọi, không mang khoá đăng nhập.
+[functions.thu-bao-may-hoc]
+verify_jwt = false
