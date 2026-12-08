@@ -41,7 +41,7 @@
   var luyende = d.luyende || "https://luyende.tramtuduy.org/";
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var phongThi = d.phongThi || luyende + "phong-thi.html";
-  var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/"; // hồ sơ bản 2 (08/12), thay ho-so.html cũ của luyende
+  var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/"; // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
   function doanPhong() {
    if (d.phong) return d.phong;
