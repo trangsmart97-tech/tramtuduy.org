@@ -75,7 +75,7 @@ if (process.env.THEO_DOI_MAU) await db.exec(`reset role;
          case when h.ma_hs = 'THU-TD1' then 2 else 4 end, case when g = 1 then 'phu_huynh' else 'hoc_sinh' end
   from public.hoc_sinh h, generate_series(0, 2) g where h.ma_hs like 'THU-TD%';
   set role anon;`);
-const KIEU = { p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int" };
+const KIEU = { p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int", p_phut: "numeric", p_chi_tiet: "jsonb", p_loi: "jsonb" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 let hang = Promise.resolve();
 http.createServer((q, a) => {
