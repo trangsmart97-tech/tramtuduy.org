@@ -22,16 +22,21 @@
     if (Q.get("mau") || !HOP.test(ma)) { chay(null); return; }
     var ch = window.CAU_HINH;
     if (!ch || !window.fetch) { baoLoi("Trang chưa kết nối được kho dữ liệu. Bạn tải lại trang giúp cô nhé."); return; }
-    fetch(ch.supabase + "/rest/v1/rpc/ld_ho_so", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: ch.khoaCongKhai, Authorization: "Bearer " + ch.khoaCongKhai },
-      body: JSON.stringify({ p_ma: ma })
-    }).then(function (r) {
+    function goi(ham) {
+      return fetch(ch.supabase + "/rest/v1/rpc/" + ham, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: ch.khoaCongKhai, Authorization: "Bearer " + ch.khoaCongKhai },
+        body: JSON.stringify({ p_ma: ma })
+      });
+    }
+    // Phần nghe (ln_doi_tai) gọi song song; lỗi thì để trống, không chặn hồ sơ.
+    var nghe = goi("ln_doi_tai").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+    goi("ld_ho_so").then(function (r) {
       return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || "Kho dữ liệu chưa trả lời."); return d; });
     }).then(function (d) {
       d.bac = d.bac || {}; d.truoc = d.truoc || [0, 0, 0, 0, 0]; d.nghen = d.nghen || {}; d.kyNang = d.kyNang || {};
       d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
-      chay(d);
+      return nghe.then(function (n) { d.nghe = n && typeof n === "object" ? n : null; chay(d); });
     }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });
   };
 })();
