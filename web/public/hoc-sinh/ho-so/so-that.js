@@ -19,7 +19,15 @@
       if (HOP.test(ma)) localStorage.setItem(KHOA, ma); else ma = localStorage.getItem(KHOA) || "";
     } catch (e) { /* trình duyệt chặn lưu: dùng mã trên đường dẫn */ }
     if (Q.get("ma")) { Q.delete("ma"); history.replaceState(null, "", location.pathname + (Q.toString() ? "?" + Q : "") + location.hash); }
-    if (Q.get("mau") || !HOP.test(ma)) { chay(null); return; }
+    if (Q.get("mau")) { chay(null); return; }
+    // Chưa có mã ở máy này: hỏi thanh công cụ chung (cookie ttd-ma, hoặc tk_ma_con khi ba mẹ đã đăng nhập), cô Trang 08/12
+    if (!HOP.test(ma)) {
+      if (window.TramMa) window.TramMa(function (m) { if (HOP.test(m)) { ma = m; tiep(); } else chay(null); });
+      else chay(null);
+      return;
+    }
+    tiep();
+    function tiep() {
     var ch = window.CAU_HINH;
     if (!ch || !window.fetch) { baoLoi("Trang chưa kết nối được kho dữ liệu. Bạn tải lại trang giúp cô nhé."); return; }
     function goi(ham) {
@@ -38,5 +46,6 @@
       d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
       return nghe.then(function (n) { d.nghe = n && typeof n === "object" ? n : null; chay(d); });
     }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });
+    }
   };
 })();

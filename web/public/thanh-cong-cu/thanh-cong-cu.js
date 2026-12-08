@@ -279,34 +279,55 @@
  // sang trang con mang ?ma= theo, bỏ ?xem-mau=1 (bản mẫu bạn An). Lối "làm thử" (khach=1) giữ nguyên.
  if (!window.__tccMangMa) {
   window.__tccMangMa = true;
-  // Cookie "ttd-ma" ở *.tramtuduy.org: luyende, luyennghe (may-hoc.js) đọc khi máy của chúng chưa nhớ mã, kể cả khi gõ thẳng địa chỉ.
+  // ===== Một học sinh, mọi trang con (cô Trang 08/12, sau buổi thử của phụ huynh bạn Minh) =====
+  // Mã của con được nhớ ở ba chỗ, luôn khớp nhau: localStorage "luyende-ma" (tramtuduy.org, luyende), "luyennghe-ma" (luyennghe)
+  // và cookie "ttd-ma" ở *.tramtuduy.org (cầu nối giữa các tên miền; may-hoc.js của luyende, luyennghe đọc trước khi trang đọc mã).
+  // Ba mẹ đã đăng nhập tramtuduy.org mà máy chưa có mã: tự hỏi tk_ma_con ngay khi mở bất kỳ trang nào có thanh công cụ.
+  // window.TramMa(cb): trả mã của con (hoặc "" nếu là khách), các trang Phòng học, Hồ sơ dùng chung.
+  var HOP = /^[a-z0-9]{24,64}$/, laMien = /(^|\.)tramtuduy\.org$/.test(location.hostname), choMa = null;
   window.TramGhiMa = function (m) {
-   if (!/^[a-z0-9]{24,64}$/.test(m || "") || !/(^|\.)tramtuduy\.org$/.test(location.hostname)) return;
-   document.cookie = "ttd-ma=" + m + "; path=/; max-age=34560000; SameSite=Lax; Secure; domain=.tramtuduy.org";
+   if (!HOP.test(m || "")) return;
+   try { localStorage.setItem("luyende-ma", m); if (/^luyennghe\./.test(location.hostname)) localStorage.setItem("luyennghe-ma", m); } catch (e) {}
+   if (laMien) document.cookie = "ttd-ma=" + m + "; path=/; max-age=34560000; SameSite=Lax; Secure; domain=.tramtuduy.org";
   };
-  try { window.TramGhiMa(localStorage.getItem("luyende-ma") || ""); } catch (e) {}
+  var docMa = function () {
+   var m = "", q = "";
+   try { q = new URLSearchParams(location.search).get("ma") || ""; } catch (e) {}
+   if (HOP.test(q)) return q;
+   try { m = localStorage.getItem("luyende-ma") || localStorage.getItem("luyennghe-ma") || ""; } catch (e) {}
+   if (HOP.test(m)) return m;
+   var c = document.cookie.match(/(?:^|;\s*)ttd-ma=([0-9a-z]{24,64})/);
+   return c ? c[1] : "";
+  };
+  var phien = function () {
+   try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-pqildzyhzpudfkjinhyx-auth-token$/.test(k)) { var p = JSON.parse(localStorage.getItem(k)); if (p && p.access_token && p.expires_at * 1000 > Date.now() + 30000) return p; } } } catch (e) {}
+   return null;
+  };
+  window.TramMa = function (cb) {
+   var m = docMa();
+   if (m) { window.TramGhiMa(m); return cb(m); }
+   var p = phien();
+   if (!p || !window.fetch) return cb("");
+   if (!choMa) choMa = fetch("https://pqildzyhzpudfkjinhyx.supabase.co/rest/v1/rpc/tk_ma_con", { method: "POST",
+     headers: { "Content-Type": "application/json", apikey: "sb_publishable_A_TxFkSIx-evT5vTUEzp3w_vUIOH3l_", Authorization: "Bearer " + p.access_token }, body: "{}" })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (ds) { var con = (ds || []).filter(function (c) { return c && HOP.test(c.ma || ""); })[0]; if (con) window.TramGhiMa(con.ma); return con ? con.ma : ""; },
+          function () { return ""; });
+   choMa.then(function (x) { if (!x) choMa = null; cb(x); });
+  };
+  window.TramMa(function () {});                              // đồng bộ ngay khi mở trang: ghi cookie cho các trang con
+  // Lối sang luyende, luyennghe mang ?ma= theo (bỏ bản mẫu xem-mau). Lối "làm thử" (khach=1) giữ nguyên.
   var mangMa = function (ev) {
-   var a = ev.target && ev.target.closest && ev.target.closest("a[href]"), u, ma = "";
+   var a = ev.target && ev.target.closest && ev.target.closest("a[href]"), u;
    if (!a) return;
    try { u = new URL(a.href, location.href); } catch (e) { return; }
    if (u.hostname === location.hostname || !/^(luyende|luyennghe)\.tramtuduy\.org$/.test(u.hostname) || u.searchParams.get("khach")) return;
-   var HOP = /^[a-z0-9]{24,64}$/, gan = function (m) { u.searchParams.delete("xem-mau"); u.searchParams.set("ma", m); a.href = u.toString(); };
-   try { ma = localStorage.getItem("luyende-ma") || ""; } catch (e) { return; }
-   if (HOP.test(ma)) return gan(ma);
-   // Chưa có mã mà ba mẹ đã đăng nhập ở tramtuduy.org: hỏi mã của con (tk_ma_con) rồi mới sang trang con. Phiên hết hạn: đi như cũ.
-   var phien = null;
-   try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ""; if (/^sb-pqildzyhzpudfkjinhyx-auth-token$/.test(k)) phien = JSON.parse(localStorage.getItem(k)); } } catch (e) { phien = null; }
-   if (!phien || !phien.access_token || !(phien.expires_at * 1000 > Date.now() + 30000) || ev.type !== "click" || ev.ctrlKey || ev.metaKey || ev.shiftKey || a.target === "_blank" || !window.fetch) return;
+   var gan = function (m) { u.searchParams.delete("xem-mau"); u.searchParams.set("ma", m); a.href = u.toString(); };
+   var m = docMa();
+   if (m) return gan(m);
+   if (!phien() || ev.type !== "click" || ev.ctrlKey || ev.metaKey || ev.shiftKey || a.target === "_blank") return;
    ev.preventDefault();
-   var khoa = "sb_publishable_A_TxFkSIx-evT5vTUEzp3w_vUIOH3l_", di = function () { location.href = a.href; };
-   fetch("https://pqildzyhzpudfkjinhyx.supabase.co/rest/v1/rpc/tk_ma_con", { method: "POST",
-     headers: { "Content-Type": "application/json", apikey: khoa, Authorization: "Bearer " + phien.access_token }, body: "{}" })
-    .then(function (r) { return r.ok ? r.json() : []; })
-    .then(function (ds) {
-     var con = (ds || []).filter(function (c) { return c && HOP.test(c.ma || ""); })[0];
-     if (con) { try { localStorage.setItem("luyende-ma", con.ma); } catch (e) {} window.TramGhiMa(con.ma); gan(con.ma); }
-     di();
-    }, di);
+   window.TramMa(function (x) { if (x) gan(x); location.href = a.href; });
   };
   document.addEventListener("click", mangMa, true);
   document.addEventListener("auxclick", mangMa, true);

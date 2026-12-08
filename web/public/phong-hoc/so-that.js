@@ -18,6 +18,7 @@
 
   var Q = new URLSearchParams(location.search), ma = Q.get("ma") || "";
   try { if (HOP.test(ma)) localStorage.setItem(KHOA, ma); else ma = localStorage.getItem(KHOA) || ""; } catch (e) { /* chặn lưu: dùng mã trên đường dẫn */ }
+  if (!HOP.test(ma)) { var bk = document.cookie.match(/(?:^|;\s*)ttd-ma=([0-9a-z]{24,64})/); if (bk) { ma = bk[1]; try { localStorage.setItem(KHOA, ma); } catch (e) {} } }   // cookie chung *.tramtuduy.org
   if (Q.get("ma")) { Q.delete("ma"); history.replaceState(null, "", location.pathname + (Q.toString() ? "?" + Q : "") + location.hash); }
   var html = document.documentElement;
   function khachXem() { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", chayOng); else chayOng(); }
