@@ -915,6 +915,8 @@ var thanhGop = document.createElement('div');
 thanhGop.className = 'thanh-gop';
 thanhGop.innerHTML = '<button class="ds" id="ds-gop" hidden>Góp ý đã ghi</button><button class="bat" id="bat-gop" aria-pressed="false">Góp ý</button>';
 document.body.appendChild(thanhGop);
+// Trang thật cho học sinh, ba mẹ: không hiện nút Góp ý (cô Trang 08/12). Chỉ các cô duyệt mới mở bằng ?gop=1.
+if (!Q.get('gop')) thanhGop.style.display = 'none';
 var daiGop = document.createElement('div'); daiGop.className = 'dai-gop'; daiGop.hidden = true;
 daiGop.textContent = innerWidth < 700 ? 'Đang góp ý: chạm khung có số.' : 'Đang góp ý: chạm vào khung có số để ghi góp ý cho điểm đó. Chạm “Xong góp ý” để bấm thử lại.';
 document.body.appendChild(daiGop);
