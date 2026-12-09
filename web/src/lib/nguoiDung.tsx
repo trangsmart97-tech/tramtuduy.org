@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { sb } from "./supabase";
 import type { NhanSu } from "./hoSo";
 import { datLoaiMay, docLoaiMay } from "./loaiMay";
 
@@ -17,6 +16,15 @@ export const useNguoiDung = () => useContext(Ctx);
 export function NguoiDungProvider({ children }: { children: ReactNode }) {
   const [st, setSt] = useState<Omit<NguoiDung, "dangXuat">>({ sanSang: false, email: null, vai: null, con: [], daDatMatKhau: false });
   useEffect(() => {
+    // Thư viện Supabase nạp riêng sau khi trang đã hiện (09/12): trang chủ không phải chờ gói mã đăng nhập.
+    // Ở trang chủ thì chờ trang tải xong (tối đa 3 giây) để ảnh đầu trang không phải chia đường truyền.
+    let huy = false, don = () => {};
+    const laTrangChu = /^#?\/?(\?.*)?$/.test(location.hash) && !location.search.includes("token_hash") && !location.search.includes("code=");
+    const choTai = laTrangChu && document.readyState !== "complete"
+      ? new Promise<void>((xong) => { addEventListener("load", () => xong(), { once: true }); setTimeout(xong, 3000); })
+      : Promise.resolve();
+    choTai.then(() => import("./supabase")).then(({ sb }) => {
+    if (huy) return;
     const nap = async (email: string | null, daDat = false) => {
       if (!email) { setSt({ sanSang: true, email: null, vai: null, con: [], daDatMatKhau: false }); return; }
       const e = email.toLowerCase();
@@ -52,8 +60,10 @@ export function NguoiDungProvider({ children }: { children: ReactNode }) {
     const khiHien = () => { if (!document.hidden) xemLai(); };
     window.addEventListener("storage", khiKhoDoi);
     document.addEventListener("visibilitychange", khiHien);
-    return () => { sub.subscription.unsubscribe(); window.removeEventListener("storage", khiKhoDoi); document.removeEventListener("visibilitychange", khiHien); };
+    don = () => { sub.subscription.unsubscribe(); window.removeEventListener("storage", khiKhoDoi); document.removeEventListener("visibilitychange", khiHien); };
+    });
+    return () => { huy = true; don(); };
   }, []);
-  const dangXuat = async () => { await sb.auth.signOut(); location.hash = "#/"; };
+  const dangXuat = async () => { const { sb } = await import("./supabase"); await sb.auth.signOut(); location.hash = "#/"; };
   return <Ctx.Provider value={{ ...st, dangXuat }}>{children}</Ctx.Provider>;
 }

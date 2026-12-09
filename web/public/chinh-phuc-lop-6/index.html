@@ -236,7 +236,8 @@ main { position: relative; z-index: 2; }
 .leg .k1 { background: var(--sun); } .leg .k2 { background: var(--brown); }
 .top-line { position: absolute; left: var(--sc-gutter); top: calc(24vh + clamp(11rem, 18vw, 16rem) + 3rem); width: min(40vw, 36rem); }
 /* 6b lời ong vàng */
-.loi-ong { position: absolute; left: max(var(--sc-gutter), calc(62vw - min(44vw, 38rem) - 1.5rem)); top: 22vh; width: min(44vw, 38rem);
+/* ô lời dời theo ong bằng translate, không đổi left/top, để trang không xếp lại khi cuộn (09/12) */
+.loi-ong { position: absolute; left: 0; top: 0; translate: max(var(--sc-gutter), calc(62vw - min(44vw, 38rem) - 1.5rem)) 22vh; will-change: translate; width: min(44vw, 38rem);
   padding: 2rem 2.2rem 2.2rem; border-radius: 28px; background: hsl(40 100% 97% / .9);
   box-shadow: 0 14px 40px hsl(28 40% 30% / .14); }
 .loi-ong::after { content: ""; position: absolute; right: -22px; top: 3.2rem; border: 14px solid transparent;
@@ -349,7 +350,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
   .loi-ong .loi-1 { font-size: clamp(1.35rem, 5.4vw, 2.2rem); margin-bottom: .7rem; }
   .loi-ong .loi-2 { font-size: clamp(1.0625rem, 3.9vw, 1.35rem); line-height: 1.4; }
   .loi-ong .loi-ai { margin-bottom: .4rem; }
-  .loi-ong { left: var(--sc-gutter); right: var(--sc-gutter); width: auto; top: auto; bottom: 3vh; padding: 1.2rem 1.4rem 1.4rem; }
+  .loi-ong { translate: none; left: var(--sc-gutter); right: var(--sc-gutter); width: auto; top: auto; bottom: 3vh; padding: 1.2rem 1.4rem 1.4rem; }
   .loi-ong::after { right: auto; left: 42%; top: -22px; bottom: auto; border: 14px solid transparent; border-bottom: 24px solid hsl(40 100% 97% / .9); border-top: 0; }
   .kien-vay { height: auto; width: min(78vw, 34rem); right: -2vw; bottom: 6vh; }
   .bee-vay { right: auto; left: 8vw; bottom: 30vh; width: 22vw; }
@@ -1258,6 +1259,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
     });
     var sc = $('#suong .copy'); SUONGB = sc.offsetTop + sc.offsetHeight;
     measureVach();
+    if (G.port) put(loiBox, 'translate', '');   // máy dựng đứng: ô lời về chỗ đặt sẵn trong CSS
     LOIW = loiBox.offsetWidth; LOIH = loiBox.offsetHeight;
     GUT = parseFloat(getComputedStyle(root).getPropertyValue('--sc-gutter')) || 24;
     SKY = [];
@@ -1593,8 +1595,7 @@ dialog.xem p { margin: 0; font-size: var(--t-body); }
       if (ear > 0.001 && !reduce) { bx = lerp(bx, ex, ear); by = lerp(by, ey, ear); }
       else if (ear > 0.001) { bx = ex; by = ey; }
       if (ear > 0.001 && !G.port) {
-        put(loiBox, 'left', Math.max(GUT, bx - LOIW - 34).toFixed(1) + 'px');
-        put(loiBox, 'top', Math.min(Math.max(96, by - 56), vh - LOIH - 24).toFixed(1) + 'px');
+        put(loiBox, 'translate', Math.max(GUT, bx - LOIW - 34).toFixed(1) + 'px ' + Math.min(Math.max(96, by - 56), vh - LOIH - 24).toFixed(1) + 'px');
       }
     }
     put(kien, 'transform', 'translate3d(' + kX.toFixed(1) + 'px,' + kY.toFixed(1) + 'px,0) scale(' + kS.toFixed(4) + ')');

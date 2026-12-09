@@ -1,16 +1,24 @@
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { NguoiDungProvider } from "./lib/nguoiDung";
 import { ChanTrang, DauTrang } from "./components/Khung";
 import NenSong from "./components/NenSong";
 import TrangChu from "./pages/TrangChu";
-import { TrangHoSo, TrangHoSoMau } from "./pages/HoSo";
-import BaoCaoTuan from "./pages/BaoCaoTuan";
-import NhanSuTrang from "./pages/NhanSu";
-import LuyenDe from "./pages/LuyenDe";
-import { DangNhap, TaiKhoan } from "./pages/DangNhap";
-import { DaNho, GiaDinhLop, Ghep, HoSoCon, MayNay } from "./pages/LoiVao";
-import { BangTheoDoiTuan, TrangTuanNay } from "./pages/TheoDoiTuan";
+// Trang chủ nằm trong gói đầu; các trang khác nạp riêng khi mở tới (09/12: trang chủ trên điện thoại nhẹ hơn).
+const TrangHoSo = lazy(() => import("./pages/HoSo").then((m) => ({ default: m.TrangHoSo })));
+const TrangHoSoMau = lazy(() => import("./pages/HoSo").then((m) => ({ default: m.TrangHoSoMau })));
+const BaoCaoTuan = lazy(() => import("./pages/BaoCaoTuan"));
+const NhanSuTrang = lazy(() => import("./pages/NhanSu"));
+const LuyenDe = lazy(() => import("./pages/LuyenDe"));
+const DangNhap = lazy(() => import("./pages/DangNhap").then((m) => ({ default: m.DangNhap })));
+const TaiKhoan = lazy(() => import("./pages/DangNhap").then((m) => ({ default: m.TaiKhoan })));
+const DaNho = lazy(() => import("./pages/LoiVao").then((m) => ({ default: m.DaNho })));
+const GiaDinhLop = lazy(() => import("./pages/LoiVao").then((m) => ({ default: m.GiaDinhLop })));
+const Ghep = lazy(() => import("./pages/LoiVao").then((m) => ({ default: m.Ghep })));
+const HoSoCon = lazy(() => import("./pages/LoiVao").then((m) => ({ default: m.HoSoCon })));
+const MayNay = lazy(() => import("./pages/LoiVao").then((m) => ({ default: m.MayNay })));
+const BangTheoDoiTuan = lazy(() => import("./pages/TheoDoiTuan").then((m) => ({ default: m.BangTheoDoiTuan })));
+const TrangTuanNay = lazy(() => import("./pages/TheoDoiTuan").then((m) => ({ default: m.TrangTuanNay })));
 
 function CuonLenDau() {
   const { pathname } = useLocation();
@@ -25,6 +33,7 @@ export default function App() {
         <CuonLenDau />
         <NenSong />
         <DauTrang />
+        <Suspense fallback={<div className="dang-tai">Đang tải…</div>}>
         <Routes>
           <Route path="/" element={<TrangChu />} />
           <Route path="/ho-so-mau" element={<TrangHoSoMau />} />
@@ -43,6 +52,7 @@ export default function App() {
           <Route path="/nhan-su/gia-dinh" element={<GiaDinhLop />} />
           <Route path="*" element={<div className="dang-tai">Không tìm thấy trang này.</div>} />
         </Routes>
+        </Suspense>
         <ChanTrang />
       </HashRouter>
     </NguoiDungProvider>

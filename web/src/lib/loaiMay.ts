@@ -1,4 +1,3 @@
-import { SUPABASE_URL, sb } from "./supabase";
 // Máy này là máy nào (lối vào ba nhóm, cô Trang duyệt 09/12/2026). Nhớ ở cookie chung *.tramtuduy.org để thanh công cụ
 // trên mọi trang con (luyende, luyennghe) đổi nút vàng theo máy:
 //   ttd-loai = hoc (máy bạn học) | bame (máy ba mẹ) | co (máy của cô); ttd-ten = tên gọi của bạn (mã hoá URL).
@@ -44,6 +43,7 @@ export function docMaHoc(): string {
 export async function goiLoiVao(body: Record<string, unknown>, coPhien = false): Promise<{ ok: boolean; loi?: string; [k: string]: unknown }> {
   const khoa = "sb_publishable_A_TxFkSIx-evT5vTUEzp3w_vUIOH3l_";
   const h: Record<string, string> = { "Content-Type": "application/json", apikey: khoa };
+  const { SUPABASE_URL, sb } = await import("./supabase");   // thư viện Supabase nạp riêng, trang chủ không phải chờ (09/12)
   if (coPhien) { const { data } = await sb.auth.getSession(); if (data.session) h.Authorization = "Bearer " + data.session.access_token; }
   try {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/loi-vao`, { method: "POST", headers: h, body: JSON.stringify(body) });
