@@ -12,7 +12,7 @@ export function DauTrang() {
         <nav className="menu" aria-label="Điều hướng chính">
           <NavLink to="/" end>Trang chủ</NavLink>
           <NavLink to="/ho-so-mau">Hồ sơ mẫu</NavLink>
-          <NavLink to="/nhan-su">Bàn làm việc của cô</NavLink>
+          {vai && <NavLink to="/nhan-su">Bàn làm việc của cô</NavLink>}   {/* phụ huynh không thấy (cô Trang 09/12) */}
           {email ? (
             <>
               <NavLink to="/tai-khoan">{vai ? "Tài khoản của cô" : "Hồ sơ của con"}</NavLink>

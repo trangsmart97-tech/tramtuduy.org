@@ -211,14 +211,16 @@ const ngay = (s: string) => new Date(s).toLocaleDateString("vi-VN", { day: "2-di
 function MaQr({ con, khiXong }: { con: ConMay; khiXong: () => void }) {
   const [ma, setMa] = useState<{ ma: string; het: number } | null>(null);
   const [daQuet, setDaQuet] = useState(false);
+  const [daChep, setDaChep] = useState(false);
   const [loi, setLoi] = useState("");
   const moi = useCallback(async () => {
-    setDaQuet(false); setLoi("");
+    setDaQuet(false); setDaChep(false); setLoi("");
     const { data, error } = await sb.rpc("tk_tao_ma_ghep", { p_hoc_sinh: con.id });
     if (error || !data?.ma) { setLoi(error?.message ?? "Chưa tạo được mã. Ba mẹ tải lại trang nhé."); return; }
     setMa({ ma: data.ma, het: Date.parse(data.hetHan) });
   }, [con.id]);
-  useEffect(() => { moi(); }, [moi]);
+  const du = con.may.length >= 2;
+  useEffect(() => { if (!du) moi(); }, [moi, du]);
   // Hỏi 4 giây một lần: mã đã quét chưa; hết 10 phút thì tự đổi mã
   useEffect(() => {
     if (!ma || daQuet) return;
@@ -236,13 +238,20 @@ function MaQr({ con, khiXong }: { con: ConMay; khiXong: () => void }) {
   return (
     <div className="the">
       <p className="lv-mo">Việc còn một lần</p>
-      <h2 style={{ margin: "0 0 10px", fontSize: 22 }}>Mở phòng học trên iPad của {con.tenGoi}</h2>
-      {daQuet ? <div className="lv-hop"><p style={{ margin: 0 }}><b>Xong!</b> Máy vừa quét đã nhớ {con.tenGoi}. Từ nay mở tramtuduy.org trên máy ấy là vào thẳng phòng học.</p>
+      <h2 style={{ margin: "0 0 10px", fontSize: 22 }}>Thêm máy học cho {con.tenGoi}: iPad hoặc máy tính</h2>
+      {du && !daQuet ? <div className="lv-hop"><p style={{ margin: 0 }}><b>{con.tenGoi} đã có đủ 2 máy học.</b> Muốn học trên máy khác, ba mẹ bấm “Gỡ” một máy cũ ở bên cạnh rồi quay lại đây.</p></div>
+      : daQuet ? <div className="lv-hop"><p style={{ margin: 0 }}><b>Xong!</b> Máy vừa quét đã nhớ {con.tenGoi}. Từ nay mở tramtuduy.org trên máy ấy là vào thẳng phòng học.</p>
         <button className="lv-nut lv-nut--vien" type="button" onClick={moi}>Mã mới cho máy khác</button></div>
       : <>
         <div className="lv-qr">
           <div className="lv-qr-anh" role="img" aria-label={`Mã QR mở phòng học của ${con.tenGoi}`} dangerouslySetInnerHTML={{ __html: svg }} />
-          <ol><li>Mở <b>Camera</b> trên iPad của {con.tenGoi}.</li><li>Hướng vào mã này, chạm đường link hiện ra.</li><li>Xong. iPad tự nhớ {con.tenGoi} từ đó.</li></ol>
+          <div>
+            <p style={{ margin: "0 0 4px", fontWeight: 700 }}>Trên iPad</p>
+            <ol style={{ marginTop: 0 }}><li>Mở <b>Camera</b> trên iPad của {con.tenGoi}.</li><li>Hướng vào mã này, chạm đường link hiện ra.</li><li>Xong. iPad tự nhớ {con.tenGoi} từ đó.</li></ol>
+            <p style={{ margin: "10px 0 4px", fontWeight: 700 }}>Trên máy tính</p>
+            <ol style={{ marginTop: 0 }}><li>Bấm <b>Chép link</b> dưới đây.</li><li>Gửi link sang máy tính của {con.tenGoi} (qua Zalo hoặc email).</li><li>Mở link trên máy tính ấy. Xong, máy tính tự nhớ {con.tenGoi}.</li></ol>
+            <button type="button" className="lv-nut lv-nut--vien lv-nut--nho" disabled={!url} onClick={() => { navigator.clipboard?.writeText(url).then(() => setDaChep(true), () => setDaChep(false)); }}>{daChep ? "Đã chép link" : "Chép link"}</button>
+          </div>
         </div>
         {loi ? <p className="lv-loi" role="alert">{loi}</p> : <p className="nho" style={{ marginTop: 12 }}>Mã tự đổi sau 10 phút và chỉ dùng một lần. <button type="button" className="lv-lien" onClick={moi}>Mã mới</button></p>}
         <p className="nho">Ba mẹ đang mở trang này trên chính máy của con? <Link to="/may-nay?doi=1">Chọn “Máy con dùng để học”</Link>.</p>

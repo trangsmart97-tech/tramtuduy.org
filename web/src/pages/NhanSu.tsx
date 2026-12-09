@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import {
   LOAI_LOI, NHOM_MON, gomTheo, ngayVN, phanTram, tinhChuDe, NGAY_XET_MAU,
@@ -29,6 +29,12 @@ const VAI = [
 ];
 
 export default function NhanSuTrang() {
+  const { vai, email, sanSang } = useNguoiDung();
+  if (sanSang && email && !vai) return <Navigate to="/tai-khoan" replace />;   // phụ huynh không vào Bàn làm việc (cô Trang 09/12)
+  return <BanLamViec />;
+}
+
+function BanLamViec() {
   const { vai } = useNguoiDung();
   const [tab, setTab] = useState<string>(vai?.vai ?? "giang_day");
   const [d, setD] = useState<DuLieuLop | null>(null);
