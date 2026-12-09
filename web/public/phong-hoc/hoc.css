@@ -360,3 +360,31 @@ html:not(.co-ong-bay):not(.giam-dong) .noron { opacity: 1; transform: none; }
 @media (max-width: 767px) {
   .viec__muc p.viec__toi, .tuan1__mon, .tuan1__ghi span, .phong__luoi .sap-mo, .hoc-chan__ghi { font-size: 14px; }
 }
+
+/* ===== Cô Trang duyệt 09/12 (thử học sinh): máy học làm bài thật, có dấu ✓, ổ khoá, hạn; "Việc hôm nay" có phiếu của buổi kèm hạn ===== */
+.tuan1__logo-to { width: 100%; height: 100%; object-fit: contain; padding: 22%; background: #F1ECF8; display: block; }
+.tuan1__dau { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: #3f8f5a; color: #fff; font-weight: 800; font-size: 19px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.tuan1__khoa { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(27, 20, 48, .45); }
+.tuan1__khoa svg { width: 30px; height: 30px; }
+.tuan1__phieu--khoa { opacity: .78; cursor: default; }
+.tuan1__phieu--khoa:hover { transform: none; box-shadow: 0 0 0 1px var(--vet); }
+.tuan1__phieu--khoa .tuan1__vao { color: var(--chu-phu); font-weight: 600; }
+.tuan1__phieu--mo, .tuan1__phieu--dang { box-shadow: 0 0 0 2px var(--mat), 0 10px 22px -16px rgba(43, 28, 71, .5); }
+.tuan1__han { font-size: 14px; color: var(--nau); }
+.hs-that .tuan1__mon { font-size: 14px; }
+.hs-that.mot-tuan-cho #lt-mau { visibility: hidden; }
+.viec__han { color: var(--nau) !important; font-weight: 600; }
+.viec__muc .nut--to { font-size: 19px; min-height: 56px; padding: 14px 26px; }
+.viec__ve-bai { margin-top: 22px; }
+@media (max-width: 760px) {
+  .viec__muc .nut--to { grid-column: 1 / -1; width: 100%; }
+}
+/* Điện thoại của máy học: nút "Làm phiếu hôm nay" nằm trong màn đầu */
+@media (max-width: 600px) {
+  .hs-that .ga { padding-top: 28px; padding-bottom: 16px; }
+  .hs-that .ga h1 { font-size: 40px; margin-bottom: 10px; }
+  .hs-that .ga__nhan { margin: 14px 0 54px; }
+  .hs-that .viec { padding-top: 18px; }
+  .hs-that .viec h2 { margin-bottom: 12px; }
+}

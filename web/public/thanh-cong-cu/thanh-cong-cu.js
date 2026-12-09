@@ -152,6 +152,9 @@
     { ma: "dang-ky", ten: NUT.ten, href: NUT.href }
   ];
 
+  // Máy học (09/12): Phòng học đứng đầu danh mục; mở danh mục trên điện thoại thì chỉ Phòng học mở sẵn, hai nhóm cho khách gập lại.
+  if (may === "hoc") MUC.sort(function (x, y) { return (y.ma === "phong-hoc") - (x.ma === "phong-hoc"); });
+
   function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   // Phòng học thành nút có ▾ (giữ dáng nút viền và chú ong). Điện thoại: nút trên thanh mở tấm Phòng học riêng.
   function nutPhong(them) {
@@ -210,7 +213,7 @@
     dau.classList.toggle("tcc--mo-ds", mo);
     if (!mo) { dau.classList.remove("tcc--chi-phong"); var pd = dau.querySelector(".tcc__phong--dt"); if (pd) pd.setAttribute("aria-expanded", "false"); }
     document.documentElement.style.overflow = mo ? "hidden" : "";
-    cacNut.forEach(function (n) { datMo(n, mo); });
+    cacNut.forEach(function (n) { datMo(n, mo && (may !== "hoc" || n.classList.contains("tcc__phong"))); });
     if (mo && !dau.classList.contains("tcc--chi-phong")) { var dauTien = ds.querySelector(".tcc__ten"); if (dauTien) dauTien.focus({ preventScroll: true }); }
   }
   nutMo.addEventListener("click", function () { dau.classList.remove("tcc--chi-phong"); moDs(nutMo.getAttribute("aria-expanded") !== "true"); });

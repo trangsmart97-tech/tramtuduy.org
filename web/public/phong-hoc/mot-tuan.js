@@ -17,31 +17,49 @@
     "tang3-tuan-1-tieng-viet-1": "Ngọn núi nhỏ có lối đi xoắn lên đỉnh", "tang3-tuan-1-tieng-viet-2": "Hai chồng sách cũ, một cuốn chuyền sang chồng bên kia",
     "tang3-tuan-1-khoa-hoc-1": "Lá sồi, hạt sồi, tượng con sóc và con diều hâu xếp thành hàng", "tang3-tuan-1-lich-su-1": "Trống đồng có ngôi sao giữa mặt trống và đàn chim bay quanh" };
   var LOGO = { "Toán": "toan", "Tiếng Anh": "anh", "Tiếng Việt": "viet", "Khoa học": "khoa", "Lịch sử": "su", "Địa lý": "dia" };
-  // Đường vào làm thử tự do tuần 1 (phiên Web dựng chế độ khach=1 trong tang3.html). Phòng học chỉ đẩy lên web khi đường này đã chạy thật.
+  // Khách: đường làm thử tự do tuần 1 (khach=1, không lưu). Máy học: so-that.js gọi window.MotTuan.ve(...) với bài thật có lưu (cô duyệt 09/12).
   var vaoPhieu = function (ma) { return "https://luyende.tramtuduy.org/tang3.html?de=" + encodeURIComponent(ma) + "&khach=1"; };
+  var KHOA_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
   var THU = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"], hai = function (n) { return ("0" + n).slice(-2); };
   var chu = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  if (L && o) {
-    var buoi = L.buoi.filter(function (b) { return b.tuan === 1; });
-    var t2 = new Date(L.tuan[0].thuHai + "T00:00:00+07:00").getTime(), H = "";
+  // ve(tuan, tt): tt(ma) → null (khách, làm thử) hoặc { tt: "xong"|"dang"|"mo"|"khoa", href, han } cho máy học.
+  function ve(tuan, tt) {
+    if (!L || !o) return;
+    var buoi = L.buoi.filter(function (b) { return b.tuan === tuan; });
+    var w = (L.tuan || []).filter(function (x) { return x.tuan === tuan; })[0];
+    if (!w) { o.innerHTML = "<p>Tuần " + tuan + " là chặng luyện đề: mỗi tuần một đề bấm giờ. Cô đăng đề trong Bài của bạn.</p>"; return; }
+    var t2 = new Date(w.thuHai + "T00:00:00+07:00").getTime(), H = "";
     for (var i = 0; i < 7; i++) {
       var d = new Date(t2 + i * 864e5), k = d.toDateString();
-      var ghi = (L.khac || []).filter(function (x) { return x.tuan === 1 && new Date(x.mo).toDateString() === k; })
+      var ghi = (L.khac || []).filter(function (x) { return x.tuan === tuan && new Date(x.mo).toDateString() === k; })
         .map(function (x) { return x.ten === "Cốt lõi" ? "Tự học Cốt lõi" : x.ten; });
-      var trong = buoi.filter(function (b) { return new Date(b.mo).toDateString() === k; });
+      var trong = buoi.filter(function (b) { return new Date(b.mo).toDateString() === k; }).sort(function (a, c) { return Date.parse(a.mo) - Date.parse(c.mo); });
       H += '<li class="tuan1__ngay' + (trong.length ? "" : " tuan1__ngay--nghi") + '"><p class="tuan1__thu"><b>' + THU[d.getDay()] + "</b> " + hai(d.getDate()) + "/" + hai(d.getMonth() + 1) + "</p>";
       trong.forEach(function (b) {
-        var mo = new Date(b.mo), gio = hai(mo.getHours()) + ":" + hai(mo.getMinutes());
-        H += '<a class="tuan1__phieu" href="' + chu(vaoPhieu(b.ma)) + '" aria-label="' + chu(b.mon + " phiếu " + b.so + ": " + (CHU_DE[b.ma] || "") + ". Làm thử") + '">' +
-          '<span class="tuan1__anh"><img src="hinh/mon/' + chu(b.ma) + '.webp" alt="' + chu(MO_TA[b.ma] || "") + '" width="320" height="320" loading="lazy">' +
-          '<img class="tuan1__logo" src="hinh/mon-hoc/mon-' + (LOGO[b.mon] || "toan") + '.webp" alt="" width="40" height="40"><span class="tuan1__so">' + b.so + "</span></span>" +
-          '<span class="tuan1__chu"><span class="tuan1__mon">' + chu(b.mon) + " · " + gio + "</span><b>" + chu(CHU_DE[b.ma] || b.mon + " phiếu " + b.so) + '</b><span class="tuan1__vao">Làm thử →</span></span></a>';
+        var mo = new Date(b.mo), gio = hai(mo.getHours()) + ":" + hai(mo.getMinutes()), s = tt ? tt(b.ma) : null;
+        var ten = CHU_DE[b.ma] || b.mon + " · Phiếu " + b.so;
+        var vao = !s ? "Làm thử →" : s.tt === "xong" ? "✓ Đã làm · làm lại" : s.tt === "dang" ? "Làm tiếp →" : s.tt === "mo" ? "Làm bài →" : "Mở " + ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][mo.getDay()] + " " + gio;
+        var nhan = b.mon + " phiếu " + b.so + ": " + ten + ". " + (!s ? "Làm thử" : s.tt === "xong" ? "Đã làm, làm lại" : s.tt === "khoa" ? "Chưa tới giờ, mở " + hai(mo.getDate()) + "/" + hai(mo.getMonth() + 1) + " lúc " + gio : "Làm bài" + (s.han ? ", " + s.han : ""));
+        var anh = MO_TA[b.ma] ? '<img src="hinh/mon/' + chu(b.ma) + '.webp" alt="' + chu(MO_TA[b.ma]) + '" width="320" height="320" loading="lazy">'
+          : '<img class="tuan1__logo-to" src="hinh/mon-hoc/mon-' + (LOGO[b.mon] || "toan") + '.webp" alt="" width="320" height="320" loading="lazy">';
+        var trongThe = '<span class="tuan1__anh">' + anh + '<img class="tuan1__logo" src="hinh/mon-hoc/mon-' + (LOGO[b.mon] || "toan") + '.webp" alt="" width="40" height="40">' +
+          (s && s.tt === "xong" ? '<span class="tuan1__dau" aria-hidden="true">✓</span>' : "") + (s && s.tt === "khoa" ? '<span class="tuan1__khoa" aria-hidden="true">' + KHOA_SVG + "</span>" : "") +
+          '<span class="tuan1__so">' + b.so + "</span></span>" +
+          '<span class="tuan1__chu"><span class="tuan1__mon">' + chu(b.mon) + " · " + gio + "</span><b>" + chu(ten) + "</b>" +
+          (s && s.han && (s.tt === "mo" || s.tt === "dang") ? '<span class="tuan1__han">Làm trước ' + chu(s.han) + "</span>" : "") +
+          '<span class="tuan1__vao">' + chu(vao) + "</span></span>";
+        var lop = "tuan1__phieu" + (s ? " tuan1__phieu--" + s.tt : "");
+        if (s && s.tt === "khoa") H += '<span class="' + lop + '" aria-label="' + chu(nhan) + '">' + trongThe + "</span>";
+        else H += '<a class="' + lop + '" href="' + chu(s ? s.href : vaoPhieu(b.ma)) + '" aria-label="' + chu(nhan) + '">' + trongThe + "</a>";
       });
       ghi.forEach(function (g) { H += '<p class="tuan1__ghi">' + chu(g) + (g === "Tự học Cốt lõi" ? "<span>Tự kiểm lại điều cốt lõi cả tuần</span>" : g === "Thực chiến" ? "<span>Làm đề như thi thật</span>" : "") + "</p>"; });
       H += "</li>";
     }
     o.innerHTML = '<ol class="tuan1">' + H + "</ol>";
   }
+  window.MotTuan = { ve: ve };
+  // Khách (và máy học trong lúc chờ kho): bản làm thử tuần 1. Máy học: so-that.js vẽ lại bằng bài thật, khối được giấu tới lúc đó.
+  if (!window.MotTuanCho) ve(1, null);
   [].forEach.call(document.querySelectorAll("a[data-sap-mo]"), function (a) {
     a.addEventListener("click", function (e) {
       e.preventDefault(); e.stopPropagation();

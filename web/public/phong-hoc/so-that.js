@@ -1,6 +1,6 @@
 /* Phòng học đọc số thật của từng bạn (08/12/2026, sau buổi thử của phụ huynh bạn Minh).
    - Máy có mã học sinh (localStorage "luyende-ma", hay ?ma=<mã> lần đầu; nút "Mở phòng học của con" ở trang Tài khoản ghi mã này):
-     chế độ học sinh: tên thật (ld_ho_so), việc hôm nay (ld_hom_nay), con đường tuần chỉ tích ngày đã có bài thật.
+     chế độ học sinh: tên thật (ld_ho_so), việc hôm nay và lịch tuần bài thật (ld_danh_sach, 09/12), con đường tuần chỉ tích ngày đã có bài thật.
      Trước thứ Hai 14/12 (tuần 1): lời hẹn của Kiên, không số liệu.
    - Không có mã, hay ?mau=1: giữ nguyên bản mẫu bạn An cho khách.
    Không %, không đỏ, xưng "bạn". Không gửi dữ liệu học sinh đi đâu ngoài kho Supabase của Trạm.
@@ -67,13 +67,22 @@
   // Tổ mật đo bằng việc học thật (luật giọt mật 05/12). Chưa có phút học thật thì mọi ô còn trống, không mật giả.
   $$(".viec__muc, .phong__luoi a").forEach(function (e) { e.setAttribute("data-phut", "0"); e.removeAttribute("data-diem"); });
 
+  // Lịch tuần "Một tuần, 8 phiếu": máy học thấy bài thật (có lưu), giấu bản làm thử tới khi kho trả lời (cô duyệt 09/12).
+  html.classList.add("mot-tuan-cho"); window.MotTuanCho = true;
+  var dan = $(".mot-tuan__dan"); if (dan) dan.textContent = "Mỗi buổi học có một phiếu: một điều cốt lõi, một bài làm nhỏ. Phiếu mở đúng giờ buổi học; lần đầu bạn làm được ghi vào hồ sơ, làm xong có dấu ✓ và làm lại bao nhiêu lần cũng được.";
+  var giai = $(".mot-tuan__giai"); if (giai) giai.textContent = "Phiếu viền vàng là đang mở; phiếu có ổ khoá mở đúng giờ buổi học của nó.";
+  var vaoT1 = $(".mot-tuan__dau .nut"); if (vaoT1) { vaoT1.textContent = "Mở Bài của bạn →"; vaoT1.href = LD; }
+
+  // Một cách đếm tuần cho mọi trang (tuan-hoc.js, theo khung v2, có nghỉ Tết). Thiếu tệp thì đếm 7 ngày từ 14/12.
   var nay = new Date(), homNay = new Date(nay.getFullYear(), nay.getMonth(), nay.getDate());
-  var truocTuan1 = homNay < TUAN_1;
-  var soTuan = truocTuan1 ? 0 : Math.floor((homNay - TUAN_1) / 864e5 / 7) + 1;
+  var TT = window.TramTuan ? window.TramTuan() : null;
+  var truocTuan1 = TT ? TT.tuan === 0 : homNay < TUAN_1;
+  var soTuan = TT ? TT.tuan : truocTuan1 ? 0 : Math.floor((homNay - TUAN_1) / 864e5 / 7) + 1;
+  var h2t = $("#mot-tuan-tieu-de"); if (h2t) h2t.textContent = "Tuần " + Math.min(18, Math.max(1, soTuan)) + ", 8 phiếu";
   var dd = function (d) { return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); };
   var iso = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 
-  $(".ga__ngay").textContent = THU[nay.getDay()] + ", " + dd(nay) + (truocTuan1 ? " · Tuần 1 bắt đầu thứ Hai 14/12" : " · Tuần " + soTuan);
+  $(".ga__ngay").textContent = THU[nay.getDay()] + ", " + dd(nay) + " · " + (TT ? TT.nhan : truocTuan1 ? "Tuần 1 bắt đầu thứ Hai 14/12" : "Tuần " + soTuan);
   $(".ga__nhin-lai").textContent = "";
 
   // Con đường tuần: tuần chứa hôm nay (T2 → CN). Chỉ đánh dấu hôm nay; ngày đã có bài thật thì tích sau khi kho trả lời.
@@ -95,18 +104,18 @@
 
   // Việc hôm nay: thẻ 1 chờ kho; thẻ 2, 3 bỏ chữ "tuần 3, bài 2" minh hoạ.
   var the = $$(".viec__muc");
-  if (the[1]) { $("h3", the[1]).textContent = "Luyện nghe · bài nghe đang mở"; }
+  if (the[1]) { $("h3", the[1]).textContent = "Luyện nghe · bài nghe đang mở"; var an = $(".nut", the[1]); if (an) an.href = "https://luyennghe.tramtuduy.org/?vao=cho&ma=" + encodeURIComponent(ma); }  // vào thẳng bài đang chờ
   if (the[2]) { $("h3", the[2]).textContent = "Từ vựng · 6 từ mới mỗi ngày"; }
-  function datThe1(tieuDe, dong, toi, nut, href, vien) {
+  function datThe1(tieuDe, dong, toi, nut, href, vien, han) {
     var t = the[0]; if (!t) return;
     $("h3", t).textContent = tieuDe;
-    var p = $$("p", t); p[0].textContent = dong; p[1].textContent = toi;
+    var p = $$("p", t); p[0].textContent = dong; p[1].textContent = toi; p[1].classList.toggle("viec__han", !!han);
     var a = $(".nut", t); a.textContent = nut; a.href = href;
-    a.classList.toggle("nut--chinh", !vien); a.classList.toggle("nut--vien", !!vien);
+    a.classList.toggle("nut--chinh", !vien); a.classList.toggle("nut--vien", !!vien); a.classList.toggle("nut--to", !vien);
     t.setAttribute("data-loi", vien ? "{ten} ơi, ghé đây trước nhé, Kiên chờ bạn!" : "{ten} ơi, phiếu hôm nay đang chờ. Bấm Bắt đầu nào!");
   }
   if (truocTuan1) {
-    datThe1("Tuần 1 mở thứ Hai 14/12", "Phiếu đầu tiên mở đúng giờ buổi học. Từ giờ tới hôm ấy, bạn xem trước tuần 1 và làm thử phiếu mình thích nhé.",
+    datThe1("Tuần 1 mở thứ Hai 14/12", "Phiếu đầu tiên mở đúng giờ buổi học. Từ giờ tới hôm ấy, bạn xem trước 8 phiếu của tuần 1 nhé.",
       "Xem 8 phiếu của tuần 1", "Xem tuần 1", "#mot-tuan", true);
     var h0 = the[0] && $("img", the[0]); if (h0) h0.src = "hinh/icon-tranh/luyen-de.webp";
   }
@@ -131,6 +140,61 @@
       var p1 = the[0] && $$("p", the[0])[1]; if (p1) p1.textContent = loiDv();
       var a1 = the[0] && $(".nut", the[0]); if (a1 && Date.now() >= DV_MO) a1.textContent = "Vào phòng thi ngay";
     }, 20000);
+  }
+
+  // ===== Phiếu Tầng 3 của bạn (ld_danh_sach, cùng luật với Bài của bạn): mở theo giờ buổi học, đã làm, đang làm dở =====
+  var BUOI = {}; ((window.LICH_KHUNG || {}).buoi || []).forEach(function (b) { BUOI[b.ma] = b; });
+  function lienKet(m) { return LD + "tang3.html?de=" + encodeURIComponent(m) + "&ma=" + encodeURIComponent(ma); }
+  function han(mo) { return window.TramHan ? window.TramHan(mo).chu : ""; }
+  function phieuCua(d) {
+    var ds = [], nayMs = (d && d.nay) || Date.now(), xt = !!(d && d.xemTruoc);
+    ((d && d.tuan) || []).forEach(function (t) { (t.phieu || []).forEach(function (p) {
+      var b = BUOI[p.ma] || {}, mo = p.moPhieu || (b.mo ? Date.parse(b.mo) : t.mo), dong = p.lopDong || (b.dong ? Date.parse(b.dong) : 0);
+      ds.push({ ma: p.ma, tuan: t.tuan, mon: b.mon || "", so: b.so || "", mo: mo, soLan: p.soLan || 0, dangLam: !!p.dangLam,
+        daMo: xt || (t.daMo !== false && nayMs >= mo) || p.soLan > 0 || !!p.dangLam,
+        trongGio: !p.soLan && !!dong && nayMs >= mo && nayMs < dong });
+    }); });
+    return ds;
+  }
+  function veTuan(P) {
+    var map = {}; P.forEach(function (p) { map[p.ma] = p; });
+    var cho = function () {
+      if (!window.MotTuan) return false;
+      window.MotTuan.ve(Math.min(18, Math.max(1, soTuan)), function (m) {
+        var p = map[m], b = BUOI[m] || {}, mo = p ? p.mo : Date.parse(b.mo);
+        var tt = !p ? "khoa" : p.soLan > 0 ? "xong" : p.dangLam ? "dang" : p.daMo ? "mo" : "khoa";
+        return { tt: tt, href: lienKet(m), han: han(mo) };
+      });
+      html.classList.remove("mot-tuan-cho");
+      return true;
+    };
+    if (!cho()) document.addEventListener("DOMContentLoaded", cho);
+  }
+  // "Việc hôm nay" thẻ 1: phiếu của buổi đang học, hoặc phiếu đang mở gần nhất chưa làm, kèm hạn; không có thì phiếu kế tiếp.
+  function theHomNay(P) {
+    var chua = P.filter(function (p) { return p.daMo && !p.soLan; }).sort(function (a, b) {
+      return (b.trongGio ? 1 : 0) - (a.trongGio ? 1 : 0) || (b.dangLam ? 1 : 0) - (a.dangLam ? 1 : 0) || b.mo - a.mo; });
+    var g = chua[0], hinh = the[0] && $("img", the[0]);
+    if (g) {
+      datThe1((g.mon || "Phiếu") + " · Tầng 3, phiếu " + g.so + " tuần " + g.tuan,
+        g.trongGio ? "Đang trong giờ học · khoảng 25 phút" : g.dangLam ? "Bài đã lưu đúng chỗ bạn dừng · khoảng 25 phút" : "Khoảng 25 phút · lần đầu làm được ghi vào hồ sơ của bạn",
+        "Mở tới " + han(g.mo) + (chua.length > 1 ? " · còn " + (chua.length - 1) + " phiếu đang mở khác" : ""),
+        g.dangLam ? "Làm tiếp phiếu" : "Làm phiếu hôm nay", lienKet(g.ma), false, true);
+      if (hinh) hinh.src = "hinh/icon-tranh/" + (g.mon === "Toán" ? "toan" : "luyen-de") + ".webp";
+      return;
+    }
+    var k = P.filter(function (p) { return !p.daMo; }).sort(function (a, b) { return a.mo - b.mo; })[0];
+    if (!k) {
+      var bk = ((window.LICH_KHUNG || {}).buoi || []).filter(function (b) { return Date.parse(b.mo) > Date.now(); })[0];
+      if (bk) k = { mon: bk.mon, so: bk.so, tuan: bk.tuan, mo: Date.parse(bk.mo) };
+    }
+    if (k) {
+      var m = new Date(k.mo), g2 = ("0" + m.getHours()).slice(-2) + ":" + ("0" + m.getMinutes()).slice(-2);
+      datThe1("Phiếu kế tiếp · " + k.mon + " phiếu " + k.so + " tuần " + k.tuan,
+        P.some(function (p) { return p.soLan > 0; }) ? "Bạn đã làm hết phiếu đang mở. Trong lúc chờ, làm lại một phiếu cũ để chắc hơn nhé." : "Phiếu mở đúng giờ buổi học, bạn làm cùng cả lớp.",
+        "Mở " + THU[m.getDay()].toLowerCase() + " " + dd(m) + " lúc " + g2, "Xem tuần này", "#mot-tuan", true);
+      if (hinh) hinh.src = "hinh/icon-tranh/luyen-de.webp";
+    }
   }
 
   function xong(ten) {
@@ -164,30 +228,22 @@
   s.onload = function () {
     var ch = window.CAU_HINH;
     if (!ch || !window.fetch) { loi("Phòng học chưa kết nối được. Bạn tải lại trang giúp cô nhé."); return; }
-    Promise.all([goi("ld_ho_so", ch), truocTuan1 ? Promise.resolve(null) : goi("ld_hom_nay", ch).catch(function () { return null; })])
+    Promise.all([goi("ld_ho_so", ch), goi("ld_danh_sach", ch).catch(function () { return null; })])
       .then(function (kq) {
-        var hs = kq[0] || {}, hn = kq[1], ten = hs.ten || "", bai = hs.baiTuan || [];
-        // Ngày đã có bài thật trong tuần này: tích xanh
-        var coBai = {}; bai.forEach(function (b) { if (b && b.ngay) coBai[String(b.ngay).slice(0, 10)] = true; });
-        var soNgay = 0;
-        $$("li", duong).forEach(function (li) { if (coBai[li.getAttribute("data-ngay")] && !li.classList.contains("hom-nay")) { li.classList.add("da-di"); soNgay++; } else if (coBai[li.getAttribute("data-ngay")]) soNgay++; });
+        var hs = kq[0] || {}, ds = kq[1], ten = hs.ten || "", bai = hs.baiTuan || [];
+        // Ngày đã có bài thật trong tuần này: tích xanh. Trước tuần 1 không tích ngày nào (bài làm trước khai giảng không tính vào tuần).
+        var coBai = {}; if (!truocTuan1) bai.forEach(function (b) { if (b && b.ngay) coBai[String(b.ngay).slice(0, 10)] = true; });
+        $$("li", duong).forEach(function (li) { if (coBai[li.getAttribute("data-ngay")] && !li.classList.contains("hom-nay")) li.classList.add("da-di"); });
+        var P = phieuCua(ds);
+        veTuan(P);
         if (truocTuan1) {
           $(".ga__nhin-lai").textContent = ngayDv ? "Tối nay 19:45 có Đề đầu vào. Bạn làm thật bình tĩnh, Kiên ở ngay bên cạnh!" : "Thứ Hai 14/12 tuần 1 bắt đầu. Kiên hẹn bạn ở buổi học đầu tiên nhé!";
         } else {
           $(".ga__nhin-lai").textContent = bai.length
             ? "Bảy ngày qua bạn đã làm " + bai.length + " phiếu. Mình đi tiếp nào!"
             : "Tuần " + soTuan + " đang chờ bạn. Mình bắt đầu từ việc đầu tiên dưới đây nhé!";
-          var de = hn && hn.de, m = de && /^tang3-tuan-(\d+)-(.+)-(\d+)$/.exec(de);
-          if (m) {
-            datThe1((MON[m[2]] || "Phiếu") + " · Tầng 3, phiếu " + m[3] + " tuần " + m[1], "Khoảng 25 phút · phiếu đang mở cho buổi học",
-              "Mở phiếu trong Bài của bạn", "Bắt đầu", LD + "?hom-nay=1");
-            var hinh = $("img", the[0]); if (hinh) hinh.src = "hinh/icon-tranh/" + (m[2] === "toan" ? "toan" : "luyen-de") + ".webp";
-          } else {
-            datThe1("Bài của bạn", "Phiếu của buổi tới sẽ mở đúng giờ học. Trong lúc chờ, bạn làm lại phiếu cũ để tiến bộ hơn lần đầu nhé.",
-              "Xem thực đơn tuần", "Mở Bài của bạn", LD, true);
-            var hinh2 = $("img", the[0]); if (hinh2) hinh2.src = "hinh/icon-tranh/luyen-de.webp";
-          }
         }
+        if (!ngayDv) theHomNay(P);
         xong(ten);
       }, function (e) {
         loi(e && /Đường dẫn chưa đúng/.test(e.message || "")

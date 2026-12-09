@@ -141,7 +141,7 @@ h1{font-size:28px;line-height:1.2;margin:0}
 <header class="tcc" data-thanh-cong-cu data-dang-o="phong-hoc" data-phong="ho-so"></header>
 <script src="/thanh-cong-cu/thanh-cong-cu.js"></script>
 <div class="trong dau-xem">
-  <div class="chon-xem" role="group" aria-label="Ai đang xem"><button aria-pressed="true" id="ten-ban-do">Bản đồ của An</button><a href="../index.html?man=ba-me" id="ba-me">Ba mẹ xem</a></div>
+  <div class="chon-xem" role="group" aria-label="Ai đang xem"><button aria-pressed="true" id="ten-ban-do">An xem</button><a href="../index.html?man=ba-me" id="ba-me">Ba mẹ xem</a></div>
 </div>
 <div class="trong" id="app"></div>
 <div id="lop"></div>
@@ -160,6 +160,8 @@ h1{font-size:28px;line-height:1.2;margin:0}
 </svg>
 <script src="a/chude.js"></script>
 <script src="https://luyende.tramtuduy.org/cau-hinh.js"></script>
+<script src="/phong-hoc/lich-khung-v2.js"></script>
+<script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="../so-that.js"></script>
 <script>
 taiHoSo(function chay(THAT){
@@ -175,7 +177,8 @@ var TUAN = 3, TEN = 'An';
 // Số thật (ld_ho_so): THAT = null là khách, xem bản mẫu An.
 if (THAT) {
   TEN = THAT.ten || 'bạn';
-  TUAN = Math.max(THAT.tuan || 0, CD.reduce(function(m, x){ return THAT.bac[x[0]] ? Math.max(m, x[3]) : m; }, 0));
+  // Tuần theo lịch học chung (tuan-hoc.js), cùng số với Phòng học, Hồ sơ (cô duyệt 09/12).
+  TUAN = window.TramTuan ? window.TramTuan().tuan : (THAT.tuan || 0);
 }
 var VUNG = [ // Hành trình xuyên Việt (cô duyệt 08/12): mỗi vùng là một nơi có thật làm đúng việc của môn
   { ten:'Ruộng bậc thang Toán', noi:'Mù Cang Chải', mau:'#D5E6C9', bo:'#A9C79A', x:520, y:12, gx:84.5, gy:83.6,
@@ -225,7 +228,7 @@ function hinh(b, w){ return '<svg viewBox="0 0 48 48" aria-hidden="true"' + (w ?
 var app = document.getElementById('app'), lop = document.getElementById('lop');
 if (THAT) {
   var dm = document.getElementById('dai-mau'); if (dm) dm.remove();
-  document.getElementById('ten-ban-do').textContent = 'Bản đồ của ' + TEN;
+  document.getElementById('ten-ban-do').textContent = TEN + ' xem';   // cùng nhãn với nút trên Hồ sơ (cô 09/12)
   document.title = 'Hành trình của ' + TEN;
 }
 
@@ -365,7 +368,23 @@ function veBanDo(){
   return '<div class="dau"><div><h1>Hành trình của ' + esc(TEN) + '</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
     duong() +
     '<div class="khung"><div><div class="dao rong" data-khoi="M1.2">' + daoSvg() + '</div><div class="dt-mon">' + theMonDt() + '</div></div>' +
-    '<div class="ben">' + loiKien() + chuGiai() + '</div></div>';
+    '<div class="ben">' + loiKien() + xuatPhat() + chuGiai() + '</div></div>';
+}
+/* Điểm xuất phát (Đề đầu vào) và từng Mốc, thi thử: so với chính bạn, mở bằng điều đã làm được (cô duyệt 09/12).
+   Bản học sinh không ghi "đúng 0 trên N": môn chưa có câu đúng thì ghi "điểm bắt đầu". */
+function xuatPhat(){
+  var dv = THAT && THAT.dauVao, ds = (THAT && THAT.moc) || [];
+  if (!THAT) return '';
+  if (!dv && !ds.length) return '<div class="kien xuat-phat" data-khoi="M1.5"><h3 style="font-size:16px;margin:0 0 6px">Điểm xuất phát</h3><p>Đề đầu vào là điểm xuất phát của bạn. Nộp bài xong, kết quả từng môn hiện ở đây; mỗi Mốc sau đó bạn so với chính mình.</p></div>';
+  var goc = {}; if (dv) dv.mon.forEach(function(m){ goc[m.mon] = m; });
+  var dong = function(m, so){ var g = so && goc[m.mon], len = g && g.tong && m.tong && m.dung * g.tong > g.dung * m.tong;
+    return '<li style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--vien)"><span>' + esc(m.mon) + '</span><b>' +
+      (m.dung ? m.dung + ' câu đúng' : 'điểm bắt đầu') + (len ? ' · ↑ vững hơn' : '') + '</b></li>'; };
+  var khoi = function(ten, x, so){ return '<p style="margin:10px 0 2px"><b>' + esc(ten) + '</b> · ' + esc(String(x.ngay || '').split('-').reverse().slice(0, 2).join('/')) + '</p><ul style="list-style:none;margin:0;padding:0">' +
+    x.mon.map(function(m){ return dong(m, so); }).join('') + '</ul>' + (x.choCham ? '<p class="phu" style="margin:4px 0 0">Cô đang chấm ' + x.choCham + ' câu tự luận.</p>' : ''); };
+  return '<div class="kien xuat-phat" data-khoi="M1.5"><h3 style="font-size:16px;margin:0">Điểm xuất phát và các Mốc</h3>' +
+    (dv ? khoi('Đề đầu vào', dv, false) : '') + ds.map(function(x){ return khoi(x.ten, x, true); }).join('') +
+    '<p class="phu" style="margin:8px 0 0">Mỗi Mốc bạn chỉ so với chính mình lúc xuất phát.</p></div>';
 }
 function veVung(){
   var v = VUNG[MON_CHON], ds = cua(MON_CHON);
