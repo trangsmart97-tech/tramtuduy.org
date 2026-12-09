@@ -34,7 +34,8 @@
     if (toG && 'IntersectionObserver' in window) {
       document.documentElement.classList.add('giam-dong');
       var oG = [].slice.call(toG.querySelectorAll('.o-mat')), gocG = toG.querySelector('.to-mat__goc');
-      var viecG = [].slice.call(document.querySelectorAll('.viec__muc, .phong__luoi a'));
+      var viecG = [].slice.call(document.querySelectorAll('.viec__muc, .phong__luoi a')).filter(function (el) {
+        return !(document.documentElement.classList.contains('hs-that') && (el.hasAttribute('data-sap-mo') || el.hasAttribute('data-chua-mat'))); });
       var soG = viecG.filter(coMat).length, demG = toG.querySelector('[data-giot]'), tongG = toG.querySelector('[data-giot-tong]');
       if (tongG) tongG.textContent = viecG.length;
       var xem = new IntersectionObserver(function (ds) {
@@ -65,7 +66,9 @@
   var loi = document.createElement('span'); loi.className = 'ong-noi'; ong.appendChild(loi);
   var to = document.querySelector('.to-mat'), toHinh = to && to.querySelector('.to-mat__to');
   var demGiot = document.querySelector('[data-giot]'), tongGiot = document.querySelector('[data-giot-tong]');
-  var nViec = dich.length - (to ? 1 : 0), daGhe = 0, daDo = 0, daChao = false, henTat = null;
+  // Học sinh thật (cô 09/12): phòng "Sắp mở" chưa có bài thì chưa tính vào tổ, để tổ đầy được và cây Trạm, Nơ-ron Nhí hiện ra thật.
+  function tinhMat(el) { return !(document.documentElement.classList.contains('hs-that') && (el.hasAttribute('data-sap-mo') || el.hasAttribute('data-chua-mat'))); }
+  var nViec = dich.filter(function (el) { return el !== to && tinhMat(el); }).length, daGhe = 0, daDo = 0, daChao = false, henTat = null;
   if (tongGiot) tongGiot.textContent = nViec;
   var oMat = to ? [].slice.call(to.querySelectorAll('.o-mat')) : [];
   // Ong, hạt pháo hoa, giọt mật bay trong một lớp phủ đúng bằng trang (cắt mép): ong bay sát đáy không làm trang dài ra rồi giật ngược (thử trên mạng 05/12)

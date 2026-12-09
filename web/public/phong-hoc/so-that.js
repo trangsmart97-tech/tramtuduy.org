@@ -105,7 +105,7 @@
   // Việc hôm nay: thẻ 1 chờ kho; thẻ 2, 3 bỏ chữ "tuần 3, bài 2" minh hoạ.
   var the = $$(".viec__muc");
   if (the[1]) { $("h3", the[1]).textContent = "Luyện nghe · bài nghe đang mở"; var an = $(".nut", the[1]); if (an) an.href = "https://luyennghe.tramtuduy.org/?vao=cho&ma=" + encodeURIComponent(ma); }  // vào thẳng bài đang chờ
-  if (the[2]) { $("h3", the[2]).textContent = "Từ vựng · 6 từ mới mỗi ngày"; }
+  if (the[2]) { $("h3", the[2]).textContent = "Từ vựng · 6 từ mới mỗi ngày"; the[2].setAttribute("data-chua-mat", ""); }   // phòng Từ vựng sắp mở: chưa tính vào tổ
   function datThe1(tieuDe, dong, toi, nut, href, vien, han) {
     var t = the[0]; if (!t) return;
     $("h3", t).textContent = tieuDe;
@@ -197,6 +197,22 @@
     }
   }
 
+  // Tổ ong tri thức bằng số thật (cô 09/12, LUẬT GIỌT MẬT 05/12): ô nào học thật trong 7 ngày qua, đạt từ 70 trên 100 trở lên, thì có mật.
+  // Phiếu hôm nay: có phiếu đạt làm hôm nay. Phòng Luyện đề: có phiếu đạt trong 7 ngày. Phòng Toán: có phiếu Toán đạt.
+  // Luyện nghe (thẻ và phòng): tuần này có bài nghe đạt (ln_doi_tai). Phòng sắp mở chưa tính.
+  function ngayMay(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function datMat(bai, nghe) {
+    var dat = function (b) { return !b.tong || b.dung / b.tong >= 0.7; };
+    var tu = ngayMay(new Date(Date.now() - 6 * 864e5)), hom = ngayMay(new Date());
+    var phieu = (bai || []).filter(function (b) { var n = String((b && b.ngay) || "").slice(0, 10); return b && n >= tu && !/nghe/i.test(b.mon || "") && dat(b); });
+    var t = nghe && (nghe.lichSu || []).filter(function (x) { return x.tuan === nghe.tuanNay; })[0];
+    var coNghe = !!(t && t.soBai > 0 && dat(t));
+    var phong = $$(".phong__luoi a");
+    var co = [[the[0], phieu.some(function (b) { return String(b.ngay).slice(0, 10) === hom; })], [the[1], coNghe],
+      [phong[0], phieu.length > 0], [phong[1], coNghe], [phong[3], phieu.some(function (b) { return /toán/i.test(b.mon || ""); })]];
+    co.forEach(function (x) { if (x[0] && x[1]) x[0].setAttribute("data-phut", x[0].getAttribute("data-phut-can") || "1"); });
+  }
+
   function xong(ten) {
     if (ten) $$("[data-ten-hoc-sinh]").forEach(function (e) { e.textContent = ten; });
     else {                                                    // chưa có tên: "Chào bạn!", không "Chào bạn bạn!"
@@ -228,7 +244,7 @@
   s.onload = function () {
     var ch = window.CAU_HINH;
     if (!ch || !window.fetch) { loi("Phòng học chưa kết nối được. Bạn tải lại trang giúp cô nhé."); return; }
-    Promise.all([goi("ld_ho_so", ch), goi("ld_danh_sach", ch).catch(function () { return null; })])
+    Promise.all([goi("ld_ho_so", ch), goi("ld_danh_sach", ch).catch(function () { return null; }), goi("ln_doi_tai", ch).catch(function () { return null; })])
       .then(function (kq) {
         var hs = kq[0] || {}, ds = kq[1], ten = hs.ten || "", bai = hs.baiTuan || [];
         // Ngày đã có bài thật trong tuần này: tích xanh. Trước tuần 1 không tích ngày nào (bài làm trước khai giảng không tính vào tuần).
@@ -244,6 +260,7 @@
             : "Tuần " + soTuan + " đang chờ bạn. Mình bắt đầu từ việc đầu tiên dưới đây nhé!";
         }
         if (!ngayDv) theHomNay(P);
+        datMat(bai, kq[2]);
         xong(ten);
       }, function (e) {
         loi(e && /Đường dẫn chưa đúng/.test(e.message || "")
