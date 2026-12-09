@@ -25,6 +25,11 @@
             dat("ttd-ma", ma); dat("ttd-loai", "hoc");
             if (navigator.standalone) { location.replace("/phong-hoc/"); return; }   // mở từ biểu tượng trên màn hình chính
           }
+          // Máy cũ đã có mã riêng của con (luyende-ma) mà chưa có ttd-loai: nhận luôn là máy học, ba mẹ không phải làm lại.
+          if (!/(?:^|;\s*)ttd-loai=/.test(document.cookie)) {
+            var cu = ""; try { cu = localStorage.getItem("luyende-ma") || ""; } catch (e) {}
+            if (/^[a-z0-9]{24,64}$/.test(cu)) { dat("ttd-ma", cu); dat("ttd-loai", "hoc"); }
+          }
           if (/(?:^|;\s*)ttd-loai=hoc(?:;|$)/.test(document.cookie) && location.pathname === "/" && (location.hash === "" || location.hash === "#")) location.replace("/phong-hoc/");
         } catch (e) {}
       })();

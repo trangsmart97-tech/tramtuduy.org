@@ -13,7 +13,7 @@
    Chương trình: Toán → toan.tramtuduy.org, Chinh phục lớp 6 → trang khoá; Viết, Ngữ pháp tạm nhảy khối trang chủ (chưa có trang con).
    Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá).
    LỐI VÀO BA NHÓM (cô Trang duyệt 09/12): nút vàng cuối thanh đổi theo máy (cookie chung ttd-loai, ttd-ten do trang "Máy này là máy nào" ghi):
-     máy khách → "Hẹn tư vấn" (Zalo cô Trang) · máy ba mẹ → "Hồ sơ của <tên>" (#/tai-khoan) · máy học → "Vào học, <tên>" (Phòng học)
+     máy khách → "Hẹn tư vấn" (Zalo cô Trang) · máy ba mẹ → "Hồ sơ của <tên>" (#/ho-so-con: thẳng tới hồ sơ học tập của con; "Trang ba mẹ" → #/tai-khoan) · máy học → "Vào học, <tên>" (Phòng học)
      · máy của cô → "Bàn làm việc". "Đăng nhập" là một lối đơn, chỉ hiện trên máy khách. Không còn trang Đăng ký.
      Điện thoại: nút vàng đứng trên thanh thay chỗ nút Phòng học.
    PHÒNG HỌC ▾ (bản đề xuất 08/12, chờ cô duyệt): ba ô lớn Bài của bạn · Phòng thi · Hồ sơ học tập, dải dưới: Phòng học của bạn, Luyện nghe.
@@ -63,17 +63,19 @@
    var c = docCookie("ttd-loai");
    if (c === "hoc" || c === "bame" || c === "co") return c;
    try {
-    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) return "bame";
+    // Máy đã có mã riêng của con (đã bấm "Mở phòng học của con trên máy này") là máy học, kể cả khi ba mẹ cũng đăng nhập ở đây.
     if (/^[a-z0-9]{24,64}$/.test(localStorage.getItem("luyende-ma") || "")) return "hoc";
+    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) return "bame";
    } catch (loi) { /* trình duyệt chặn lưu */ }
    if (/^[a-z0-9]{24,64}$/.test(docCookie("ttd-ma"))) return "hoc";
    return d.vai === "hoc-sinh" ? "hoc" : "khach";
   }
   var may = doanMay();
   var khach = may === "khach";
+  window.__tccKhach = khach;   // lời mời Zalo lịch sự chỉ dành cho khách mới
   var tenCon = ""; try { tenCon = decodeURIComponent(docCookie("ttd-ten")); } catch (loi) { /* bỏ qua */ }
   var NUT = may === "hoc" ? { ten: tenCon ? "Vào học, " + tenCon : "Vào học", href: phongHoc }
-          : may === "bame" ? { ten: "Hồ sơ của " + (tenCon || "con"), href: trangChu + "#/tai-khoan" }
+          : may === "bame" ? { ten: "Hồ sơ của " + (tenCon || "con"), href: trangChu + "#/ho-so-con" }
           : may === "co" ? { ten: "Bàn làm việc", href: trangChu + "#/nhan-su" }
           : { ten: "Hẹn tư vấn", href: ZALO };
   var phongHocMo = khach ? phongHoc + (phongHoc.indexOf("?") < 0 ? "?" : "&") + "mau=1" : phongHoc;   // khách đi thẳng vào Phòng học mẫu
@@ -144,7 +146,7 @@
         { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
     // Lối vào ba nhóm (09/12): Đăng nhập là một lối đơn, chỉ máy khách thấy. Nút vàng cuối thanh đổi theo máy.
-    { ma: "dang-nhap-don", ten: khach ? "Đăng nhập" : "", href: dangNhap },
+    { ma: "dang-nhap-don", ten: khach ? "Đăng nhập" : may === "bame" ? "Trang ba mẹ" : "", href: khach ? dangNhap : trangChu + "#/tai-khoan" },   // ba mẹ: mã QR, máy học của con
     { ma: "dang-ky", ten: NUT.ten, href: NUT.href }
   ];
 
@@ -326,7 +328,13 @@
    if (!choMa) choMa = fetch("https://pqildzyhzpudfkjinhyx.supabase.co/rest/v1/rpc/tk_ma_con", { method: "POST",
      headers: { "Content-Type": "application/json", apikey: "sb_publishable_A_TxFkSIx-evT5vTUEzp3w_vUIOH3l_", Authorization: "Bearer " + p.access_token }, body: "{}" })
     .then(function (r) { return r.ok ? r.json() : []; })
-    .then(function (ds) { var con = (ds || []).filter(function (c) { return c && HOP.test(c.ma || ""); })[0]; if (con) window.TramGhiMa(con.ma); return con ? con.ma : ""; },
+    .then(function (ds) { var con = (ds || []).filter(function (c) { return c && HOP.test(c.ma || ""); })[0]; if (con) {
+       // Máy chưa có mã của con mà ba mẹ đăng nhập: đây là máy ba mẹ (máy học thì đã có mã từ lúc ghép). Đánh dấu bame trước
+       // khi nhớ mã, để máy này không bị tính là máy học (lối vào ba nhóm 09/12).
+       if (!/(?:^|;\s*)ttd-loai=/.test(document.cookie)) document.cookie = "ttd-loai=bame; path=/; max-age=34560000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "") + (laMien ? "; domain=.tramtuduy.org" : "");
+       window.TramGhiMa(con.ma);
+      }
+      return con ? con.ma : ""; },
           function () { return ""; });
    choMa.then(function (x) { if (!x) choMa = null; cb(x); });
   };
@@ -346,6 +354,46 @@
   };
   document.addEventListener("click", mangMa, true);
   document.addEventListener("auxclick", mangMa, true);
+ }
+ // ===== Lời mời trò chuyện với cô Trang (cô Trang 09/12) =====
+ // Khách mới bấm "Hẹn tư vấn" (hay bất kỳ lối Zalo nào của cô) thì chưa mở Zalo ngay: hiện một lời mời lịch sự trước,
+ // ba mẹ bấm "Nhắn Zalo cho cô Trang" mới sang Zalo. Ba mẹ, học sinh, cô đã quen nên đi thẳng như cũ.
+ if (!window.__tccLoiMoi) {
+  window.__tccLoiMoi = true;
+  var ZALO_CO = "https://zalo.me/0703091449", hop = null;
+  var moLoiMoi = function () {
+   if (!hop) {
+    hop = document.createElement("dialog");
+    hop.className = "tcc-moi";
+    hop.setAttribute("aria-labelledby", "tcc-moi-ten");
+    hop.innerHTML =
+     '<form method="dialog" class="tcc-moi__khung">' +
+     '<button class="tcc-moi__dong" value="dong" aria-label="Đóng">×</button>' +
+     '<p class="tcc-moi__nho">Trạm Tư Duy · Cô Trang</p>' +
+     '<h2 id="tcc-moi-ten" class="tcc-moi__ten">Kính mời ba mẹ trò chuyện cùng cô Trang</h2>' +
+     '<p>Mỗi bạn nhỏ có một điểm xuất phát và một nhịp học riêng. Trước khi chọn lớp, cô Trang mong được lắng nghe ba mẹ kể về con: con đang học thế nào, con thích điều gì và điều gì đang làm con băn khoăn.</p>' +
+     '<p>Từ đó cô sẽ tư vấn cặn kẽ một lộ trình phù hợp riêng cho con. Buổi trò chuyện hoàn toàn nhẹ nhàng, ba mẹ không cần chuẩn bị gì trước.</p>' +
+     '<p class="tcc-moi__kenh">Zalo của cô Trang: <b>070 3091 449</b></p>' +
+     '<div class="tcc-moi__nut">' +
+     '<a class="tcc-moi__chinh" href="' + ZALO_CO + '" target="_blank" rel="noopener" data-tcc-moi-di>Nhắn Zalo cho cô Trang</a>' +
+     '<button class="tcc-moi__phu" value="dong">Để sau</button>' +
+     '</div></form>';
+    document.body.appendChild(hop);
+    hop.addEventListener("click", function (ev) {
+     if (ev.target === hop) hop.close();                                    // chạm ra ngoài khung thì đóng
+     if (ev.target.closest && ev.target.closest("[data-tcc-moi-di]")) setTimeout(function () { hop.close(); }, 300);
+    });
+   }
+   if (hop.showModal) hop.showModal(); else location.href = ZALO_CO;      // trình duyệt quá cũ: đi thẳng Zalo
+  };
+  window.TramLoiMoiZalo = moLoiMoi;
+  document.addEventListener("click", function (ev) {
+   if (!window.__tccKhach || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+   var a = ev.target && ev.target.closest && ev.target.closest('a[href^="https://zalo.me/0703091449"]');
+   if (!a || a.hasAttribute("data-tcc-moi-di")) return;
+   ev.preventDefault();
+   moLoiMoi();
+  }, true);
  }
  // Trang React tự gọi dung() (thẻ script có data-thanh-cong-cu-js) để còn dọn khi rời trang
  var the = document.currentScript;

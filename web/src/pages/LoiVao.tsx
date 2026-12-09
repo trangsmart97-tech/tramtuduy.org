@@ -251,6 +251,26 @@ function MaQr({ con, khiXong }: { con: ConMay; khiXong: () => void }) {
   );
 }
 
+// #/ho-so-con: nút vàng "Hồ sơ của <tên>" trên máy ba mẹ (cô Trang 09/12: bấm là tới ngay hồ sơ học tập của con,
+// không qua trang chào). Một con: đi thẳng hồ sơ. Nhiều con hay chưa có mã: về trang của ba mẹ để chọn.
+export function HoSoCon() {
+  const { sanSang, email, vai, con } = useNguoiDung();
+  const [het, setHet] = useState(false);
+  useEffect(() => {
+    if (!sanSang || !email || vai || con.length === 0) return;
+    sb.rpc("tk_ma_con").then(({ data }) => {
+      const ds = Array.isArray(data) ? (data as { id: string; ma: string | null }[]).filter((c) => c.ma) : [];
+      if (ds.length === 1 && con.length === 1) location.replace(`/hoc-sinh/ho-so/?ma=${encodeURIComponent(ds[0].ma!)}`);
+      else setHet(true);
+    }, () => setHet(true));
+  }, [sanSang, email, vai, con.length]);
+  if (!sanSang) return <div className="dang-tai">Đang mở hồ sơ của con…</div>;
+  if (!email) return <Navigate to="/dang-nhap" replace />;
+  if (vai) return <Navigate to="/nhan-su" replace />;
+  if (con.length === 0 || het) return <Navigate to="/tai-khoan" replace />;
+  return <div className="dang-tai">Đang mở hồ sơ của con…</div>;
+}
+
 export function TrangBaMe({ email, MatKhau, daDatMatKhau }: { email: string; MatKhau: React.ComponentType<{ daDat: boolean; email: string }>; daDatMatKhau: boolean }) {
   const { dangXuat } = useNguoiDung();
   const [ds, setDs] = useState<ConMay[] | null>(null);
@@ -275,7 +295,7 @@ export function TrangBaMe({ email, MatKhau, daDatMatKhau }: { email: string; Mat
   return (
     <main className="lv lv--rong">
       <h1>Chào ba mẹ bạn {tenChao}</h1>
-      <p className="nho" style={{ marginBottom: 18 }}>Máy này đã nhớ ba mẹ. Lần sau mở tramtuduy.org, bấm nút vàng “Hồ sơ của {ds.length === 1 ? ds[0].tenGoi : "con"}” là tới đây.</p>
+      <p className="nho" style={{ marginBottom: 18 }}>Máy này đã nhớ ba mẹ. Lần sau mở tramtuduy.org, bấm nút vàng “Hồ sơ của {ds.length === 1 ? ds[0].tenGoi : "con"}” là tới thẳng hồ sơ học tập của con; muốn ghép máy học hay xem máy nào đang học thì bấm “Trang ba mẹ” trên thanh công cụ.</p>
       {ds.map((c) => (
         <div className="lv-luoi" key={c.id} style={{ marginBottom: 16 }}>
           <MaQr con={c} khiXong={nap} />

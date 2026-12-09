@@ -110,6 +110,28 @@
       "Xem 8 phiếu của tuần 1", "Xem tuần 1", "#mot-tuan", true);
     var h0 = the[0] && $("img", the[0]); if (h0) h0.src = "hinh/icon-tranh/luyen-de.webp";
   }
+  // Ngày Đề đầu vào (thứ Tư 09/12, 19:45): thẻ đầu tiên đổi thành lối vào phòng thi, có đếm ngược (cô Trang 09/12).
+  var DV_MO = new Date("2026-12-09T19:45:00+07:00").getTime(), DV_HET = new Date("2026-12-09T22:45:00+07:00").getTime();
+  var ngayDv = Date.now() > DV_MO - 18 * 3600e3 && Date.now() < DV_HET;
+  function loiDv() {
+    var con = DV_MO - Date.now();
+    if (con <= 0) return "Phòng thi đang mở. Bạn vào ngay nhé!";
+    var g = Math.floor(con / 3600e3), p = Math.ceil((con % 3600e3) / 60000);
+    if (p === 60) { g++; p = 0; }
+    return "Phòng thi mở lúc 19:45, còn " + (g ? g + " giờ" : "") + (g && p ? " " : "") + (p || !g ? p + " phút" : "") + ".";
+  }
+  if (ngayDv) {
+    datThe1("Đề đầu vào · tối nay 19:45",
+      "Đo điểm xuất phát của bạn, không tính thắng thua. Chuẩn bị giấy nháp, bút chì và tai nghe cho phần nghe nhé.",
+      loiDv(), Date.now() >= DV_MO ? "Vào phòng thi ngay" : "Vào phòng thi", LD + "phong-thi.html", false);
+    var hDv = the[0] && $("img", the[0]); if (hDv) hDv.src = "hinh/icon-tranh/luyen-de.webp";
+    if (the[0]) the[0].setAttribute("data-loi", "{ten} ơi, tối nay 19:45 Kiên chờ bạn ở phòng thi nhé!");
+    var demDv = setInterval(function () {
+      if (Date.now() > DV_HET) { clearInterval(demDv); return; }
+      var p1 = the[0] && $$("p", the[0])[1]; if (p1) p1.textContent = loiDv();
+      var a1 = the[0] && $(".nut", the[0]); if (a1 && Date.now() >= DV_MO) a1.textContent = "Vào phòng thi ngay";
+    }, 20000);
+  }
 
   function xong(ten) {
     if (ten) $$("[data-ten-hoc-sinh]").forEach(function (e) { e.textContent = ten; });
@@ -150,7 +172,7 @@
         var soNgay = 0;
         $$("li", duong).forEach(function (li) { if (coBai[li.getAttribute("data-ngay")] && !li.classList.contains("hom-nay")) { li.classList.add("da-di"); soNgay++; } else if (coBai[li.getAttribute("data-ngay")]) soNgay++; });
         if (truocTuan1) {
-          $(".ga__nhin-lai").textContent = "Thứ Hai 14/12 tuần 1 bắt đầu. Kiên hẹn bạn ở buổi học đầu tiên nhé!";
+          $(".ga__nhin-lai").textContent = ngayDv ? "Tối nay 19:45 có Đề đầu vào. Bạn làm thật bình tĩnh, Kiên ở ngay bên cạnh!" : "Thứ Hai 14/12 tuần 1 bắt đầu. Kiên hẹn bạn ở buổi học đầu tiên nhé!";
         } else {
           $(".ga__nhin-lai").textContent = bai.length
             ? "Bảy ngày qua bạn đã làm " + bai.length + " phiếu. Mình đi tiếp nào!"
