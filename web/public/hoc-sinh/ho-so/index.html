@@ -607,7 +607,7 @@ function ve(){
   if (MAN === 'noi') { app.innerHTML = veNoi(); gan(); return; }
   var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe }[MAN] || veHoSo;
   var dau = MAN === 'ho-so'
-    ? '<div class="dau-hs"><div><h1>' + T('Hồ sơ học tập của ' + AN + '', 'Hồ sơ học tập của ' + AN + '') + '</h1><p class="phu">Tuần ' + TUAN + ' · ' + NGAY_NAY + ' · chỉ so ' + AN + ' với chính ' + AN + '</p></div>' +
+    ? '<div class="dau-hs"><div><h1>' + T('Hồ sơ học tập của ' + AN + '', 'Hồ sơ học tập của ' + AN + '') + '</h1><p class="phu">' + (TUAN < 1 ? 'Trước tuần 1' : 'Tuần ' + TUAN) + ' · ' + NGAY_NAY + ' · chỉ so ' + AN + ' với chính ' + AN + '</p></div>' +
       '<div class="chon-ai" role="group" aria-label="Ai đang xem" data-diem="B0" data-ten="Chọn người xem: ' + AN + ' hay ba mẹ"><button data-ai="con" aria-pressed="' + (AI === 'con') + '">' + AN + ' xem</button><button data-ai="ba-me" aria-pressed="' + (AI === 'ba-me') + '">Ba mẹ xem</button></div></div>'
     : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN) }[MAN] + '</h1></div>';
   app.innerHTML = dau + '<main class="than" id="khoi-' + MAN + '">' + f() + '</main>';
@@ -662,14 +662,23 @@ function thang(b, moi){ return '<div class="thang">' + [1,2,3,4].map(function(i)
 /* ---------- Trang hồ sơ: ba câu hỏi (đạt gì · đang ở đâu · nghẽn ở đâu) rồi bước tiếp ---------- */
 function oVuong(c){ return '<i class="ov b' + c.bac + (c.ng ? ' ng' : '') + '" title="' + esc(c.ten) + '"></i>'; }
 function cham(dung, tong, lop2){ var s = ''; for (var i = 0; i < tong; i++) s += '<i class="' + (i < dung ? 'd' : '') + '"></i>'; return '<span class="cham ' + (lop2 || '') + '" role="img" aria-label="' + dung + ' trên ' + tong + '">' + s + '</span>'; }
+var DV = THAT && THAT.dauVao, DV_TOI = Date.now() < Date.parse('2026-12-09T22:45:00+07:00') && Date.now() > Date.parse('2026-12-09T00:00:00+07:00');
+function ngayVN(d){ var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
 function veHoSo(){
   var n = HOC.length, tu2 = HOC.filter(function(c){ return c.bac >= 2; }).length;
   var len3 = demBac(HOC, 3) - TRUOC[3], moiHieu = HOC.filter(function(c){ return c.tuan === TUAN && c.bac >= 2; }).length;
   var sua = demLoiDung(), an = T('bạn', '' + AN + '');
   var nhip = tu2 / n >= .7 && NG_SO <= 3;
   if (THAT && !n) return '<section class="chao" data-diem="B1" data-ten="Câu tóm tắt đầu trang"><img src="img/' + (AI === 'ba-me' ? 'kien-vay-tay' : 'ong') + '.webp" alt="">' +
-    '<div><h2>' + T('Chào ' + esc(AN) + '! Hồ sơ của bạn bắt đầu từ buổi học đầu tiên.', 'Hồ sơ của ' + esc(AN) + ' bắt đầu từ buổi học đầu tiên.') + '</h2>' +
-    '<p>Buổi đầu tiên là <b>thứ Hai 14/12</b>. Mỗi phiếu ' + T('bạn', esc(AN)) + ' làm xong sẽ hiện ở đây: chủ đề đã học, bậc của từng chủ đề, chỗ cần gỡ và sổ lỗi.</p></div></section>' +
+    (DV ? '<div><h2>' + T('Chào ' + esc(AN) + '! Bạn đã xuất phát bằng Đề đầu vào.', 'Hồ sơ của ' + esc(AN) + ' bắt đầu từ Đề đầu vào.') + '</h2>' +
+      '<p>' + T('Bạn', esc(AN)) + ' làm Đề đầu vào ngày <b>' + ngayVN(DV.ngay) + '</b>. Đây là điểm xuất phát để cô biết bắt đầu từ đâu cho từng môn, không phải điểm xếp hạng. Từ buổi học đầu tiên, <b>thứ Hai 14/12</b>, mỗi phiếu sẽ hiện thêm ở đây.</p></div>'
+    : '<div><h2>' + T('Chào ' + esc(AN) + '! Hồ sơ của bạn bắt đầu từ Đề đầu vào.', 'Hồ sơ của ' + esc(AN) + ' bắt đầu từ Đề đầu vào.') + '</h2>' +
+      '<p>' + (DV_TOI ? '<b>Tối nay 19:45</b> ' + T('bạn', esc(AN)) + ' làm Đề đầu vào. Nộp bài xong, kết quả từng môn hiện ngay ở đây.' : 'Khi ' + T('bạn', esc(AN)) + ' nộp Đề đầu vào, kết quả từng môn hiện ngay ở đây.') +
+      ' Từ buổi học đầu tiên, <b>thứ Hai 14/12</b>, mỗi phiếu làm xong sẽ thêm vào: chủ đề đã học, bậc của từng chủ đề, chỗ cần gỡ và sổ lỗi.</p></div>') + '</section>' +
+    (DV ? '<section class="khoi" data-diem="B1.dv" data-ten="Kết quả Đề đầu vào"><h2>Đề đầu vào <small>' + ngayVN(DV.ngay) + ' · số câu đúng theo từng môn</small></h2>' +
+      DV.mon.map(function(m){ return '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--vien)"><b style="min-width:150px">' + esc(m.mon) + '</b>' + cham(m.dung, m.tong) + '<span style="min-width:120px;text-align:right">' + m.dung + ' trên ' + m.tong + ' câu</span></div>'; }).join('') +
+      (DV.choCham ? '<p class="nho" style="margin:10px 0 0">Còn ' + DV.choCham + ' câu tự luận cô đang chấm; chấm xong, số ở đây tự cập nhật.</p>' : '') +
+      '<p class="nho" style="margin:8px 0 0">Cô dùng kết quả này để chọn chỗ cần củng cố cho ' + T('bạn', esc(AN)) + ' trong những tuần đầu.</p></section>' : '') +
     (NGHE && NGHE.soBai ? '<nav class="xem-them" aria-label="Xem thêm"><button data-man="nghe"><b>Đôi tai của bạn</b><span>' + NGHE.soBai + ' bài nghe</span></button></nav>' : '');
 
   var chao = '<section class="chao" data-diem="B1" data-ten="Câu tóm tắt đầu trang">' +

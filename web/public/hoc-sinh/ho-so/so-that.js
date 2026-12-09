@@ -1,7 +1,7 @@
 /* Số thật cho Hồ sơ học tập và Hành trình (cô Trang chốt 08/12/2026).
    Mã học sinh: ?ma=<mã luyende> lần đầu, sau đó máy nhớ ở "luyende-ma" (cùng khoá với luyende và thanh công cụ).
    - Không có mã (khách) hoặc ?mau=1: chay(null) → bản mẫu bạn An, giữ dải "Bản mẫu".
-   - Có mã: gọi ld_ho_so → chay(soLieu). Chưa làm bài nào thì trang của chính bạn còn trống, Kiên hẹn 14/12.
+   - Có mã: gọi ld_ho_so → chay(soLieu). Chưa có chủ đề nào thì trang hiện kết quả Đề đầu vào (ld_dau_vao) hoặc hẹn Đề đầu vào, rồi buổi học 14/12.
    Không gửi dữ liệu học sinh đi đâu khác ngoài kho Supabase của Trạm. */
 (function () {
   "use strict";
@@ -39,12 +39,14 @@
     }
     // Phần nghe (ln_doi_tai) gọi song song; lỗi thì để trống, không chặn hồ sơ.
     var nghe = goi("ln_doi_tai").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+    // Kết quả Đề đầu vào (ld_dau_vao, cô Trang 09/12): lỗi thì để trống.
+    var dv = goi("ld_dau_vao").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     goi("ld_ho_so").then(function (r) {
       return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || "Kho dữ liệu chưa trả lời."); return d; });
     }).then(function (d) {
       d.bac = d.bac || {}; d.truoc = d.truoc || [0, 0, 0, 0, 0]; d.nghen = d.nghen || {}; d.kyNang = d.kyNang || {};
       d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
-      return nghe.then(function (n) { d.nghe = n && typeof n === "object" ? n : null; chay(d); });
+      return Promise.all([nghe, dv]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null; chay(d); });
     }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });
     }
   };
