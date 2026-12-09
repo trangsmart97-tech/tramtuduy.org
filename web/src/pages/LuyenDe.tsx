@@ -52,7 +52,8 @@ export default function LuyenDe() {
   const [dsDe, setDsDe] = useState<De[] | null>(null);
   const [maDe, setMaDe] = useState<string>("");
   const [thamSo] = useSearchParams();
-  const [tab, setTab] = useState<"luot" | "duong-dan" | "may-hoc">(thamSo.get("the") === "may-hoc" ? "may-hoc" : "luot");
+  const theDau = thamSo.get("the");
+  const [tab, setTab] = useState<"luot" | "ket-qua" | "duong-dan" | "may-hoc">(theDau === "may-hoc" ? "may-hoc" : theDau === "ket-qua" ? "ket-qua" : "luot");
   const [loi, setLoi] = useState<string | null>(null);
   useEffect(() => {
     goi<De[]>("ld_co_de_thi").then((ds) => { setDsDe(ds); if (ds[0]) setMaDe(ds[0].ma); }).catch((e) => setLoi(e.message));
@@ -84,11 +85,13 @@ export default function LuyenDe() {
         )}
         <div className="the-vai" role="tablist">
           <button role="tab" aria-selected={tab === "luot"} className={tab === "luot" ? "dang" : ""} onClick={() => setTab("luot")}>Lượt thi và chấm bài</button>
+          <button role="tab" aria-selected={tab === "ket-qua"} className={tab === "ket-qua" ? "dang" : ""} onClick={() => setTab("ket-qua")}>Gửi kết quả cho ba mẹ</button>
           <button role="tab" aria-selected={tab === "duong-dan"} className={tab === "duong-dan" ? "dang" : ""} onClick={() => setTab("duong-dan")}>Đường dẫn riêng</button>
           <button role="tab" aria-selected={tab === "may-hoc"} className={tab === "may-hoc" ? "dang" : ""} onClick={() => setTab("may-hoc")}>Máy học</button>
         </div>
       </div></section>
       {tab === "luot" && maDe && <LuotVaCham maDe={maDe} />}
+      {tab === "ket-qua" && maDe && <KetQuaBaMe maDe={maDe} />}
       {tab === "duong-dan" && <DuongDan maDe={maDe} />}
       {tab === "may-hoc" && <MayHoc />}
     </main>
@@ -222,6 +225,87 @@ function TheCham({ c, cau, daLuu }: { c: DongCham; cau?: { so: number; phan: str
         {c.nguoiCham && tt === "" && <span className="rat-nho">Đã chấm: {c.diem} điểm</span>}
       </div>
     </form>
+  );
+}
+
+// Gửi kết quả cho ba mẹ (cô Trang giao 09/12/2026): mỗi bạn một tin soạn sẵn từ ld_co_ket_qua (số câu đúng theo môn,
+// điểm và nhận xét câu cô chấm). Cô sửa lời nếu cần, chép, gửi Zalo cho đúng gia đình SAU KHI cô Trang duyệt.
+// Không phần trăm, không tổng điểm xếp hạng (hồ sơ ít áp lực). Trang không tự gửi gì.
+type KetQuaBan = { maHs: string; hoTen: string; tenGoi: string; nop: string; nopMuon: boolean; coGiaDinh: boolean; choCham: number;
+  mon: { mon: string; dung: number; tong: number }[]; phanViet: { maCau: string; mon: string; daCham: boolean; diem: number | null; toiDa: number; nhanXet: string | null }[] };
+const THU_TU_MON = ["Toán", "Tiếng Việt", "Tiếng Anh", "Khoa học", "Lịch sử và Địa lý"];
+function soanTin(k: KetQuaBan, tenDe: string, ngay: string): string {
+  const mon = [...k.mon].sort((a, b) => (THU_TU_MON.indexOf(a.mon) + 99) % 99 - (THU_TU_MON.indexOf(b.mon) + 99) % 99);
+  const dong = [
+    `Chào ba mẹ bạn ${k.tenGoi},`,
+    `Trạm gửi ba mẹ kết quả ${tenDe} của bạn ${k.tenGoi} (${ngay}). Đây là điểm xuất phát của bạn: từ nay mỗi Mốc, Trạm so với chính bạn hôm nay để thấy bạn tiến lên thế nào, không so với bạn khác.`,
+    "",
+    "Phần trắc nghiệm và điền đáp án (số câu đúng):",
+    ...mon.map((m) => `• ${m.mon}: ${m.dung}/${m.tong} câu`),
+  ];
+  // Phần viết gộp theo môn: một dòng tổng điểm, kèm các lời nhận xét của cô (tin ngắn, ba mẹ dễ đọc).
+  const viet = new Map<string, { diem: number; toiDa: number; nx: string[] }>();
+  k.phanViet.filter((v) => v.daCham).forEach((v) => {
+    const g = viet.get(v.mon) ?? { diem: 0, toiDa: 0, nx: [] };
+    g.diem += Number(v.diem ?? 0); g.toiDa += Number(v.toiDa ?? 0); if (v.nhanXet) g.nx.push(v.nhanXet.trim());
+    viet.set(v.mon, g);
+  });
+  if (viet.size) {
+    dong.push("", "Phần viết cô chấm:");
+    [...viet.entries()].sort((a, b) => (THU_TU_MON.indexOf(a[0]) + 99) % 99 - (THU_TU_MON.indexOf(b[0]) + 99) % 99)
+      .forEach(([mon, g]) => dong.push(`• ${mon}: ${String(g.diem).replace(".", ",")}/${g.toiDa} điểm.${g.nx.length ? ` Cô nhận xét: ${g.nx.join(" ")}` : ""}`));
+  }
+  dong.push("", k.coGiaDinh
+    ? `Ba mẹ xem lại trong hồ sơ học tập của ${k.tenGoi}: mở tramtuduy.org, bấm nút vàng “Hồ sơ của ${k.tenGoi}”.`
+    : `Hồ sơ học tập của ${k.tenGoi} trên tramtuduy.org sẽ mở cho ba mẹ khi ba mẹ nhận thư mời của Trạm.`,
+    "Ba mẹ cần hỏi thêm, cứ nhắn Trạm qua Zalo nhé. Cảm ơn ba mẹ.");
+  return dong.join("\n");
+}
+
+function KetQuaBaMe({ maDe }: { maDe: string }) {
+  const [ds, setDs] = useState<KetQuaBan[] | null>(null);
+  const [d, setD] = useState<ChiTietDe | null>(null);
+  const [loi, setLoi] = useState<string | null>(null);
+  useEffect(() => {
+    setDs(null); setLoi(null);
+    Promise.all([goi<KetQuaBan[]>("ld_co_ket_qua", { p_de: maDe }), goi<ChiTietDe>("ld_co_luot", { p_de: maDe })])
+      .then(([a, b]) => { setDs(a); setD(b); }).catch((e) => setLoi(e.message));
+  }, [maDe]);
+  if (loi) return <div className="dang-tai">Không tải được kết quả: {loi}</div>;
+  if (!ds || !d) return <div className="dang-tai">Đang tải kết quả…</div>;
+  const tenDe = d.de.tieuDe.replace(/^Đề đầu vào.*$/i, "Đề đầu vào");
+  const ngay = new Date(d.de.mo).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const xong = ds.filter((k) => k.choCham === 0).length;
+  return (
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Gửi kết quả cho ba mẹ</h2><span className="nguon">{xong}/{ds.length} bạn đã chấm xong</span></div>
+      <p className="gt nho">Mỗi bạn một tin soạn sẵn: số câu đúng theo môn và điểm, nhận xét câu cô chấm. Trang không tự gửi. Cô chỉ chép tin khi bạn đã chấm xong <b>và cô Trang đã duyệt</b>, rồi gửi Zalo riêng cho đúng gia đình. Cô sửa lời ngay trong khung nếu cần. Điểm đã tự vào hồ sơ học tập của bạn, cô không phải nhập lại.</p>
+      {ds.length === 0 && <p className="nho">Chưa bạn nào nộp bài đề này.</p>}
+      <div style={{ display: "grid", gap: 14 }}>
+        {ds.map((k) => <TheTin key={k.maHs} k={k} tin={soanTin(k, tenDe, ngay)} />)}
+      </div>
+    </div></section>
+  );
+}
+
+function TheTin({ k, tin }: { k: KetQuaBan; tin: string }) {
+  const [chu, setChu] = useState(tin);
+  const [daChep, setDaChep] = useState(false);
+  useEffect(() => { setChu(tin); }, [tin]);
+  const chep = async () => { try { await navigator.clipboard.writeText(chu); setDaChep(true); } catch { window.prompt("Cô chép tin này:", chu); } };
+  return (
+    <div className="the" style={{ padding: 18 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <strong>{k.hoTen} <span className="rat-nho">{k.maHs}</span></strong>
+        <span className="nho">{k.choCham > 0 ? `Còn ${k.choCham} câu chờ cô chấm` : "Đã chấm xong"}{k.nopMuon ? " · nộp sau giờ" : ""}{k.coGiaDinh ? "" : " · chưa có tài khoản ba mẹ"}</span>
+      </div>
+      <label className="rat-nho" htmlFor={`tin-${k.maHs}`} style={{ display: "block", marginTop: 8 }}>Tin gửi ba mẹ (Zalo)</label>
+      <textarea id={`tin-${k.maHs}`} className="o-nhap" rows={12} value={chu} onChange={(e) => { setChu(e.target.value); setDaChep(false); }} style={{ padding: "10px 12px", resize: "vertical", fontSize: 15, lineHeight: 1.5 }} />
+      <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+        <button className="nut" type="button" onClick={chep} disabled={k.choCham > 0}>{daChep ? "Đã chép tin" : "Chép tin"}</button>
+        {k.choCham > 0 && <span className="rat-nho">Chấm xong các câu còn lại ở thẻ “Lượt thi và chấm bài” thì tin mới chép được.</span>}
+      </div>
+    </div>
   );
 }
 
