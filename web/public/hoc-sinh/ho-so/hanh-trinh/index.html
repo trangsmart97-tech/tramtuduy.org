@@ -28,7 +28,9 @@ h1{font-size:28px;line-height:1.2;margin:0}
 .ve-lai{border:0;background:none;color:var(--cham);font-weight:600;min-height:44px;padding:0}
 
 /* Con đường 26 tuần */
-.duong{background:#fff;border:1px solid var(--vien);border-radius:20px;padding:10px 12px 6px;overflow-x:auto}
+.duong{background:#fff;border:1px solid var(--vien);border-radius:20px;padding:10px 12px 8px}
+.duong__cuon{overflow-x:auto}
+.duong__dong{margin:2px 4px 0;font-size:13px;line-height:1.45;color:#6A5F7C}
 .duong svg{display:block;min-width:760px;width:100%;height:auto}
 
 /* Bản đồ đảo + lời Kiên */
@@ -252,8 +254,9 @@ function duong(){
   var tMoc = Object.keys(MOC).map(Number).filter(function(t){ return t > TUAN; })[0];
   var dong = TUAN < 1 ? (THAT && THAT.dauVao ? 'Đã xuất phát bằng Đề đầu vào · Trạm đầu tiên mở thứ Hai 14/12' : 'Xuất phát bằng Đề đầu vào 09/12 · Trạm đầu tiên mở thứ Hai 14/12')
     : 'Tuần ' + TUAN + ' / 26 · Bạn đang ở đây' + (tMoc ? ', còn ' + (tMoc - TUAN) + ' tuần nữa tới ' + MOC[tMoc] : '');
-  s += '<text x="' + x0 + '" y="128" font-size="13" fill="#6A5F7C">' + dong + '</text>';
-  return '<div class="duong" data-khoi="M1.1" aria-label="Con đường 26 tuần, ' + (TUAN < 1 ? 'chưa bắt đầu' : 'bạn đang ở tuần ' + TUAN) + '"><svg viewBox="0 0 960 136" role="img">' + s + '</svg></div>';
+  // Dòng chú thích là chữ thường dưới hình (không nằm trong SVG): điện thoại tự xuống hàng, không bị cắt khi hình cuộn ngang (09/12).
+  return '<div class="duong" data-khoi="M1.1" aria-label="Con đường 26 tuần, ' + (TUAN < 1 ? 'chưa bắt đầu' : 'bạn đang ở tuần ' + TUAN) + '"><div class="duong__cuon"><svg viewBox="0 0 960 116" role="img">' + s + '</svg></div>' +
+    '<p class="duong__dong">' + dong + '</p></div>';
 }
 
 /* ---------- Một Trạm vẽ trong SVG ---------- */
