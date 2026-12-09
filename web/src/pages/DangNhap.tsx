@@ -64,9 +64,9 @@ export function DangNhap() {
   );
 }
 
-function MatKhau({ daDat }: { daDat: boolean }) {
+function MatKhau({ daDat, email }: { daDat: boolean; email: string }) {
   const [m1, setM1] = useState(""), [m2, setM2] = useState("");
-  const [tt, setTt] = useState<"nhap" | "dang-luu" | "xong" | "loi">("nhap");
+  const [tt, setTt] = useState<"nhap" | "dang-luu" | "xong" | "loi" | "het-phien" | "da-gui">("nhap");
   const [loi, setLoi] = useState("");
   const [mo, setMo] = useState(!daDat);
   const luu = async (e: React.FormEvent) => {
@@ -74,10 +74,29 @@ function MatKhau({ daDat }: { daDat: boolean }) {
     if (m1.length < 8) { setTt("loi"); setLoi("Mật khẩu cần ít nhất 8 ký tự."); return; }
     if (m1 !== m2) { setTt("loi"); setLoi("Hai ô mật khẩu chưa giống nhau."); return; }
     setTt("dang-luu");
+    // Phiên đã hết trên máy này (hết hạn, hay bị đăng xuất ở thẻ khác): báo bằng lời dễ hiểu và cho gửi lại thư đăng nhập (cô Trang 09/12).
+    const { data: ph } = await sb.auth.getSession();
+    if (!ph.session) { setTt("het-phien"); return; }
     const { error } = await sb.auth.updateUser({ password: m1, data: { da_dat_mat_khau: true } });
+    if (error && /session|refresh token|jwt/i.test(error.message)) { setTt("het-phien"); return; }
     if (error) { setTt("loi"); setLoi(/same|different/i.test(error.message) ? "Mật khẩu mới trùng mật khẩu cũ. Ba mẹ chọn mật khẩu khác." : `Chưa lưu được: ${error.message}`); }
     else { setTt("xong"); setM1(""); setM2(""); }
   };
+  const guiLai = async () => {
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/`, shouldCreateUser: false } });
+    if (error) { setTt("het-phien"); setLoi(/rate|seconds/i.test(error.message) ? "Trạm vừa gửi thư cho email này. Ba mẹ đợi 1 phút rồi bấm lại nhé." : "Chưa gửi được thư. Ba mẹ thử lại sau ít phút hoặc nhắn cô Trang."); }
+    else setTt("da-gui");
+  };
+  if (tt === "het-phien" || tt === "da-gui") return (
+    <div className="the" style={{ marginBottom: 16 }}>
+      <h3>Phiên đăng nhập trên máy này đã hết</h3>
+      {tt === "da-gui"
+        ? <p className="nho">Trạm đã gửi thư tới {email}. Ba mẹ mở thư <b>trên chính máy này</b>, bấm nút trong thư, trang Tài khoản sẽ mở lại để đặt mật khẩu.</p>
+        : <><p className="nho">Để giữ an toàn, mỗi lần vào chỉ dùng được trong một thời gian. Ba mẹ bấm nút dưới, Trạm gửi thư đăng nhập lại tới {email}.</p>
+          {loi && <p role="alert" className="nho" style={{ margin: "0 0 8px" }}>{loi}</p>}
+          <button className="nut" type="button" onClick={guiLai}>Gửi thư đăng nhập lại</button></>}
+    </div>
+  );
   if (tt === "xong") return <div className="the" style={{ marginBottom: 16 }}><h3>Đã lưu mật khẩu</h3><p className="nho">Lần sau ba mẹ đăng nhập bằng email và mật khẩu vừa đặt.</p></div>;
   if (!mo) return <p className="nho" style={{ marginBottom: 16 }}><button className="nut vien" type="button" onClick={() => setMo(true)}>Đổi mật khẩu</button></p>;
   return (
@@ -117,7 +136,7 @@ export function TaiKhoan() {
     <main><div className="khung" style={{ padding: "40px 20px 60px" }}>
       <h1 style={{ fontSize: 30 }}>Xin chào</h1>
       <p className="nho">Đang đăng nhập bằng {email}.</p>
-      <MatKhau daDat={daDatMatKhau} />
+      <MatKhau daDat={daDatMatKhau} email={email} />
       {vai && (<div className="the" style={{ marginBottom: 16 }}><h3>{vai.ho_ten}</h3><p className="nho">{vai.mo_ta_vai}{vai.quan_tri ? " · Quản trị toàn quyền" : ""}</p><Link className="nut" to="/nhan-su">Mở bàn làm việc</Link></div>)}
       {con.length > 0 && (<div className="the"><h3>Con của ba mẹ</h3>{con.map((c) => {
         const m = maCon.find((x) => x.id === c.id)?.ma;

@@ -43,7 +43,14 @@ export function NguoiDungProvider({ children }: { children: ReactNode }) {
       nap(s?.user.email ?? null, daDat(s?.user));
       if (ev === "SIGNED_IN" && coMa) toi("#/tai-khoan");
     });
-    return () => sub.subscription.unsubscribe();
+    // Phiên có thể hết ở thẻ khác hay trang khác cùng máy (cô Trang 09/12: phụ huynh bạn Tuệ Phương gặp "Auth session missing!").
+    // Đọc lại phiên khi kho phiên đổi hoặc ba mẹ quay lại thẻ này, để trang không còn hiện "đang đăng nhập" khi phiên đã hết.
+    const xemLai = () => { sb.auth.getSession().then(({ data }) => nap(data.session?.user.email ?? null, daDat(data.session?.user))); };
+    const khiKhoDoi = (e: StorageEvent) => { if (!e.key || /^sb-.*-auth-token$/.test(e.key)) xemLai(); };
+    const khiHien = () => { if (!document.hidden) xemLai(); };
+    window.addEventListener("storage", khiKhoDoi);
+    document.addEventListener("visibilitychange", khiHien);
+    return () => { sub.subscription.unsubscribe(); window.removeEventListener("storage", khiKhoDoi); document.removeEventListener("visibilitychange", khiHien); };
   }, []);
   const dangXuat = async () => { await sb.auth.signOut(); location.hash = "#/"; };
   return <Ctx.Provider value={{ ...st, dangXuat }}>{children}</Ctx.Provider>;

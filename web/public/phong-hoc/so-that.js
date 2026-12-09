@@ -30,27 +30,15 @@
   try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) coPhien = true; } catch (e) {}
   if (!coPhien) { khachXem(); return; }
   html.classList.add("hs-cho");                              // giấu dải khách và lời chào trong lúc hỏi mã, không loé "An"
+  // Hỏi mã qua thanh công cụ chung (window.TramMa: chỉ ĐỌC phiên, không làm mới phiên).
+  // Bản 08/12 nạp thư viện Supabase riêng ở đây; thư viện ấy tự làm mới phiên song song với trang Tài khoản và có thể làm mất phiên
+  // của ba mẹ (lỗi "Auth session missing!" 09/12), nên đã bỏ.
   function veKhach() { html.classList.remove("hs-cho"); khachXem(); }
-  var thuVien = document.createElement("script");
-  thuVien.src = "supabase-2.119.1.js";                       // bản UMD của @supabase/supabase-js, cùng bản trang React đang dùng
-  thuVien.onerror = veKhach;
-  thuVien.onload = function () {
-    try {
-      var sb = window.supabase.createClient("https://pqildzyhzpudfkjinhyx.supabase.co", "sb_publishable_A_TxFkSIx-evT5vTUEzp3w_vUIOH3l_",
-        { auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false } });   // cùng chỗ lưu phiên với trang React; getSession tự làm mới phiên đã hết hạn và ghi lại
-      sb.auth.getSession().then(function (r) {
-        if (!r.data || !r.data.session) throw new Error("chưa đăng nhập");
-        return sb.rpc("tk_ma_con");
-      }).then(function (r) {
-        var con = (r.data || []).filter(function (c) { return c && HOP.test(c.ma || ""); });
-        if (!con.length) throw new Error("chưa có con");
-        ma = con[0].ma;                                      // nhiều con: lấy bạn đầu tiên (ba mẹ đổi bạn ở trang Tài khoản)
-        try { localStorage.setItem(KHOA, ma); } catch (e) {}
-        html.classList.remove("hs-cho"); hocSinh();
-      }).catch(veKhach);
-    } catch (e) { veKhach(); }
-  };
-  document.head.appendChild(thuVien);
+  if (!window.TramMa) { veKhach(); return; }
+  window.TramMa(function (m) {
+    if (!HOP.test(m || "")) { veKhach(); return; }
+    ma = m; html.classList.remove("hs-cho"); hocSinh();
+  });
   return;
 
   function hocSinh() {
