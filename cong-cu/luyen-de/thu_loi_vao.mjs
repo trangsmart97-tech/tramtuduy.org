@@ -20,6 +20,7 @@ const may = () => db.exec(`reset role; select set_config('request.jwt.claims','{
 
 await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, encrypted_password text default '', last_sign_in_at timestamptz);
 grant usage on schema auth to anon, authenticated; grant execute on function auth.jwt() to anon, authenticated;
 grant usage on schema public to anon, authenticated;`);
 const mig = path.join(REPO, "supabase/migrations");
@@ -148,6 +149,24 @@ r = await goi("tk_xin_link", " Me.Mot@vi-du.test "); kiem(r.kq?.gui === true, "p
 r = await goi("tk_xin_link", "me.mot@vi-du.test"); kiem(r.kq?.gui === false, "trong 60 giây: không gửi lần hai", r);
 r = await goi("tk_xin_link", "co.day@vi-du.test"); kiem(r.kq?.gui === true, "cô trong đội ngũ: gửi", r);
 r = await goi("tk_xin_link", "khong-dung-dang"); kiem(r.kq?.gui === false, "sai dạng: không gửi", r);
+
+console.log("7. Thư mời theo nhóm: máy chủ tự chọn lời thư");
+await goc(`insert into auth.users (email) values ('me.mot@vi-du.test')`);
+await la("co.giaovu@vi-du.test");
+ds = (await goi("tk_co_gia_dinh")).kq;
+kiem(ds.find(x => x.hocSinhId === hsMot)?.nhom === "chua_co_may", "có tài khoản, chưa máy học: chua_co_may", ds);
+kiem(ds.find(x => x.hocSinhId === hsHai)?.nhom === "moi", "chưa có tài khoản: moi", ds);
+r = await goi("tk_co_them_vao_lop", "Trần Văn Ba", "me.ba@vi-du.test"); const hsBa = r.kq?.hocSinhId;
+await goc(`insert into public.may_hoc (hoc_sinh_id, ma_may, mo_ta) values ($1, '${"c".repeat(20)}', 'iPad')`, [hsBa]);
+await la("co.giaovu@vi-du.test");
+ds = (await goi("tk_co_gia_dinh")).kq;
+kiem(ds.find(x => x.hocSinhId === hsBa)?.trangThai === "chua_gui", "đã có máy học mà chưa nhận thư: vẫn chua_gui (nhận thư nâng cấp)", ds);
+await goc(`insert into auth.users (email) values ('ba.hai@vi-du.test')`);
+await la("co.giaovu@vi-du.test");
+r = await goi("tk_co_tao_moi", hsHai, "ba.hai@vi-du.test");
+kiem(r.kq?.nhom === "da_co_may" && r.kq.soMay === 1, "có tài khoản và máy học: da_co_may", r);
+await la("me.mot@vi-du.test");
+r = await goi("tk_co_gia_dinh"); kiem(!!r.loi, "ba mẹ không xem danh sách gia đình", r);
 
 console.log(`\nKẾT QUẢ: ${soDat} đạt, ${soLoi} sai`);
 process.exit(soLoi ? 1 : 0);

@@ -71,16 +71,42 @@ ${nut(link, "Vào Trạm Tư Duy")}${phu("Nút dùng một lần, trong 1 giờ.
   await guiThu(email, "Link vào Trạm Tư Duy", chu, html);
 }
 
-async function thuMoi(email: string, tenGoi: string, link: string) {
-  const truocBuoiDau = Date.now() < Date.parse("2026-12-14T00:00:00+07:00");
-  const cau = `Bạn ${tenGoi} đã có chỗ ở lớp Chinh phục lớp 6. Phòng học của bạn đã sẵn sàng` + (truocBuoiDau ? ", buổi đầu là thứ Hai 14/12." : ".");
-  const chu = [`Chào ba mẹ bạn ${tenGoi},`, "", cau, "", `Mở phòng học của ${tenGoi}:`, link, "",
-    "Không cần tạo tài khoản, không cần mật khẩu. Bấm link trên điện thoại hay iPad đều được. Link dùng được trong 7 ngày.",
-    `Cần giúp, ba mẹ nhắn Zalo cô Trang: ${ZALO}.`].join("\n");
-  const html = vo(`<p style="margin-top:18px">Chào ba mẹ bạn ${thoat(tenGoi)},</p><p>${thoat(cau).replace("Chinh phục lớp 6", "<b>Chinh phục lớp 6</b>")}</p>
-${nut(link, `Mở phòng học của ${tenGoi}`)}${phu("Không cần tạo tài khoản, không cần mật khẩu. Bấm nút trên điện thoại hay iPad đều được. Nút dùng được trong 7 ngày.")}
-<p style="font-size:15px;color:#5d5670">Cần giúp, ba mẹ nhắn Zalo cô Trang: ${ZALO}.</p>`);
-  await guiThu(email, `Mời ba mẹ vào phòng học của bạn ${tenGoi}`, chu, html);
+// Thư mời theo nhóm (cô Trang 09/12): máy chủ tự chọn lời thư theo tk_nhom.
+//   da_co_may: thư nâng cấp, máy con giữ nguyên · chua_co_may: thư nâng cấp + bấm nút trên máy con · moi: thư mời vào phòng học
+type Nhom = "da_co_may" | "chua_co_may" | "moi";
+async function thuMoi(email: string, tenGoi: string, link: string, nhom: Nhom) {
+  const bay = Date.now();
+  const truocBuoiDau = bay < Date.parse("2026-12-14T00:00:00+07:00");
+  const toiNayDv = bay < Date.parse("2026-12-09T19:30:00+07:00");
+  const nangCap = nhom !== "moi";
+  const tieuDe = nangCap ? `Trạm Tư Duy nâng cấp phòng học của bạn ${tenGoi}` : `Mời ba mẹ vào phòng học của bạn ${tenGoi}`;
+  const mo = nangCap
+    ? "Trạm vừa nâng cấp lối vào phòng học để ba mẹ và con dùng nhẹ nhàng hơn, trên mọi máy."
+    : `Bạn ${tenGoi} đã có chỗ ở lớp Chinh phục lớp 6. Phòng học của bạn đã sẵn sàng` + (truocBuoiDau ? ", buổi đầu là thứ Hai 14/12." : ".");
+  const viec: string[] = nhom === "da_co_may"
+    ? ["Máy con đang học vẫn giữ nguyên, ba mẹ không phải làm lại gì trên máy ấy.",
+       "Ba mẹ chỉ cần một việc nhỏ: mở thư này trên điện thoại của ba mẹ, bấm nút dưới đây và chọn “Chỉ để ba mẹ xem”."]
+    : ["Ba mẹ làm hai việc nhỏ, mỗi việc một lần:",
+       `1. Trên iPad hoặc máy tính ${tenGoi} học: mở thư này, bấm nút dưới đây, chọn “Máy con dùng để học”.`,
+       "2. Trên điện thoại của ba mẹ: mở thư này, bấm nút lần nữa, chọn “Chỉ để ba mẹ xem”."];
+  const loi = [
+    `Mở tramtuduy.org trên máy con là vào thẳng Phòng học của ${tenGoi}.`,
+    `Trên điện thoại ba mẹ, nút vàng “Hồ sơ của ${tenGoi}” mở ngay hồ sơ học tập của con.`,
+    nangCap ? "Không cần nhớ mật khẩu: gõ email, Trạm gửi link vào email. Mật khẩu cũ vẫn dùng được." : "Không cần tạo tài khoản, không cần mật khẩu.",
+    "Cần thêm máy học thứ hai (tối đa 2 máy): quét mã QR ở “Trang ba mẹ”.",
+  ];
+  const dv = toiNayDv ? `Tối nay 19:45 có Đề đầu vào: ${tenGoi} mở Phòng học trên máy học, bấm “Vào phòng thi”.` : "";
+  const chu = [`Chào ba mẹ bạn ${tenGoi},`, "", mo, "", ...viec, "", `Mở phòng học của ${tenGoi}:`, link, "",
+    nangCap ? "Điều mới sau lần nâng cấp:" : "Từ đó:", ...loi.map((x) => "- " + x), "",
+    ...(dv ? [dv, ""] : []), "Nút dùng được trong 7 ngày.", `Cần hỗ trợ, ba mẹ nhắn Zalo cô Trang: ${ZALO}.`].join("\n");
+  const html = vo(`<p style="margin-top:18px">Chào ba mẹ bạn ${thoat(tenGoi)},</p><p>${thoat(mo).replace("Chinh phục lớp 6", "<b>Chinh phục lớp 6</b>")}</p>
+${viec.map((x) => `<p style="margin:8px 0">${thoat(x)}</p>`).join("")}
+${nut(link, `Mở phòng học của ${tenGoi}`)}
+<p style="margin:0 0 6px;font-weight:bold">${nangCap ? "Điều mới sau lần nâng cấp" : "Từ đó"}</p>
+<ul style="margin:0 0 14px;padding-left:20px">${loi.map((x) => `<li style="margin:4px 0">${thoat(x)}</li>`).join("")}</ul>
+${dv ? phu(`<b>${thoat(dv)}</b>`) : ""}${phu("Nút dùng được trong 7 ngày, bấm trên điện thoại, iPad hay máy tính đều được.")}
+<p style="font-size:15px;color:#5d5670">Cần hỗ trợ, ba mẹ nhắn Zalo cô Trang: ${ZALO}.</p>`);
+  await guiThu(email, tieuDe, chu, html);
 }
 
 Deno.serve(async (req) => {
@@ -113,11 +139,11 @@ Deno.serve(async (req) => {
     if (error || !data?.moi) return tra(400, { ok: false, loi: error?.message ?? "Chưa tạo được link mời." });
     const link = `${TRANG}#/may-nay?moi=${data.moi}`;
     if (b.gui) {
-      try { await thuMoi(data.email, data.tenGoi, link); }
+      try { await thuMoi(data.email, data.tenGoi, link, (data.nhom ?? "moi") as Nhom); }
       catch (e) { console.error("thu_moi", String((e as Error)?.message ?? e)); return tra(502, { ok: false, loi: "Chưa gửi được thư mời. Cô thử lại sau ít phút." }); }
     }
     await co.rpc("tk_co_da_gui_moi", { p_id: data.id });
-    return tra(200, { ok: true, link, tenGoi: data.tenGoi, hoTen: data.hoTen, hetHan: data.hetHan, daGui: !!b.gui });
+    return tra(200, { ok: true, link, tenGoi: data.tenGoi, hoTen: data.hoTen, hetHan: data.hetHan, nhom: data.nhom, daGui: !!b.gui });
   }
 
   if (b.viec === "bame") {

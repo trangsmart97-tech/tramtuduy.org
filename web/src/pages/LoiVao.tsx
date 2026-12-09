@@ -325,7 +325,9 @@ export function TrangBaMe({ email, MatKhau, daDatMatKhau }: { email: string; Mat
 }
 
 // ===== Bàn làm việc: Gia đình và thư mời =====
-type GiaDinh = { hocSinhId: string; maHs: string; hoTen: string; tenGoi: string; email: string; trangThai: string; guiLuc: string | null; soMay: number };
+type GiaDinh = { hocSinhId: string; maHs: string; hoTen: string; tenGoi: string; email: string; trangThai: string; guiLuc: string | null; soMay: number; nhom?: string };
+// Nhóm gia đình (máy chủ tự chọn lời thư theo nhóm, cô Trang 09/12)
+const NHOM: Record<string, string> = { da_co_may: "Thư nâng cấp · đã có máy học", chua_co_may: "Thư nâng cấp · chưa có máy học", moi: "Thư mời · chưa có tài khoản" };
 const TRANG_THAI: Record<string, [string, string]> = {
   chua_gui: ["Chưa gửi thư mời", "lv-tt--cho"], da_gui: ["Đã gửi thư mời", "lv-tt--cho"], da_mo: ["Đã mở thư, chưa chọn máy", "lv-tt--goi"],
   chua_mo: ["2 ngày chưa mở thư", "lv-tt--goi"], het_han: ["Link đã quá 7 ngày", "lv-tt--goi"], da_vao: ["Đã vào", "lv-tt--ok"],
@@ -368,7 +370,7 @@ export function GiaDinhLop() {
   };
   const chuaGui = (ds ?? []).filter((g) => g.trangThai === "chua_gui");
   const guiHet = async () => {
-    if (!confirm(`Cô đã nhắn tin Zalo cho các gia đình chưa?\n\nTrạm sẽ gửi ngay ${chuaGui.length} thư mời tới:\n${chuaGui.map((g) => `• ba mẹ bạn ${g.tenGoi} (${g.email})`).join("\n")}`)) return;
+    if (!confirm(`Cô đã nhắn tin Zalo cho các gia đình chưa?\n\nTrạm sẽ gửi ngay ${chuaGui.length} thư tới (lời thư tự chọn theo nhóm):\n${chuaGui.map((g) => `• ba mẹ bạn ${g.tenGoi}: ${NHOM[g.nhom ?? ""] ?? "thư mời"}`).join("\n")}`)) return;
     let n = 0;
     for (const g of chuaGui) if (await guiMoi(g, true)) n++;
     setBao(`Đã gửi ${n} trên ${chuaGui.length} thư mời.`);
@@ -391,13 +393,13 @@ export function GiaDinhLop() {
         </form>
         <div className="the">
           <p className="lv-mo">Các gia đình · {ds?.length ?? "…"}</p>
-          {laGiaoVu && chuaGui.length > 0 && <button className="lv-nut lv-nut--vang" type="button" onClick={guiHet} disabled={!!dang} style={{ marginTop: 0 }}>Gửi thư mời cho {chuaGui.length} gia đình chưa nhận</button>}
+          {laGiaoVu && chuaGui.length > 0 && <button className="lv-nut lv-nut--vang" type="button" onClick={guiHet} disabled={!!dang} style={{ marginTop: 0 }}>Gửi thư cho {chuaGui.length} gia đình chưa nhận</button>}
           <table className="lv-ds"><tbody>
             {(ds ?? []).map((g) => {
               const [nhan, lop] = TRANG_THAI[g.trangThai] ?? [g.trangThai, "lv-tt--cho"];
               const k = g.hocSinhId + g.email;
               return (<tr key={k}><td><b>{g.tenGoi}</b><br /><small className="nho">{g.hoTen}</small></td>
-                <td><small>{g.email}</small>{g.soMay > 0 && <><br /><small className="nho">{g.soMay} máy học</small></>}</td>
+                <td><small>{g.email}</small>{g.soMay > 0 && <><br /><small className="nho">{g.soMay} máy học</small></>}{g.nhom && <><br /><small className="nho">{NHOM[g.nhom]}</small></>}</td>
                 <td><span className={`lv-tt ${lop}`}>{nhan}</span>
                   {laGiaoVu && g.trangThai !== "da_vao" && <div className="lv-hang-nut">
                     <button className="lv-nut lv-nut--vien lv-nut--nho" type="button" disabled={!!dang} onClick={() => guiMoi(g, true)}>{dang === k ? "Đang gửi…" : g.trangThai === "chua_gui" ? "Gửi thư mời" : "Gửi lại thư"}</button>
