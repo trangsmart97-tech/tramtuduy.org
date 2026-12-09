@@ -3,8 +3,13 @@ import { Link, Navigate } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import { useNguoiDung } from "../lib/nguoiDung";
 
-// Đăng nhập bằng email + mật khẩu (cô Trang 08/12/2026). Lần đầu hoặc quên mật khẩu: Trạm gửi thư tới email ấy,
-// bấm nút trong thư là vào, rồi tự đặt mật khẩu ở trang Tài khoản. Các cô không phải cấp gì.
+import { TrangBaMe, ZALO } from "./LoiVao";
+import { goiLoiVao } from "../lib/loaiMay";
+import "../loi-vao.css";
+
+// Đăng nhập (lối vào ba nhóm, cô Trang duyệt 09/12/2026): chỉ email + "Gửi link vào email". Màn trả lời giống hệt nhau
+// dù email có trong lớp hay không (edge function loi-vao tự quyết gửi hay không, email lạ không tạo tài khoản).
+// Mật khẩu là tuỳ chọn: ai đã đặt mật khẩu vẫn đăng nhập được bằng link phụ.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function DangNhap() {
@@ -12,59 +17,58 @@ export function DangNhap() {
   const hetHan = /het-han=1/.test(location.hash);
   const [thu, setThu] = useState("");
   const [mk, setMk] = useState("");
-  const [tt, setTt] = useState<"nhap" | "dang-gui" | "da-gui-thu" | "loi">(hetHan ? "loi" : "nhap");
-  const [loi, setLoi] = useState(hetHan ? "Nút trong thư đã hết hạn hoặc đã dùng. Ba mẹ bấm \"Lần đầu vào, hoặc quên mật khẩu\" để nhận thư mới." : "");
-  if (email) return <Navigate to="/tai-khoan" replace />;
+  const [coMk, setCoMk] = useState(false);
+  const [tt, setTt] = useState<"nhap" | "dang-gui" | "da-gui" | "loi">(hetHan ? "loi" : "nhap");
+  const [loi, setLoi] = useState(hetHan ? "Link trong thư đã hết hạn hoặc đã dùng. Ba mẹ gõ email để nhận link mới." : "");
+  if (email) return <Navigate to="/may-nay" replace />;
   const t = thu.trim().toLowerCase();
   const baoLoi = (c: string) => { setTt("loi"); setLoi(c); };
-  const vao = async (e: React.FormEvent) => {
+  const guiLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!EMAIL.test(t)) return baoLoi("Email chưa đúng dạng, ví dụ tenban@gmail.com.");
-    if (!mk) return baoLoi("Ba mẹ gõ mật khẩu. Chưa có mật khẩu thì bấm \"Lần đầu vào, hoặc quên mật khẩu\" bên dưới.");
+    setTt("dang-gui");
+    const r = await goiLoiVao({ viec: "gui-link", email: t });
+    if (r.ok) setTt("da-gui"); else baoLoi("Chưa gửi được. Ba mẹ kiểm lại mạng rồi bấm lại nhé.");
+  };
+  const vaoMk = async () => {
+    if (!EMAIL.test(t)) return baoLoi("Email chưa đúng dạng, ví dụ tenban@gmail.com.");
+    if (!mk) return baoLoi("Ba mẹ gõ mật khẩu đã đặt.");
     setTt("dang-gui");
     const { error } = await sb.auth.signInWithPassword({ email: t, password: mk });
-    if (error) baoLoi(/invalid/i.test(error.message)
-      ? "Email hoặc mật khẩu chưa đúng. Lần đầu vào hoặc quên mật khẩu thì bấm nút bên dưới."
-      : `Chưa đăng nhập được: ${error.message}`);
-  };
-  const guiThu = async () => {
-    if (!EMAIL.test(t)) return baoLoi("Ba mẹ gõ email vào ô trên trước, rồi bấm lại nút này.");
-    setTt("dang-gui");
-    const { error } = await sb.auth.signInWithOtp({ email: t, options: { emailRedirectTo: `${location.origin}/` } });
-    if (error) baoLoi(/rate|seconds/i.test(error.message) ? "Trạm vừa gửi thư cho email này. Ba mẹ đợi 1 phút rồi thử lại nhé." : `Chưa gửi được thư: ${error.message}`);
-    else setTt("da-gui-thu");
+    if (error) baoLoi(/invalid/i.test(error.message) ? "Email hoặc mật khẩu chưa đúng. Ba mẹ có thể bấm “Gửi link vào email” thay cho mật khẩu." : "Chưa đăng nhập được. Ba mẹ thử lại sau ít phút nhé.");
   };
   return (
-    <main><div className="khung"><div className="hop-dang-nhap the">
-      <h1 style={{ fontSize: 28 }}>Đăng nhập</h1>
-      {tt === "da-gui-thu" ? (
+    <main className="lv"><div className="the">
+      {tt === "da-gui" ? (
         <>
-          <p>Trạm đã gửi thư tới <strong>{t}</strong>.</p>
-          <ol className="nho" style={{ paddingLeft: 20 }}>
-            <li>Mở hộp thư, tìm thư của Trạm Tư Duy (xem cả mục Quảng cáo, Thư rác).</li>
-            <li>Bấm nút trong thư. Mở trên máy nào cũng được.</li>
-            <li>Trang Tài khoản hiện ra: ba mẹ đặt mật khẩu của riêng mình. Lần sau chỉ cần email và mật khẩu.</li>
-          </ol>
-          <button className="nut vien" type="button" onClick={() => setTt("nhap")}>Quay lại</button>
+          <h1>Mời ba mẹ mở email</h1>
+          <div className="lv-hop"><p style={{ margin: 0 }}>Nếu email này có trong lớp, Trạm vừa gửi link tới đó. Bấm nút trong thư là vào thẳng phòng học của con.</p></div>
+          <p className="lv-phu">Không thấy thư sau 5 phút? Xem mục Thư rác, hoặc <a href={ZALO} rel="noopener">nhắn Zalo cô Trang →</a></p>
+          <button className="lv-nut lv-nut--vien" type="button" onClick={() => setTt("nhap")}>Quay lại</button>
         </>
       ) : (
-        <form onSubmit={vao} noValidate>
-          <label htmlFor="thu" className="nho" style={{ fontWeight: 600, color: "var(--chu)" }}>Email</label>
-          <input id="thu" className="o-nhap" type="email" autoComplete="username" value={thu} onChange={(e) => { setThu(e.target.value); if (tt === "loi") setTt("nhap"); }} placeholder="tenban@gmail.com" style={{ margin: "6px 0 12px" }} />
-          <label htmlFor="mk" className="nho" style={{ fontWeight: 600, color: "var(--chu)" }}>Mật khẩu</label>
-          <input id="mk" className="o-nhap" type="password" autoComplete="current-password" value={mk} onChange={(e) => { setMk(e.target.value); if (tt === "loi") setTt("nhap"); }} style={{ margin: "6px 0 4px" }} />
-          {tt === "loi" && <p role="alert" style={{ color: "var(--tt-on)", fontSize: 13, margin: "0 0 8px" }}>{loi}</p>}
-          <button className="nut" type="submit" disabled={tt === "dang-gui"} style={{ marginTop: 10 }}>{tt === "dang-gui" ? "Đang vào…" : "Đăng nhập"}</button>
-          <p className="nho" style={{ marginTop: 18 }}>Lần đầu vào, hoặc quên mật khẩu? Gõ email ở trên rồi bấm:</p>
-          <button className="nut vien" type="button" onClick={guiThu} disabled={tt === "dang-gui"}>Gửi thư để đặt mật khẩu</button>
+        <form onSubmit={guiLink} noValidate>
+          <h1>Đăng nhập</h1>
+          <p className="nho">Dành cho gia đình đã ghi danh và đội ngũ Trạm.</p>
+          <label htmlFor="thu">Email ba mẹ đã báo khi ghi danh</label>
+          <input id="thu" type="email" autoComplete="username" inputMode="email" value={thu} onChange={(e) => { setThu(e.target.value); if (tt === "loi") setTt("nhap"); }} placeholder="tenban@gmail.com" />
+          {tt === "loi" && <p className="lv-loi" role="alert">{loi}</p>}
+          <button className="lv-nut" type="submit" disabled={tt === "dang-gui"}>{tt === "dang-gui" && !coMk ? "Đang gửi…" : "Gửi link vào email"}</button>
+          <p className="lv-goi">Không cần mật khẩu. Trạm gửi link vào email, ba mẹ bấm là vào. Máy ấy tự nhớ từ đó.</p>
+          {!coMk ? <p className="lv-phu" style={{ marginTop: 8 }}><button type="button" className="lv-lien" onClick={() => setCoMk(true)}>Đã đặt mật khẩu? Đăng nhập bằng mật khẩu</button></p>
+            : <div>
+              <label htmlFor="mk">Mật khẩu</label>
+              <input id="mk" type="password" autoComplete="current-password" value={mk} onChange={(e) => { setMk(e.target.value); if (tt === "loi") setTt("nhap"); }} />
+              <button className="lv-nut lv-nut--vien" type="button" onClick={vaoMk} disabled={tt === "dang-gui"}>{tt === "dang-gui" ? "Đang vào…" : "Đăng nhập"}</button>
+            </div>}
         </form>
       )}
-      <p className="rat-nho" style={{ marginTop: 18 }}>Chưa có tài khoản? <a href="/dang-ky/">Đăng ký tài khoản</a> · Xem <Link to="/ho-so-mau">hồ sơ mẫu</Link>.</p>
-    </div></div></main>
+      <p className="lv-phu" style={{ borderTop: "1px solid #e4e0ea", paddingTop: 12, marginTop: 22 }}>Chưa ghi danh? <a href={ZALO} rel="noopener">Hẹn tư vấn với cô Trang →</a></p>
+    </div></main>
   );
 }
 
-function MatKhau({ daDat, email }: { daDat: boolean; email: string }) {
+export function MatKhau({ daDat, email }: { daDat: boolean; email: string }) {
   const [m1, setM1] = useState(""), [m2, setM2] = useState("");
   const [tt, setTt] = useState<"nhap" | "dang-luu" | "xong" | "loi" | "het-phien" | "da-gui">("nhap");
   const [loi, setLoi] = useState("");
@@ -83,8 +87,8 @@ function MatKhau({ daDat, email }: { daDat: boolean; email: string }) {
     else { setTt("xong"); setM1(""); setM2(""); }
   };
   const guiLai = async () => {
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/`, shouldCreateUser: false } });
-    if (error) { setTt("het-phien"); setLoi(/rate|seconds/i.test(error.message) ? "Trạm vừa gửi thư cho email này. Ba mẹ đợi 1 phút rồi bấm lại nhé." : "Chưa gửi được thư. Ba mẹ thử lại sau ít phút hoặc nhắn cô Trang."); }
+    const r = await goiLoiVao({ viec: "gui-link", email });
+    if (!r.ok) { setTt("het-phien"); setLoi("Chưa gửi được thư. Ba mẹ thử lại sau ít phút hoặc nhắn cô Trang."); }
     else setTt("da-gui");
   };
   if (tt === "het-phien" || tt === "da-gui") return (
@@ -132,6 +136,7 @@ export function TaiKhoan() {
   }, [email, con.length]);
   if (!sanSang) return <div className="dang-tai">Đang kiểm tra tài khoản…</div>;
   if (!email) return <Navigate to="/dang-nhap" replace />;
+  if (!vai && con.length > 0) return <TrangBaMe email={email} MatKhau={MatKhau} daDatMatKhau={daDatMatKhau} />;
   return (
     <main><div className="khung" style={{ padding: "40px 20px 60px" }}>
       <h1 style={{ fontSize: 30 }}>Xin chào</h1>

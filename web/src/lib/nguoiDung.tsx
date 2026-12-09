@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { sb } from "./supabase";
 import type { NhanSu } from "./hoSo";
+import { datLoaiMay, docLoaiMay } from "./loaiMay";
 
 type NguoiDung = {
   sanSang: boolean;
@@ -24,24 +25,25 @@ export function NguoiDungProvider({ children }: { children: ReactNode }) {
         sb.from("gia_dinh").select("hoc_sinh_id, hoc_sinh(id, ho_ten)").eq("email", e),
       ]);
       const con = (gd ?? []).map((r: any) => ({ id: r.hoc_sinh?.id ?? r.hoc_sinh_id, ho_ten: r.hoc_sinh?.ho_ten ?? "Con" }));
+      if (ns && !docLoaiMay()) datLoaiMay("co");   // máy của cô: nút vàng "Bàn làm việc" (lối vào ba nhóm 09/12)
       setSt({ sanSang: true, email: e, vai: (ns as NhanSu) ?? null, con, daDatMatKhau: daDat });
     };
     // Thư "Lần đầu vào / Quên mật khẩu" (cô Trang 08/12: email + mật khẩu). Mẫu thư trỏ về
     // tramtuduy.org/?token_hash=…&type=email: xác minh tại đây nên mở thư trên máy nào cũng được.
-    // Thư mẫu mặc định (?code=…, PKCE) vẫn được thư viện tự đổi. Vào xong thì tới trang Tài khoản để đặt mật khẩu.
+    // Thư mẫu mặc định (?code=…, PKCE) vẫn được thư viện tự đổi. Vào xong thì tới "Máy này là máy nào" (lối vào ba nhóm 09/12): cô → Tài khoản, ba mẹ chọn máy học hay máy ba mẹ.
     const ts = new URLSearchParams(location.search);
     const tokenHash = ts.get("token_hash"), coMa = ts.has("code");
     // Đổi cả phần ?… nên trang nạp lại một lần, phiên đã lưu sẵn.
     const toi = (h: string) => location.replace(location.pathname + h);
     if (tokenHash) {
       sb.auth.verifyOtp({ token_hash: tokenHash, type: (ts.get("type") as "email" | "magiclink" | "recovery") || "email" })
-        .then(({ error }) => toi(error ? "#/dang-nhap?het-han=1" : "#/tai-khoan"));
+        .then(({ error }) => toi(error ? "#/dang-nhap?het-han=1" : "#/may-nay"));
     }
     const daDat = (u: { user_metadata?: Record<string, unknown> } | undefined) => !!u?.user_metadata?.da_dat_mat_khau;
     sb.auth.getSession().then(({ data }) => nap(data.session?.user.email ?? null, daDat(data.session?.user)));
     const { data: sub } = sb.auth.onAuthStateChange((ev, s) => {
       nap(s?.user.email ?? null, daDat(s?.user));
-      if (ev === "SIGNED_IN" && coMa) toi("#/tai-khoan");
+      if (ev === "SIGNED_IN" && coMa) toi("#/may-nay");
     });
     // Phiên có thể hết ở thẻ khác hay trang khác cùng máy (cô Trang 09/12: phụ huynh bạn Tuệ Phương gặp "Auth session missing!").
     // Đọc lại phiên khi kho phiên đổi hoặc ba mẹ quay lại thẻ này, để trang không còn hiện "đang đăng nhập" khi phiên đã hết.

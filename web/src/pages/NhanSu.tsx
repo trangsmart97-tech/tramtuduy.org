@@ -50,6 +50,7 @@ export default function NhanSuTrang() {
         <p className="nho" style={{ margin: 0 }}>Bốn cô cùng xem toàn bộ dữ liệu. Mỗi loại dữ liệu có một cô làm chủ; mọi lần sửa đều ghi vào nhật ký.</p>
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/theo-doi-tuan">Theo dõi tuần: giờ ngủ, phút học ở nhà, năng lượng của từng bạn theo lớp</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/luyen-de">Luyện đề: lượt thi, chấm câu tự luận, đường dẫn riêng của từng con</Link></p>}
+        {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/gia-dinh">Gia đình và thư mời: thêm vào lớp, gửi link vào phòng học, xem ai đã vào</Link></p>}
         {vai && <NutXemNhuHocSinh />}
         <div className="the-vai" role="tablist">
           {VAI.map((v) => <button key={v.ma} role="tab" aria-selected={tab === v.ma} className={tab === v.ma ? "dang" : ""} onClick={() => setTab(v.ma)}>{v.nhan}</button>)}

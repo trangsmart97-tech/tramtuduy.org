@@ -9,10 +9,13 @@
      data-phong-hoc  địa chỉ Phòng học        (mặc định https://tramtuduy.org/phong-hoc/)
      data-dang-nhap  địa chỉ đăng nhập        (mặc định https://tramtuduy.org/#/dang-nhap)
      data-tuyen-sinh trang khoá đang tuyển     (mặc định https://tramtuduy.org/chinh-phuc-lop-6/)
-     data-dang-ky    nơi đăng ký tài khoản    (mặc định https://tramtuduy.org/dang-ky/; cô sửa 07/12)
      data-hinh       thư mục ảnh logo và ong  (mặc định https://tramtuduy.org/trang-chu/hinh/)
    Chương trình: Toán → toan.tramtuduy.org, Chinh phục lớp 6 → trang khoá; Viết, Ngữ pháp tạm nhảy khối trang chủ (chưa có trang con).
-   Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá). Hai lối Đăng nhập cùng → #/dang-nhap.
+   Tuyển sinh → trang khoá Chinh phục lớp 6 (06/12, thay Zalo; nút hẹn Zalo chỉ ở cuối trang khoá).
+   LỐI VÀO BA NHÓM (cô Trang duyệt 09/12): nút vàng cuối thanh đổi theo máy (cookie chung ttd-loai, ttd-ten do trang "Máy này là máy nào" ghi):
+     máy khách → "Hẹn tư vấn" (Zalo cô Trang) · máy ba mẹ → "Hồ sơ của <tên>" (#/tai-khoan) · máy học → "Vào học, <tên>" (Phòng học)
+     · máy của cô → "Bàn làm việc". "Đăng nhập" là một lối đơn, chỉ hiện trên máy khách. Không còn trang Đăng ký.
+     Điện thoại: nút vàng đứng trên thanh thay chỗ nút Phòng học.
    PHÒNG HỌC ▾ (bản đề xuất 08/12, chờ cô duyệt): ba ô lớn Bài của bạn · Phòng thi · Hồ sơ học tập, dải dưới: Phòng học của bạn, Luyện nghe.
      data-phong      ô đang xem trong Phòng học: bai | thi | ho-so | phong (tô "Bạn đang ở đây"); bỏ trống thì đoán theo tên trang luyende
      data-vai        khach | hoc-sinh (bỏ trống: tự đoán — có mã luyende hoặc phiên đăng nhập Supabase trên máy là học sinh)
@@ -35,9 +38,7 @@
   var dangNhap = d.dangNhap || "https://tramtuduy.org/#/dang-nhap";
   var hinh = d.hinh || "https://tramtuduy.org/trang-chu/hinh/";
   var tuyenSinh = d.tuyenSinh || "https://tramtuduy.org/chinh-phuc-lop-6/";
-  // Đăng ký tài khoản (cô sửa 07/12): trang đăng ký kiểu nền tảng web. Phụ huynh đã ghi danh điền họ tên, email, tên con;
-  // cô bấm "Cấp mật khẩu", mật khẩu về email. Không đưa về khối hẹn Zalo của trang khoá nữa.
-  var dangKy = d.dangKy || "https://tramtuduy.org/dang-ky/";
+  var ZALO = "https://zalo.me/0703091449";
   var luyende = d.luyende || "https://luyende.tramtuduy.org/";
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var phongThi = d.phongThi || luyende + "phong-thi.html";
@@ -53,17 +54,29 @@
   }
   var oPhong = doanPhong();
 
-  // Khách hay học sinh: chỉ đọc máy này, không gọi máy chủ (thanh phải hiện tức thì).
-  // luyende giữ mã học sinh ở "luyende-ma"; tramtuduy.org giữ phiên đăng nhập Supabase ở "sb-…-auth-token".
-  function doanVai() {
-   if (d.vai) return d.vai;
+  // Máy này là máy nào: chỉ đọc máy này, không gọi máy chủ (thanh phải hiện tức thì).
+  // 1. cookie chung ttd-loai (hoc | bame | co) do trang "Máy này là máy nào" ghi; 2. máy cũ chưa chọn: phiên đăng nhập Supabase
+  // trên tramtuduy.org ("sb-…-auth-token") là máy ba mẹ, mã học sinh ("luyende-ma", cookie ttd-ma) là máy học; 3. còn lại là khách.
+  function docCookie(ten) { var m = document.cookie.match(new RegExp("(?:^|;\\s*)" + ten + "=([^;]*)")); return m ? m[1] : ""; }
+  function doanMay() {
+   if (d.vai === "khach") return "khach";
+   var c = docCookie("ttd-loai");
+   if (c === "hoc" || c === "bame" || c === "co") return c;
    try {
-    if (/^[a-z0-9]{24,64}$/.test(localStorage.getItem("luyende-ma") || "")) return "hoc-sinh";
-    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) return "hoc-sinh";
-   } catch (loi) { /* trình duyệt chặn lưu: coi như khách */ }
-   return "khach";
+    for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) return "bame";
+    if (/^[a-z0-9]{24,64}$/.test(localStorage.getItem("luyende-ma") || "")) return "hoc";
+   } catch (loi) { /* trình duyệt chặn lưu */ }
+   if (/^[a-z0-9]{24,64}$/.test(docCookie("ttd-ma"))) return "hoc";
+   return d.vai === "hoc-sinh" ? "hoc" : "khach";
   }
-  var khach = doanVai() === "khach";
+  var may = doanMay();
+  var khach = may === "khach";
+  var tenCon = ""; try { tenCon = decodeURIComponent(docCookie("ttd-ten")); } catch (loi) { /* bỏ qua */ }
+  var NUT = may === "hoc" ? { ten: tenCon ? "Vào học, " + tenCon : "Vào học", href: phongHoc }
+          : may === "bame" ? { ten: "Hồ sơ của " + (tenCon || "con"), href: trangChu + "#/tai-khoan" }
+          : may === "co" ? { ten: "Bàn làm việc", href: trangChu + "#/nhan-su" }
+          : { ten: "Hẹn tư vấn", href: ZALO };
+  var phongHocMo = khach ? phongHoc + (phongHoc.indexOf("?") < 0 ? "?" : "&") + "mau=1" : phongHoc;   // khách đi thẳng vào Phòng học mẫu
 
   // Đề có giờ sắp tới (lấy từ khung chương trình v2; trang nào có LICH_KHUNG thì dùng luôn bản đó)
   var DE_GIO = [{ ten: "Đề đầu vào", mo: "2026-12-09T19:45:00+07:00" }];
@@ -93,7 +106,7 @@
   function bangPhong() {
    var h = '<div class="tcc__bang tcc__bang--phong" id="tcc-bang-phong-hoc"><div class="tcc__bang-hang tcc__ph">';
    if (khach) h += '<p class="tcc__ph-khach"><span>Bạn đang xem bản mẫu. Học sinh của Trạm đăng nhập để thấy bài của mình.</span>' +
-     '<a href="' + e(dangNhap) + '">Đăng nhập</a><a href="' + e(dangKy) + '">Đăng ký</a></p>';
+     '<a href="' + e(dangNhap) + '">Đăng nhập</a></p>';
    h += '<ul class="tcc__ph-o3">';
    PHONG.forEach(function (o) {
     var dangDay = oPhong === o.ma;
@@ -106,7 +119,7 @@
       (o.nut ? '<a class="tcc__ph-nut" href="' + e(o.nut.href) + '">' + e(o.nut.ten) + ' <span aria-hidden="true">→</span></a>' : "") + '</li>';
    });
    h += '</ul><div class="tcc__ph-duoi">' +
-     '<a class="tcc__ph-nho' + (oPhong === "phong" ? " tcc__ph-nho--day" : "") + '" href="' + e(phongHoc) + '"' + (oPhong === "phong" ? ' aria-current="page"' : "") + '><img src="' + e(hinh) + 'icon-phong/tram.webp" alt="" width="32" height="32" loading="lazy">' + (khach ? "Phòng học mẫu: một tuần ở Trạm" : "Phòng học của bạn: lịch tuần, mọi phòng") + '</a>' +
+     '<a class="tcc__ph-nho' + (oPhong === "phong" ? " tcc__ph-nho--day" : "") + '" href="' + e(phongHocMo) + '"' + (oPhong === "phong" ? ' aria-current="page"' : "") + '><img src="' + e(hinh) + 'icon-phong/tram.webp" alt="" width="32" height="32" loading="lazy">' + (khach ? "Phòng học mẫu: một tuần ở Trạm" : "Phòng học của bạn: lịch tuần, mọi phòng") + '</a>' +
      '<a class="tcc__ph-nho" href="' + e(luyennghe) + '"><img src="' + e(hinh) + 'icon-phong/nghe.webp" alt="" width="32" height="32" loading="lazy">Luyện nghe mỗi ngày</a>' +
      '</div></div></div>';
    return h;
@@ -130,14 +143,9 @@
       { nhan: "Đang tuyển sinh", lien: [
         { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
-    { ma: "dang-nhap", ten: "Đăng nhập", cot: [
-      { nhan: "Đăng nhập", lien: [
-        { ten: "Học sinh và gia đình", phu: "Ba mẹ dùng chung tài khoản của con", href: dangNhap },
-        { ten: "Đội ngũ Trạm", href: dangNhap } ] },
-      { nhan: "Chưa có tài khoản", lien: [
-        { ten: "Đăng ký tài khoản", phu: "Gia đình đã ghi danh, đăng nhập bằng email", href: dangKy } ] } ] },
-    // Nút Đăng ký đứng ngay cạnh Đăng nhập (cô góp ý 07/12), để gia đình mới thấy lối vào mà không phải mở danh mục
-    { ma: "dang-ky", ten: "Đăng ký", href: dangKy }
+    // Lối vào ba nhóm (09/12): Đăng nhập là một lối đơn, chỉ máy khách thấy. Nút vàng cuối thanh đổi theo máy.
+    { ma: "dang-nhap-don", ten: khach ? "Đăng nhập" : "", href: dangNhap },
+    { ma: "dang-ky", ten: NUT.ten, href: NUT.href }
   ];
 
   function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
@@ -149,11 +157,12 @@
   }
 
   var html = '<nav class="tcc__hang" aria-label="Thanh công cụ chính">' +
-    '<a class="tcc__logo" href="' + e(trangChu) + '"' + (dangO === "trang-chu" ? ' aria-current="page"' : "") + ' aria-label="Trạm Tư Duy, trang chủ">' +
+    '<a class="tcc__logo" href="' + e(may === "hoc" && dangO !== "trang-chu" ? trangChu + "#/" : trangChu) + '"' + (dangO === "trang-chu" ? ' aria-current="page"' : "") + ' aria-label="Trạm Tư Duy, trang chủ">' +
     '<img src="' + e(hinh) + 'logo-tram-tu-duy-ngang-480.webp" alt="Trạm Tư Duy · Xây nền trí tuệ" width="720" height="295"></a>' +
     '<ul class="tcc__ds" id="tcc-ds">';
   MUC.forEach(function (m) {
-    if (m.ma === "dang-ky") { html += '<li class="tcc__muc tcc__muc--dang-ky"><a class="tcc__dang-ky" href="' + e(m.href) + '"' + (dangO === "dang-ky" ? ' aria-current="page"' : "") + '>' + e(m.ten) + '</a></li>'; return; }
+    if (m.ma === "dang-ky") { html += '<li class="tcc__muc tcc__muc--dang-ky"><a class="tcc__dang-ky" href="' + e(m.href) + '"' + (khach ? ' rel="noopener"' : "") + '>' + e(m.ten) + '</a></li>'; return; }
+    if (m.ma === "dang-nhap-don") { if (m.ten) html += '<li class="tcc__muc' + (dangO === "dang-nhap" ? " tcc__muc--dang-o" : "") + '"><a class="tcc__don" href="' + e(m.href) + '"' + (dangO === "dang-nhap" ? ' aria-current="page"' : "") + '>' + e(m.ten) + '</a></li>'; return; }
     if (!m.cot) { html += '<li class="tcc__muc tcc__muc--phong">' + nutPhong() + bangPhong() + '</li>'; return; }
     html += '<li class="tcc__muc' + (dangO === m.ma ? " tcc__muc--dang-o" : "") + '">' +
       '<button type="button" class="tcc__ten" aria-expanded="false" aria-controls="tcc-bang-' + m.ma + '">' + e(m.ten) + '<span class="tcc__mui" aria-hidden="true"></span></button>' +
@@ -168,7 +177,7 @@
     });
     html += '</div></div></li>';
   });
-  html += '</ul>' + nutPhong(" tcc__phong--dt") +
+  html += '</ul>' + nutPhong(" tcc__phong--dt") + '<a class="tcc__vang-dt" href="' + e(NUT.href) + '">' + e(NUT.ten) + '</a>' +
     '<button type="button" class="tcc__mo" aria-expanded="false" aria-controls="tcc-ds" aria-label="Mở danh mục"><i></i><i></i></button>' +
     '</nav><div class="tcc__nen" aria-hidden="true"></div>';
   dau.innerHTML = html;
@@ -291,6 +300,9 @@
   window.TramGhiMa = function (m) {
    if (!HOP.test(m || "")) return;
    try { localStorage.setItem("luyende-ma", m); if (/^luyennghe\./.test(location.hostname)) localStorage.setItem("luyennghe-ma", m); } catch (e) {}
+   // Máy ba mẹ, máy của cô (lối vào ba nhóm 09/12): mã của con chỉ để xem hồ sơ trên tramtuduy.org, không ghi cookie chung,
+   // để luyende, luyennghe không tính máy này là máy học.
+   if (/(?:^|;\s*)ttd-loai=(bame|co)(?:;|$)/.test(document.cookie)) return;
    if (laMien) document.cookie = "ttd-ma=" + m + "; path=/; max-age=34560000; SameSite=Lax; Secure; domain=.tramtuduy.org";
   };
   var docMa = function () {

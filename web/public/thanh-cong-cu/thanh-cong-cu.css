@@ -217,3 +217,17 @@
   .tcc { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .97); }
   .tcc__nen { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(232, 232, 237, .72); }
 }
+
+/* Lối vào ba nhóm (cô Trang duyệt 09/12): "Đăng nhập" là lối đơn (chỉ máy khách); nút vàng cuối thanh đổi theo máy */
+.tcc__don{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;white-space:nowrap;color:rgba(43,28,71,.88);text-decoration:none;font-weight:500}
+.tcc__don:hover{background:rgba(43,28,71,.06)}
+.tcc__muc--dang-o .tcc__don{background:rgba(43,28,71,.06)}
+@media (max-width:1100px) and (min-width:768px){.tcc__don{padding:0 9px;font-size:14.5px}}
+@media (max-width:767px){.tcc__don{display:flex;width:100%;min-height:52px;padding:0 4px;font-size:20px;font-weight:600;color:var(--tcc-tim)}}
+/* Điện thoại: chỗ nút Phòng học trên thanh thành nút vàng "của máy này" (Phòng học vẫn ở trong danh mục) */
+.tcc__vang-dt{display:none}
+@media (max-width:767px){
+ .tcc__hang .tcc__phong--dt{display:none}
+ .tcc__vang-dt{display:inline-flex;align-items:center;min-height:44px;margin-left:auto;margin-right:6px;padding:0 16px;border-radius:999px;background:#F3DDBE;color:var(--tcc-tim);font-weight:700;font-size:15.5px;white-space:nowrap;text-decoration:none}
+ .tcc--mo-ds .tcc__muc--dang-ky{display:none}
+}

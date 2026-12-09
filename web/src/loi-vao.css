@@ -1,0 +1,47 @@
+/* Lối vào ba nhóm (cô Trang duyệt 09/12/2026): theo bản mô phỏng 15 THU KHACH LAN DAU 09-12/mo-phong-loi-vao-ba-nhom/chung.css */
+.lv { max-width: 500px; margin: 0 auto; padding: 36px 16px 64px; color: #2b2045; }
+.lv--rong { max-width: 880px; }
+.lv .the { border-radius: 18px; padding: 28px 24px; box-shadow: 0 6px 24px rgba(43,32,69,.06); }
+.lv h1 { font-size: 30px; line-height: 1.15; margin: 0 0 6px; }
+.lv .nho { font-size: 15px; color: #5d5670; margin: 0; }
+.lv label { display: block; font-weight: 600; font-size: 15px; margin: 16px 0 6px; }
+.lv input { width: 100%; min-height: 52px; border: 1.5px solid #cfc7de; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 17px; box-sizing: border-box; }
+.lv .lv-nut { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 54px; border: 0; border-radius: 999px; background: #2b2045; color: #fff; font: inherit; font-size: 17px; font-weight: 600; margin-top: 20px; cursor: pointer; text-decoration: none; box-sizing: border-box; }
+.lv .lv-nut[disabled] { opacity: .6; cursor: default; }
+.lv .lv-nut--vien { background: #fff; color: #2b2045; border: 1.5px solid #2b2045; }
+.lv .lv-nut--vang { background: #F3DDBE; color: #2b2045; }
+.lv .lv-nut--nho { min-height: 44px; width: auto; padding: 0 16px; margin: 0; font-size: 15px; }
+.lv .lv-goi { background: #f6f2fb; border-radius: 12px; padding: 12px 14px; font-size: 15px; color: #4a4260; margin-top: 14px; }
+.lv .lv-hop { background: #eef7f1; border-radius: 12px; padding: 16px; margin-top: 14px; }
+.lv .lv-phu { font-size: 15px; color: #5d5670; margin-top: 18px; }
+.lv .lv-phu a, .lv .lv-lien { color: #2b2045; font-weight: 600; display: inline-block; padding: 8px 0; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.lv .lv-loi { color: #a3412a; font-size: 15px; margin: 8px 0 0; }
+.lv .lv-mo { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #8a6a2f; font-weight: 700; margin: 0 0 8px; }
+.lv .lv-chon { display: grid; gap: 14px; margin-top: 18px; }
+.lv .lv-chon button { display: flex; gap: 16px; align-items: center; background: #fff; border: 2px solid #e4e0ea; border-radius: 16px; padding: 18px; color: #2b2045; min-height: 96px; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.lv .lv-chon button:hover, .lv .lv-chon button:focus-visible { border-color: #2b2045; }
+.lv .lv-chon button[disabled] { opacity: .6; }
+.lv .lv-chon svg { flex: 0 0 56px; height: 56px; }
+.lv .lv-chon b { display: block; font-size: 20px; }
+.lv .lv-chon span { font-size: 15px; color: #5d5670; }
+.lv .lv-luoi { display: grid; gap: 16px; }
+@media (min-width: 760px) { .lv .lv-luoi { grid-template-columns: 1.1fr 1fr; } }
+.lv .lv-qr { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.lv .lv-qr .lv-qr-anh { width: 184px; height: 184px; background: #fff; border: 1px solid #e4e0ea; border-radius: 12px; padding: 8px; box-sizing: border-box; display: grid; place-items: center; }
+.lv .lv-qr .lv-qr-anh svg { width: 100%; height: 100%; }
+.lv .lv-qr ol { margin: 0; padding-left: 20px; flex: 1 1 200px; font-size: 16px; }
+.lv .lv-qr li { margin: 4px 0; }
+.lv .lv-may { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #eee8f3; font-size: 16px; }
+.lv .lv-may small { color: #5d5670; font-size: 14px; }
+.lv .lv-kien { display: flex; gap: 18px; align-items: flex-end; }
+.lv .lv-kien img { width: 120px; height: auto; flex: 0 0 120px; }
+@media (min-width: 760px) { .lv .lv-kien img { width: 170px; flex-basis: 170px; } }
+.lv .lv-ds { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+.lv .lv-ds td { padding: 12px 6px; border-top: 1px solid #eee8f3; vertical-align: middle; }
+.lv .lv-ds td:last-child { text-align: right; }
+.lv .lv-tt { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.lv .lv-tt--ok { background: #e3f3e8; color: #1f5e36; }
+.lv .lv-tt--cho { background: #f6f2fb; color: #4a4260; }
+.lv .lv-tt--goi { background: #fdf0dc; color: #7a4b10; }
+.lv .lv-hang-nut { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
+@media (max-width: 600px) { .lv .lv-ds td:nth-child(2) { display: none; } }

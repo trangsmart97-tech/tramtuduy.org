@@ -28,7 +28,7 @@
   // Chưa có mã mà ba mẹ đã đăng nhập tramtuduy.org trên máy này (cô 08/12): tự lấy mã của con (tk_ma_con), khỏi bấm nút ở Tài khoản.
   var coPhien = false;
   try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || "")) coPhien = true; } catch (e) {}
-  if (!coPhien) { khachXem(); return; }
+  if (!coPhien) { mayLa(); return; }
   html.classList.add("hs-cho");                              // giấu dải khách và lời chào trong lúc hỏi mã, không loé "An"
   // Hỏi mã qua thanh công cụ chung (window.TramMa: chỉ ĐỌC phiên, không làm mới phiên).
   // Bản 08/12 nạp thư viện Supabase riêng ở đây; thư viện ấy tự làm mới phiên song song với trang Tài khoản và có thể làm mất phiên
@@ -40,6 +40,22 @@
     ma = m; html.classList.remove("hs-cho"); hocSinh();
   });
   return;
+
+  // Lối vào ba nhóm (cô Trang duyệt 09/12): máy chưa được nhận (không mã, không phiên ba mẹ) và không xin bản mẫu (?mau=1)
+  // thì thấy Kiên "Trạm chưa nhận ra máy này", kèm lối xem phòng học mẫu. Khách đi từ thanh công cụ vào thẳng ?mau=1.
+  function mayLa() {
+    var ve = function () {
+      var m = document.getElementById("noi-dung"); if (!m) { khachXem(); return; }
+      var s = document.createElement("section"); s.className = "may-la"; s.setAttribute("aria-labelledby", "may-la-chao");
+      s.innerHTML = '<div class="may-la__the"><div class="may-la__kien"><img src="hinh/kien-moi-700.webp" alt="" width="170" height="348">' +
+        '<div><h1 id="may-la-chao">Chào bạn!</h1><p>Trạm chưa nhận ra máy này. Bạn nhờ ba mẹ mở <b>trang của ba mẹ</b>, rồi dùng máy này quét mã ở đó. Chỉ một lần thôi.</p></div></div>' +
+        '<a class="nut nut--vien" href="?mau=1">Trong lúc chờ: xem phòng học mẫu</a>' +
+        '<p class="may-la__phu">Ba mẹ: <a href="/#/dang-nhap">Đăng nhập</a> · Gia đình mới: <a href="https://zalo.me/0703091449" rel="noopener">Hẹn tư vấn với cô Trang</a></p></div>';
+      m.insertBefore(s, m.firstChild);
+      html.classList.add("may-la-mo");
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ve); else ve();
+  }
 
   function hocSinh() {
   if (window.TramGhiMa) window.TramGhiMa(ma);              // cookie chung cho luyende, luyennghe (thanh-cong-cu.js)

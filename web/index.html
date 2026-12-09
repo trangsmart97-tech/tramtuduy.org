@@ -12,6 +12,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet" />
     <title>Trạm Tư Duy · Xây nền trí tuệ</title>
+    <script>
+      /* Lối vào ba nhóm (cô Trang duyệt 09/12/2026). Chạy trước khi trang vẽ:
+         1. Biểu tượng "Thêm vào MH chính" trên iPad có bộ nhớ riêng với Safari: địa chỉ mang ?ma=<mã>&may=hoc thì nhớ lại máy học.
+         2. Máy học (cookie ttd-loai=hoc) mở tramtuduy.org không kèm đường dẫn → vào thẳng Phòng học. Bấm logo (#/) vẫn xem trang chủ. */
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search), ma = q.get("ma") || "", mien = /(^|\.)tramtuduy\.org$/.test(location.hostname) ? "; domain=.tramtuduy.org" : "";
+          var dat = function (k, v) { document.cookie = k + "=" + v + "; path=/; max-age=34560000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "") + mien; };
+          if (q.get("may") === "hoc" && /^[a-z0-9]{24,64}$/.test(ma)) {
+            try { localStorage.setItem("luyende-ma", ma); } catch (e) {}
+            dat("ttd-ma", ma); dat("ttd-loai", "hoc");
+            if (navigator.standalone) { location.replace("/phong-hoc/"); return; }   // mở từ biểu tượng trên màn hình chính
+          }
+          if (/(?:^|;\s*)ttd-loai=hoc(?:;|$)/.test(document.cookie) && location.pathname === "/" && (location.hash === "" || location.hash === "#")) location.replace("/phong-hoc/");
+        } catch (e) {}
+      })();
+    </script>
     <!-- Thanh công cụ chung (đợt 1B): tải song song với mã trang để thanh hiện sớm -->
     <link rel="preload" href="/thanh-cong-cu/thanh-cong-cu.js" as="script" />
     <link rel="preload" href="/thanh-cong-cu/thanh-cong-cu.css" as="style" />

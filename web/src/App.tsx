@@ -9,6 +9,7 @@ import BaoCaoTuan from "./pages/BaoCaoTuan";
 import NhanSuTrang from "./pages/NhanSu";
 import LuyenDe from "./pages/LuyenDe";
 import { DangNhap, TaiKhoan } from "./pages/DangNhap";
+import { DaNho, GiaDinhLop, Ghep, MayNay } from "./pages/LoiVao";
 import { BangTheoDoiTuan, TrangTuanNay } from "./pages/TheoDoiTuan";
 
 function CuonLenDau() {
@@ -35,6 +36,10 @@ export default function App() {
           <Route path="/tuan" element={<TrangTuanNay />} />
           <Route path="/dang-nhap" element={<DangNhap />} />
           <Route path="/tai-khoan" element={<TaiKhoan />} />
+          <Route path="/may-nay" element={<MayNay />} />
+          <Route path="/da-nho" element={<DaNho />} />
+          <Route path="/ghep" element={<Ghep />} />
+          <Route path="/nhan-su/gia-dinh" element={<GiaDinhLop />} />
           <Route path="*" element={<div className="dang-tai">Không tìm thấy trang này.</div>} />
         </Routes>
         <ChanTrang />

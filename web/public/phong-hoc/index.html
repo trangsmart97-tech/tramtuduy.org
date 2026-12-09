@@ -10,7 +10,19 @@
 <link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
 <style>/* Số thật 08/12: máy có mã học sinh chờ tên thật, không loé tên mẫu */
 .hs-dang-tai .ga__chu, .hs-cho .ga__chu { visibility: hidden; }
-.hs-cho .khach { display: none; }</style>
+.hs-cho .khach { display: none; }
+/* Lối vào ba nhóm (cô Trang duyệt 09/12): máy chưa được nhận (không mã, không phiên) thấy Kiên, không thấy bản mẫu */
+.may-la-mo main > :not(.may-la) { display: none !important; }
+.may-la { padding: 40px 16px 72px; }
+.may-la__the { max-width: 620px; margin: 0 auto; background: #fff; border: 1px solid #e4e0ea; border-radius: 18px; padding: 28px 24px; box-shadow: 0 6px 24px rgba(43,32,69,.06); color: #2b2045; }
+.may-la__kien { display: flex; gap: 18px; align-items: flex-end; }
+.may-la__kien img { width: 120px; height: auto; flex: 0 0 120px; }
+@media (min-width: 760px) { .may-la__kien img { width: 170px; flex-basis: 170px; } }
+.may-la h1 { font-size: 32px; line-height: 1.15; margin: 0; }
+.may-la__kien p { font-size: 19px; margin: 6px 0 0; }
+.may-la .nut { display: flex; justify-content: center; width: 100%; min-height: 54px; margin-top: 20px; box-sizing: border-box; }
+.may-la__phu { font-size: 15px; color: #5d5670; margin: 18px 0 0; }
+.may-la__phu a { color: #2b2045; font-weight: 600; display: inline-block; padding: 8px 0; }</style>
 </head>
 <body class="trang-hoc">
 <a class="bo-qua" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
@@ -25,7 +37,7 @@
   <aside class="khach" aria-label="Dành cho khách">
     <div class="khung khach__hang">
       <p><b>Bạn đang xem Phòng học mẫu.</b> Mỗi ngày bạn vào đây: làm ba việc hôm nay, ghé các phòng học, rồi mở Bài của bạn để xem 8 phiếu của tuần. Tên và số liệu trên trang là minh hoạ.</p>
-      <div class="khach__nut"><a class="nut nut--vien" href="#mot-tuan">Xem một tuần học</a><a class="nut nut--chinh" href="https://tramtuduy.org/dang-ky/">Đăng ký tài khoản</a></div>
+      <div class="khach__nut"><a class="nut nut--vien" href="#mot-tuan">Xem một tuần học</a><a class="nut nut--chinh" href="https://tramtuduy.org/#/dang-nhap">Đăng nhập</a></div>
     </div>
   </aside>
 
