@@ -30,7 +30,7 @@
             var cu = ""; try { cu = localStorage.getItem("luyende-ma") || ""; } catch (e) {}
             if (/^[a-z0-9]{24,64}$/.test(cu)) { dat("ttd-ma", cu); dat("ttd-loai", "hoc"); }
           }
-          if (/(?:^|;\s*)ttd-loai=hoc(?:;|$)/.test(document.cookie) && location.pathname === "/" && (location.hash === "" || location.hash === "#")) location.replace("/phong-hoc/");
+          if (/(?:^|;\s*)ttd-loai=hoc(?:;|$)/.test(document.cookie) && location.pathname === "/" && (location.hash === "" || location.hash === "#")) location.replace(/localhost$/.test(location.hostname) ? "/phong-hoc/index.html" : "/phong-hoc/");
         } catch (e) {}
       })();
     </script>

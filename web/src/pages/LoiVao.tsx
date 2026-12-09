@@ -260,7 +260,7 @@ export function HoSoCon() {
     if (!sanSang || !email || vai || con.length === 0) return;
     sb.rpc("tk_ma_con").then(({ data }) => {
       const ds = Array.isArray(data) ? (data as { id: string; ma: string | null }[]).filter((c) => c.ma) : [];
-      if (ds.length === 1 && con.length === 1) location.replace(`/hoc-sinh/ho-so/?ma=${encodeURIComponent(ds[0].ma!)}`);
+      if (ds.length === 1 && con.length === 1) location.replace(`/hoc-sinh/ho-so/?man=ba-me&ma=${encodeURIComponent(ds[0].ma!)}`);
       else setHet(true);
     }, () => setHet(true));
   }, [sanSang, email, vai, con.length]);
@@ -302,7 +302,7 @@ export function TrangBaMe({ email, MatKhau, daDatMatKhau }: { email: string; Mat
           <div className="the">
             <p className="lv-mo">Hồ sơ của {c.tenGoi}</p>
             <p style={{ margin: 0 }}>Đã làm được gì, đang ở đâu, chỗ cần gỡ.</p>
-            {maCon[c.id] && <a className="lv-nut lv-nut--vien" href={`/hoc-sinh/ho-so/?ma=${encodeURIComponent(maCon[c.id])}`}>Xem hồ sơ học tập</a>}
+            {maCon[c.id] && <a className="lv-nut lv-nut--vien" href={`/hoc-sinh/ho-so/?man=ba-me&ma=${encodeURIComponent(maCon[c.id])}`}>Xem hồ sơ học tập</a>}
             <p className="nho" style={{ marginTop: 8 }}><Link to={`/ho-so/${c.id}`}>Báo cáo của cô</Link></p>
             <p className="lv-mo" style={{ marginTop: 24 }}>Máy học của {c.tenGoi} · {c.may.length} trên 2</p>
             {c.may.length === 0 && <p className="nho">Chưa có máy học nào. Máy của {c.tenGoi} mở bài lần đầu sẽ hiện ở đây.</p>}

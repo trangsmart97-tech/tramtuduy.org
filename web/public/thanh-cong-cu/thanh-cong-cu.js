@@ -31,18 +31,20 @@
 
   var d = dau.dataset;
   var dangO = d.dangO || "";
-  var trangChu = d.trangChu || "https://tramtuduy.org/";
+  // Bản xem thử trên máy (localhost, *.localhost): mọi nút ở lại bản đang thử, không nhảy sang web thật (cô Trang 09/12).
+  var thu = /(^|\.)localhost$/.test(location.hostname) && !d.trangChu ? location.origin + "/" : "";
+  var trangChu = d.trangChu || thu || "https://tramtuduy.org/";
   // Ở trang chủ thì nhảy tại chỗ (#toan). Trang khác thì về trang chủ kèm "#/?toi=toan" (trang chủ thật chạy HashRouter, "#toan" sẽ bị hiểu là đường dẫn).
   function toi(ma) { return dangO === "trang-chu" ? "#" + ma : trangChu + "#/?toi=" + ma; }
-  var phongHoc = d.phongHoc || "https://tramtuduy.org/phong-hoc/";
-  var dangNhap = d.dangNhap || "https://tramtuduy.org/#/dang-nhap";
+  var phongHoc = d.phongHoc || (thu ? thu + "phong-hoc/index.html" : "https://tramtuduy.org/phong-hoc/");
+  var dangNhap = d.dangNhap || trangChu + "#/dang-nhap";
   var hinh = d.hinh || "https://tramtuduy.org/trang-chu/hinh/";
   var tuyenSinh = d.tuyenSinh || "https://tramtuduy.org/chinh-phuc-lop-6/";
   var ZALO = "https://zalo.me/0703091449";
   var luyende = d.luyende || "https://luyende.tramtuduy.org/";
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var phongThi = d.phongThi || luyende + "phong-thi.html";
-  var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/"; // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
+  var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/" + (thu ? "index.html" : ""); // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
   function doanPhong() {
    if (d.phong) return d.phong;

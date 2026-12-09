@@ -617,7 +617,10 @@ function di(man, cdMa){ MAN = man; MENU = false; if (cdMa) { CHON = cdMa; MO_TAM
 function gan(){
   app.querySelectorAll('[data-man]').forEach(function(b){ b.onclick = function(){ if (b.dataset.loc) LOC = b.dataset.loc; di(b.dataset.man); }; });
   app.querySelectorAll('[data-di]').forEach(function(b){ b.onclick = function(e){ e.preventDefault(); if (b.dataset.di === 'ba-me') { AI = 'ba-me'; di('ho-so'); } else { if (b.dataset.di === 'ho-so') AI = 'con'; di(b.dataset.di); } }; });
-  app.querySelectorAll('[data-ai]').forEach(function(b){ b.onclick = function(){ AI = b.dataset.ai; ve(); }; });
+  // "<tên> xem" là Hành trình dọc Việt Nam (cô Trang 09/12: học sinh xem giao diện hành trình); "Ba mẹ xem" ở lại trang này.
+  app.querySelectorAll('[data-ai]').forEach(function(b){ b.onclick = function(){
+    if (b.dataset.ai === 'con') { var q = new URLSearchParams(location.search); q.delete('man'); q.delete('ai'); location.href = 'hanh-trinh/' + (/localhost$/.test(location.hostname) ? 'index.html' : '') + (q.toString() ? '?' + q : ''); return; }
+    AI = b.dataset.ai; ve(); }; });
   app.querySelectorAll('[data-cd]').forEach(function(b){ b.onclick = function(){ CHON = b.dataset.cd; MO_TAM = true; if (MAN !== 'chu-de') { MAN = 'chu-de'; ve(); scrollTo(0,0); } else ve(); }; });
   app.querySelectorAll('[data-loc]').forEach(function(b){ if (b.dataset.man) return; b.onclick = function(){ LOC = b.dataset.loc; ve(); }; });
   app.querySelectorAll('[data-dong]').forEach(function(b){ b.onclick = function(){ MO_TAM = false; ve(); }; });
