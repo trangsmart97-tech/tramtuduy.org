@@ -28,7 +28,7 @@ export function ThanhDich({ dong, dich }: { dong: { ten: string; gt: number; n: 
         {[0, 25, 50, 75, 100].map((t) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={0} y2={H - 22} stroke="#efedf3" />
-            <text x={x(t)} y={H - 6} fontSize="12" fill="#6a6478" textAnchor="middle">{t}%</text>
+            <text x={x(t)} y={H - 6} fontSize="13" fill="#6a6478" textAnchor="middle">{t}%</text>
           </g>
         ))}
         {dong.map((d, i) => {
@@ -45,7 +45,7 @@ export function ThanhDich({ dong, dich }: { dong: { ten: string; gt: number; n: 
           );
         })}
         <line x1={x(dich)} x2={x(dich)} y1={0} y2={H - 22} stroke="#7a4e32" strokeWidth={2} strokeDasharray="5 4" />
-        <text x={x(dich) + 4} y={H - 24} fontSize="12" fill="#7a4e32" fontWeight={600}>Đích {dich}%</text>
+        <text x={x(dich) + 4} y={H - 24} fontSize="13" fill="#7a4e32" fontWeight={600}>Đích {dich}%</text>
       </svg>
       {lop}
     </figure>
@@ -66,7 +66,7 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
         {[0, 50, 80, 100].map((t) => (
           <g key={t}>
             <line x1={trai} x2={W - phai} y1={y(t)} y2={y(t)} stroke={t === 80 ? "#d9c6b6" : "#efedf3"} strokeDasharray={t === 80 ? "4 4" : undefined} />
-            <text x={trai - 8} y={y(t) + 4} fontSize="12" fill="#6a6478" textAnchor="end">{t}</text>
+            <text x={trai - 8} y={y(t) + 4} fontSize="13" fill="#6a6478" textAnchor="end">{t}</text>
           </g>
         ))}
         <path d={duong} fill="none" stroke="#2B1C47" strokeWidth={2} />
@@ -78,7 +78,7 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
             ) : (
               <rect x={x(i) - 7} y={y(d.gt) - 7} width={14} height={14} rx={2} fill="#7a4e32" stroke="#fff" strokeWidth={2} transform={`rotate(45 ${x(i)} ${y(d.gt)})`} />
             )}
-            <text x={x(i)} y={H - duoi + 18} fontSize="11.5" fill="#4a4458" textAnchor="middle">{d.nhan.replace("Thực chiến ", "TC ")}</text>
+            <text x={x(i)} y={H - duoi + 18} fontSize="13" fill="#4a4458" textAnchor="middle">{d.nhan.replace("Thực chiến ", "TC ")}</text>
           </g>
         ))}
       </svg>
@@ -106,7 +106,7 @@ export function CotDon({ cot, donVi, moTa }: { cot: { ten: string; gt: number; p
               <rect x={cx - w / 2} y={tren} width={w} height={H - tren - duoi} fill="transparent" />
               <path d={`M${cx - bw / 2} ${H - duoi} V${H - duoi - h + 4} Q${cx - bw / 2} ${H - duoi - h} ${cx - bw / 2 + 4} ${H - duoi - h} H${cx + bw / 2 - 4} Q${cx + bw / 2} ${H - duoi - h} ${cx + bw / 2} ${H - duoi - h + 4} V${H - duoi} Z`} fill={c.gt ? "#2B1C47" : "#efedf3"} />
               <text x={cx} y={H - duoi - h - 6} fontSize="13" fontWeight={700} fill="#1f1b2b" textAnchor="middle">{c.gt}{donVi}</text>
-              <text x={cx} y={H - duoi + 18} fontSize="12.5" fill="#4a4458" textAnchor="middle">{c.ten}</text>
+              <text x={cx} y={H - duoi + 18} fontSize="13" fill="#4a4458" textAnchor="middle">{c.ten}</text>
             </g>
           );
         })}

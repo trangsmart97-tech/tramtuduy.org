@@ -209,3 +209,15 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .ln-cot-so { display: flex; gap: 4px; font-size: 11px; color: var(--chu-phu); } .ln-cot-so span { flex: 1; text-align: center; white-space: nowrap; }
 .ln-cot-so.mo { color: var(--chu-mo); }
 .ln-giot { display: inline-block; width: 7px; height: 9px; margin-left: 2px; background: #c99a4b; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+
+/* Cô Trang 09/12 (thử khách lần đầu): sàn cỡ chữ và chỗ bấm cho mọi trang cổng.
+   Chữ không dưới 13px ở mọi khổ, 14px trên điện thoại; nút và link đứng riêng cao ít nhất 44px. Đặt cuối tệp để thắng luật cũ. */
+.rat-nho, .the .nhan, .bang-chu-thich, .co-mau, .chi-so .o .ten, .chi-so .o .them, .phan .nguon, .ba-viec .so-tt, th, .tt, .tram, .tram .dong,
+.chu-giai, .goi-y, .nut-bang, .canh-bao .nhan-cb, .ln-bang td, .ln-bang th, .ln-bang th small, .ln-o small, .ln-cho, .ln-cot-so { font-size: 13px; }
+.menu a, .menu .nut, .dau-trang .logo { min-height: 44px; display: inline-flex; align-items: center; }
+.nut-bang { min-height: 44px; }
+.chan-trang a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 767px) {
+  .rat-nho, .the .nhan, .bang-chu-thich, .co-mau, .chi-so .o .ten, .chi-so .o .them, .phan .nguon, .ba-viec .so-tt, th, .tt, .tram, .tram .dong,
+  .chu-giai, .goi-y, .nut-bang, .canh-bao .nhan-cb, .ln-bang td, .ln-bang th, .ln-bang th small, .ln-o small, .ln-cho, .ln-cot-so, .nho, svg text { font-size: 14px; }
+}

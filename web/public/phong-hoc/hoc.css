@@ -350,3 +350,13 @@ html:not(.co-ong-bay):not(.giam-dong) .noron { opacity: 1; transform: none; }
   .tuan1__ngay { flex-basis: 74%; } .tuan1__ngay--nghi { flex-basis: 48%; }
   .nut--to { width: 100%; }
 }
+
+/* ===== Cô Trang 09/12 (thử khách lần đầu): dễ bấm, dễ đọc ở cả ba khổ máy =====
+   Link chân trang cao ≥ 44px; chữ ≥ 13px mọi khổ, ≥ 14px trên điện thoại. */
+.hoc-chan a { display: inline-flex; align-items: center; min-height: 44px; }
+.hoc-chan__ghi { font-size: 13px; }
+.tuan1__mon, .tuan1__ghi span { font-size: 13px; }
+.phong__luoi .sap-mo { font-size: 13px; }
+@media (max-width: 767px) {
+  .viec__muc p.viec__toi, .tuan1__mon, .tuan1__ghi span, .phong__luoi .sap-mo, .hoc-chan__ghi { font-size: 14px; }
+}

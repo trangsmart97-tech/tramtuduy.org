@@ -59,6 +59,10 @@ h1{font-size:28px;line-height:1.2;margin:0}
 .ten-vung{font-weight:700;font-size:19px;fill:var(--tim);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 .so-vung{font-size:14px;fill:var(--nhat);paint-order:stroke;stroke:#fff;stroke-width:4px}
 .vung-bam{cursor:pointer}
+.tram--xem{pointer-events:none}
+.ds-tram span.dn small{font-size:13px}
+@media (max-width:767px){.bac small,.ds-tram span.dn small,.thang4 div,.do span.nhan{font-size:14px}}
+.vung-bam:focus-visible rect:last-of-type{stroke:var(--tim);stroke-width:3}
 
 /* Màn vùng */
 .vung2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
@@ -250,8 +254,12 @@ function duong(){
 }
 
 /* ---------- Một Trạm vẽ trong SVG ---------- */
-function tramSvg(c, x, y, co, so){
-  var s = '<g class="tram" tabindex="0" role="button" data-cd="' + c.ma + '" aria-label="' + esc(c.ten) + ': ' + BAC_TEN[c.bac] + (conSuong(c.ma) ? ', đang có sương mù' : '') + '">';
+function tramSvg(c, x, y, co, so, xem){
+  // Cô Trang 09/12: chặng dễ chạm. Vòng "cham" trong suốt, nangChu() nới bán kính cho đủ 44px trên màn hình thật.
+  // xem = Trạm vẽ trong thẻ vùng của bản đồ lớn: chỉ để nhìn, chạm cả thẻ để vào vùng (Trạm ở đó to, dễ chạm).
+  var s = xem ? '<g class="tram tram--xem" aria-hidden="true">'
+    : '<g class="tram" tabindex="0" role="button" data-cd="' + c.ma + '" aria-label="' + esc(c.ten) + ': ' + BAC_TEN[c.bac] + (conSuong(c.ma) ? ', đang có sương mù' : '') + '">';
+  if (!xem) s += '<circle class="cham" cx="' + x + '" cy="' + (y - co * .35) + '" r="' + (co * .62) + '" data-r="' + (co * .62) + '" fill="#fff" fill-opacity="0"/>';
   s += '<circle class="nen-tram" cx="' + x + '" cy="' + (y - co * .35) + '" r="' + (co * .62) + '" fill="#fff" fill-opacity=".55" stroke="none"/>';
   s += '<use href="#s' + c.bac + '" x="' + (x - co / 2) + '" y="' + (y - co * .92) + '" width="' + co + '" height="' + co + '"/>';
   if (so) s += '<circle cx="' + (x + co * .45) + '" cy="' + (y - co * .8) + '" r="10" fill="#2B1C47"/><text x="' + (x + co * .45) + '" y="' + (y - co * .8 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">' + so + '</text>';
@@ -277,7 +285,7 @@ var LANG_GIENG = ["M-5.0 -5.0L1005.0 -5.0L561.8 -5.0L744.4 -5.0L570.6 -5.0L582.5
 var VN_HS = [[376.7, 271.9], [374.6, 266.2], [390.9, 277.9], [336.6, 311.3], [350.8, 283.1], [356.1, 286.1], [353.6, 286.1], [347.2, 285.4], [356.1, 301.1], [372.1, 303.0], [384.5, 267.4]], VN_TS = [[362.2, 579.0], [447.7, 474.4], [448.8, 473.6], [448.8, 521.2], [453.0, 513.8], [447.7, 532.5], [397.7, 607.9], [425.4, 566.6], [373.9, 571.1], [448.8, 513.8], [450.9, 502.5], [445.9, 488.6], [490.3, 531.8], [411.1, 597.4], [439.5, 565.5]];
 function theVung(v, m){
   var w = 225, h = 196, ds = cua(m), go = ds.filter(function(c){ return conSuong(c.ma); }).length;
-  var s = '<g class="vung-bam" data-mon="' + m + '"><clipPath id="cv' + m + '"><rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14"/></clipPath>';
+  var s = '<g class="vung-bam" data-mon="' + m + '" tabindex="0" role="button" aria-label="' + v.ten + ', ' + v.noi + ', ' + ds.length + ' Trạm. Chạm để vào vùng"><clipPath id="cv' + m + '"><rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14"/></clipPath>';
   s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14" fill="' + v.mau + '"/>' + anhVung(m, v.x, v.y, w, h, 'cv' + m);
   s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="50" fill="#fff" fill-opacity=".88" clip-path="url(#cv' + m + ')"/>';
   s += '<circle cx="' + (v.x + 20) + '" cy="' + (v.y + 25) + '" r="11" fill="#2B1C47"/><text x="' + (v.x + 20) + '" y="' + (v.y + 29.5) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">' + so(m) + '</text>';
@@ -288,7 +296,7 @@ function theVung(v, m){
   ds.forEach(function(c, i){
     var r = Math.floor(i / cot), k = i % cot, soCot = Math.min(cot, ds.length - r * cot);
     var x = v.x + w / 2 + (k - (soCot - 1) / 2) * buocX, y = v.y + 130 + r * buocY - (hang - 1) * buocY / 2;
-    s += tramSvg(c, x, y, hang > 2 ? 30 : 38);
+    s += tramSvg(c, x, y, hang > 2 ? 30 : 38, 0, true);
   });
   return s;
 }
@@ -315,8 +323,10 @@ function daoSvg(){
 }
 function theMonDt(){
   return THU.map(function(m){
-    var v = VUNG[m], ds = cua(m), cao = 76, s = '<rect width="360" height="' + cao + '" fill="' + v.mau + '"/>' + anhVung(m, 0, 0, 360, cao);
-    ds.forEach(function(c, i){ s += tramSvg(c, 26 + i * (308 / Math.max(ds.length - 1, 1)), 64, 34); });
+    // Cô Trang 09/12: quá 6 Trạm thì xếp hai hàng, mỗi Trạm đủ chỗ chạm
+    var v = VUNG[m], ds = cua(m), hang = ds.length > 6 ? 2 : 1, moiHang = Math.ceil(ds.length / hang), cao = 76 + (hang - 1) * 58;
+    var s = '<rect width="360" height="' + cao + '" fill="' + v.mau + '"/>' + anhVung(m, 0, 0, 360, cao);
+    ds.forEach(function(c, i){ var h = Math.floor(i / moiHang), k = i % moiHang; s += tramSvg(c, 26 + k * (308 / Math.max(moiHang - 1, 1)) + (h ? 308 / Math.max(moiHang - 1, 1) / 2 * (moiHang * hang > ds.length ? 1 : 0) : 0), 64 + h * 58, 34); });
     var go = ds.filter(function(c){ return conSuong(c.ma); }).length;
     return '<div class="the-mon"><button class="dong-ten" data-mon="' + m + '"><b>' + v.ten + '</b><span class="phu" style="margin:0">' + ds.length + ' Trạm' + (go ? ' · ' + go + ' sương mù' : '') + ' ›</span></button><svg viewBox="0 0 360 ' + cao + '">' + s + '</svg></div>';
   }).join('');
@@ -433,8 +443,38 @@ function moTram(ma){
   };
 }
 function dongTam(){ lop.innerHTML = ''; }
+/* Cô Trang 09/12 (thử khách lần đầu): SVG co giãn theo màn hình nên chữ và Trạm nhỏ đi trên iPad, điện thoại.
+   Đo tỉ lệ thật rồi nới: vòng chạm mỗi Trạm ≥ 44px; chữ nhãn ≥ 13px (điện thoại 14px), tối đa gấp 1,5 cỡ gốc.
+   Số trong chấm tròn giữ nguyên. */
+function nangChu(){
+  var san = innerWidth < 768 ? 14 : 13;
+  app.querySelectorAll('svg[viewBox]').forEach(function(sv){
+    var vb = sv.viewBox.baseVal, k = vb && vb.width ? sv.getBoundingClientRect().width / vb.width : 0;
+    if (!k) return;
+    sv.querySelectorAll('.cham').forEach(function(c){ c.setAttribute('r', Math.max(+c.dataset.r, 22.5 / k).toFixed(1)); });
+    sv.querySelectorAll('text').forEach(function(t){
+      if (/^\d+$/.test(t.textContent.trim())) return;
+      var goc = +(t.dataset.goc || (t.dataset.goc = t.getAttribute('font-size'))); if (!goc) return;
+      var co = Math.min(Math.max(goc, 13, san / k), Math.max(goc * 1.5, 13));
+      t.setAttribute('font-size', co.toFixed(1));
+      // chữ nằm trong thẻ (thẻ vùng, ô "Hành trình xuyên Việt"): to quá thì co lại cho vừa thẻ, không nhỏ hơn cỡ gốc
+      var the = t.parentNode.querySelector(':scope > rect');
+      if (the && t.getAttribute('text-anchor') !== 'middle') {
+        var phai = +the.getAttribute('x') + +the.getAttribute('width') - 8, h = t.getBBox();
+        if (h.x + h.width > phai && h.width > 0) t.setAttribute('font-size', Math.max(goc, co * (phai - h.x) / h.width).toFixed(1));
+      }
+      // không để chữ lọt ra ngoài mép bản đồ (THÁI LAN, Vịnh Thái Lan ở mép trái)
+      var x0 = +(t.dataset.x || (t.dataset.x = t.getAttribute('x'))); t.setAttribute('x', x0);
+      var hb = t.getBBox(), lech = hb.x < 2 ? 2 - hb.x : hb.x + hb.width > vb.width - 2 ? vb.width - 2 - hb.x - hb.width : 0;
+      if (lech) t.setAttribute('x', (x0 + lech).toFixed(1));
+    });
+  });
+}
+addEventListener('resize', function(){ requestAnimationFrame(nangChu); });
 function ve(){
   app.innerHTML = MAN === 'vung' ? veVung() : MAN === 'ba-lo' ? veBaLo() : veBanDo();
+  nangChu();
+  app.querySelectorAll('.vung-bam[role=button]').forEach(function(b){ b.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(e); } }; });
   app.querySelectorAll('[data-man]').forEach(function(b){ b.onclick = function(){ MAN = b.dataset.man; ve(); scrollTo(0, 0); }; });
   app.querySelectorAll('[data-mon]').forEach(function(b){ b.onclick = function(e){ if (e.target.closest('.tram')) return; MON_CHON = +b.dataset.mon; MAN = 'vung'; ve(); scrollTo(0, 0); }; });
   app.querySelectorAll('[data-cd]').forEach(function(b){
