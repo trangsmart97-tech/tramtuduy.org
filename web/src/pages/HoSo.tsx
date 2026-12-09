@@ -182,7 +182,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Kỹ năng làm bài</h2><span className="nguon">Mỗi câu máy chấm gắn với một kỹ năng</span></div>
         <div className="bang-bao"><table>
-          <thead><tr><th>Kỹ năng</th><th>Con làm thế nào</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Tỷ lệ</th><th className="so">Thời gian mỗi câu</th></tr></thead>
+          <thead><tr><th>Kỹ năng</th><th>Cách làm</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Tỷ lệ</th><th className="so">Thời gian mỗi câu</th></tr></thead>
           <tbody>{dongKN.map((x) => (
             <tr key={x.k.ma}><td><strong>{x.k.ten}</strong><div className="rat-nho">{x.k.ma}</div></td><td className="nho" style={{ maxWidth: 360 }}>{x.k.loi_cho_tre}</td><td className="so">{x.n}</td><td className="so">{x.dung}</td>
               <td>{x.n < 4 ? <span className="rat-nho">Chưa đủ dữ liệu (dưới 4 câu)</span> : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(x.dung, x.n)}%` }} /></div><strong>{phanTram(x.dung, x.n)}%</strong></div>}</td>
