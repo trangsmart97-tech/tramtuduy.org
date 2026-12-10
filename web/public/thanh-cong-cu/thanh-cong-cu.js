@@ -16,11 +16,12 @@
      máy khách → "Hẹn tư vấn" (Zalo cô Trang) · máy ba mẹ → "Hồ sơ của <tên>" (#/ho-so-con: thẳng tới hồ sơ học tập của con; "Trang ba mẹ" → #/tai-khoan) · máy học → "Vào học, <tên>" (Phòng học)
      · máy của cô → "Bàn làm việc". "Đăng nhập" là một lối đơn, chỉ hiện trên máy khách. Không còn trang Đăng ký.
      Điện thoại: nút vàng đứng trên thanh thay chỗ nút Phòng học.
-   PHÒNG HỌC ▾ (bản đề xuất 08/12, chờ cô duyệt): ba ô lớn Bài của bạn · Phòng thi · Hồ sơ học tập, dải dưới: Phòng học của bạn, Luyện nghe.
+   PHÒNG HỌC ▾ (bản đề xuất 08/12, chờ cô duyệt): ba ô lớn Bài của bạn · Phòng thi · Hồ sơ học tập, dải dưới: Phòng học của bạn, Luyện nghe, Luyện từ vựng (cô Trang 10/12).
      data-phong      ô đang xem trong Phòng học: bai | thi | ho-so | phong (tô "Bạn đang ở đây"); bỏ trống thì đoán theo tên trang luyende
      data-vai        khach | hoc-sinh (bỏ trống: tự đoán — có mã luyende hoặc phiên đăng nhập Supabase trên máy là học sinh)
      data-phong-thi  địa chỉ Phòng thi (mặc định <luyende>phong-thi.html)
-     data-luyende    gốc luyende (mặc định https://luyende.tramtuduy.org/) · data-luyennghe (mặc định https://luyennghe.tramtuduy.org/) */
+     data-luyende    gốc luyende (mặc định https://luyende.tramtuduy.org/) · data-luyennghe (mặc định https://luyennghe.tramtuduy.org/)
+     data-tu-vung    phòng Từ vựng (mặc định <trang chủ>tu-vung/, cùng tên miền nên mã học sinh đi theo cookie ttd-ma) */
 (function () {
  // Trang thường: tự dựng khi tải. Trang React (trang chủ thật): gọi window.TramThanhCongCu.dung(theHeader), nhận lại hàm dọn.
  function dung(dau) {
@@ -43,6 +44,7 @@
   var ZALO = "https://zalo.me/0703091449";
   var luyende = d.luyende || "https://luyende.tramtuduy.org/";
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
+  var tuVung = d.tuVung || trangChu + "tu-vung/" + (thu ? "index.html" : "");
   var phongThi = d.phongThi || luyende + "phong-thi.html";
   var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/" + (thu ? "index.html" : ""); // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
@@ -125,6 +127,7 @@
    h += '</ul><div class="tcc__ph-duoi">' +
      '<a class="tcc__ph-nho' + (oPhong === "phong" ? " tcc__ph-nho--day" : "") + '" href="' + e(phongHocMo) + '"' + (oPhong === "phong" ? ' aria-current="page"' : "") + '><img src="' + e(hinh) + 'icon-phong/tram.webp" alt="" width="32" height="32" loading="lazy">' + (khach ? "Phòng học mẫu: một tuần ở Trạm" : "Phòng học của bạn: lịch tuần, mọi phòng") + '</a>' +
      '<a class="tcc__ph-nho" href="' + e(luyennghe) + '"><img src="' + e(hinh) + 'icon-phong/nghe.webp" alt="" width="32" height="32" loading="lazy">Luyện nghe mỗi ngày</a>' +
+     '<a class="tcc__ph-nho" href="' + e(tuVung) + '"><img src="' + e(hinh) + 'icon-phong/tu-vung.webp" alt="" width="32" height="32" loading="lazy">Luyện từ vựng mỗi ngày</a>' +
      '</div></div></div>';
    return h;
   }

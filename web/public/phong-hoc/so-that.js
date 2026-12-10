@@ -105,7 +105,9 @@
   // Việc hôm nay: thẻ 1 chờ kho; thẻ 2, 3 bỏ chữ "tuần 3, bài 2" minh hoạ.
   var the = $$(".viec__muc");
   if (the[1]) { $("h3", the[1]).textContent = "Luyện nghe · bài nghe đang mở"; var an = $(".nut", the[1]); if (an) an.href = "https://luyennghe.tramtuduy.org/?vao=cho&ma=" + encodeURIComponent(ma); }  // vào thẳng bài đang chờ
-  if (the[2]) { $("h3", the[2]).textContent = "Từ vựng · 6 từ mới mỗi ngày"; the[2].setAttribute("data-chua-mat", ""); }   // phòng Từ vựng sắp mở: chưa tính vào tổ
+  // Từ vựng mở 14/12/2026 (QĐ-075): trước tuần 1 chỉ có bài mẫu, chưa tính vào tổ
+  if (the[2]) { $("h3", the[2]).textContent = "Từ vựng · 5 từ mới mỗi ngày"; var nTv = $(".nut", the[2]); if (nTv) nTv.href = "/tu-vung/?ma=" + encodeURIComponent(ma); if (truocTuan1) the[2].setAttribute("data-chua-mat", ""); }
+  var pTv = $$(".phong__luoi a")[2]; if (pTv && truocTuan1) pTv.setAttribute("data-chua-mat", "");
   function datThe1(tieuDe, dong, toi, nut, href, vien, han) {
     var t = the[0]; if (!t) return;
     $("h3", t).textContent = tieuDe;
@@ -210,6 +212,9 @@
     var phong = $$(".phong__luoi a");
     var co = [[the[0], phieu.some(function (b) { return String(b.ngay).slice(0, 10) === hom; })], [the[1], coNghe],
       [phong[0], phieu.length > 0], [phong[1], coNghe], [phong[3], phieu.some(function (b) { return /toán/i.test(b.mon || ""); })]];
+    // Từ vựng: ngày đã học trọn bài (trang /tu-vung/ ghi trên trình duyệt này)
+    var tv = []; try { tv = JSON.parse(localStorage.getItem("tv-ngay-xong-" + ma) || "[]"); } catch (e) { /* bỏ qua */ }
+    co.push([the[2], tv.indexOf(hom) >= 0], [phong[2], tv.some(function (n) { return n >= tu; })]);
     co.forEach(function (x) { if (x[0] && x[1]) x[0].setAttribute("data-phut", x[0].getAttribute("data-phut-can") || "1"); });
   }
 
