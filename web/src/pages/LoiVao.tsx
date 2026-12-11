@@ -285,7 +285,15 @@ export function TrangBaMe({ email, MatKhau, daDatMatKhau }: { email: string; Mat
   const [ds, setDs] = useState<ConMay[] | null>(null);
   const [maCon, setMaCon] = useState<Record<string, string>>({});
   const [moMk, setMoMk] = useState(false);
-  const nap = useCallback(() => { sb.rpc("tk_may_con").then(({ data }) => { if (Array.isArray(data)) setDs(data as ConMay[]); }); }, []);
+  const [loiMang, setLoiMang] = useState("");
+  // Kho trả lỗi hay mạng chập: không treo ở "Đang mở…", báo và cho thử lại (sửa lỗi 12/12, review #17).
+  const nap = useCallback(() => {
+    setLoiMang("");
+    sb.rpc("tk_may_con").then(({ data, error }) => {
+      if (!error && Array.isArray(data)) setDs(data as ConMay[]);
+      else setLoiMang("Mạng đang chập chờn nên trạm chưa mở được trang của ba mẹ. Ba mẹ bấm thử lại giúp cô nhé.");
+    }, () => setLoiMang("Mạng đang chập chờn nên trạm chưa mở được trang của ba mẹ. Ba mẹ bấm thử lại giúp cô nhé."));
+  }, []);
   useEffect(() => {
     nap();
     sb.rpc("tk_ma_con").then(({ data }) => {
@@ -296,9 +304,11 @@ export function TrangBaMe({ email, MatKhau, daDatMatKhau }: { email: string; Mat
   useEffect(() => { if (ds?.length === 1 && docLoaiMay() === "bame" && !docTen()) datLoaiMay("bame", ds[0].tenGoi); }, [ds]);
   const go = async (m: May, ten: string) => {
     if (!confirm(`Gỡ “${m.moTa}” khỏi máy học của ${ten}? Máy ấy sẽ cần ba mẹ quét mã lại mới vào học được.`)) return;
-    const { data } = await sb.rpc("tk_go_may_con", { p_id: m.id });
-    if (Array.isArray(data)) setDs(data as ConMay[]);
+    const { data, error } = await sb.rpc("tk_go_may_con", { p_id: m.id }).then((r) => r, () => ({ data: null, error: true }));
+    if (!error && Array.isArray(data)) setDs(data as ConMay[]);
+    else alert(`Trạm chưa gỡ được “${m.moTa}” vì mạng đang chập chờn. Ba mẹ bấm Gỡ lại giúp cô nhé.`);
   };
+  if (!ds && loiMang) return <main className="lv"><div className="the"><p role="alert">{loiMang}</p><button className="lv-nut" type="button" onClick={nap}>Thử lại</button></div></main>;
   if (!ds) return <div className="dang-tai">Đang mở trang của ba mẹ…</div>;
   const tenChao = ds.map((c) => c.tenGoi).join(" và ");
   return (
