@@ -116,6 +116,7 @@ h1{font-size:28px;line-height:1.2;margin:0}
 .dt-mon{display:none}
 
 @media (max-width:1000px){.khung{grid-template-columns:1fr}.ben{display:grid;grid-template-columns:1fr 1fr}}
+@media (max-width:1024px){.duong svg{min-width:1240px}} /* điện thoại, iPad: số tuần, nhãn Mốc ≥ 14px (11 × 1240/960 ≈ 14,2); thanh cuộn ngang tới tuần hiện tại */
 @media (max-width:760px){
   .trong{padding:0 14px}
   h1{font-size:23px}
@@ -498,6 +499,9 @@ addEventListener('resize', function(){ requestAnimationFrame(nangChu); });
 function ve(){
   app.innerHTML = MAN === 'vung' ? veVung() : MAN === 'ba-lo' ? veBaLo() : veBanDo();
   nangChu();
+  // Thanh 26 tuần rộng hơn màn điện thoại: cuộn sẵn tới tuần hiện tại.
+  var cuon = app.querySelector('.duong__cuon');
+  if (cuon && cuon.scrollWidth > cuon.clientWidth && TUAN > 1) cuon.scrollLeft = Math.max(0, cuon.scrollWidth * (34 + (TUAN - 1) * 35.2) / 960 - cuon.clientWidth / 2);
   app.querySelectorAll('.vung-bam[role=button]').forEach(function(b){ b.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(e); } }; });
   app.querySelectorAll('[data-man]').forEach(function(b){ b.onclick = function(){ MAN = b.dataset.man; ve(); scrollTo(0, 0); }; });
   app.querySelectorAll('[data-mon]').forEach(function(b){ b.onclick = function(e){ if (e.target.closest('.tram')) return; MON_CHON = +b.dataset.mon; MAN = 'vung'; ve(); scrollTo(0, 0); }; });
