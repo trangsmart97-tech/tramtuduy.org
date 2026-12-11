@@ -18,6 +18,7 @@ const khach = (the) => db.exec(`reset role; set role anon; select set_config('re
 const co = (email) => db.exec(`reset role; set role authenticated; select set_config('request.jwt.claims','{"email":"${email}"}',false); select set_config('request.headers','{}',false);`);
 
 await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text);
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.jwt() to anon, authenticated;
 grant usage on schema public to anon, authenticated;`);
@@ -64,6 +65,14 @@ await khach(); r = await goi("ld_danh_sach", MA); kiem(!r.loi, "không tiêu đ�
 await khach(M1 + "~" + D1); r = await goi("ld_danh_sach", "sai-ma"); kiem(/Đường dẫn chưa đúng/.test(r.loi || ""), "mã sai vẫn chặn", r);
 await khach(); r = await goi("ld_may_vao", "sai-ma", M1, D1, "x"); kiem(/Đường dẫn chưa đúng/.test(r.loi || ""), "mã sai ở ld_may_vao", r);
 r = await goi("ld_may_vao", MA, "ngan", D1, "x"); kiem(/mã máy/.test(r.loi || ""), "mã máy hỏng bị từ chối", r);
+
+console.log("3b. Ba mẹ xem trên máy thứ 3 (cô Trang 11/12): trang xem không gửi tiêu đề máy, nên không bị chặn, không bị ghi");
+await db.exec("reset role"); const truoc = (await mot(`select (select count(*) from public.may_hoc)::int a, (select count(*) from public.may_hoc_chan)::int b`))[0];
+await khach(); for (const h of ["ld_danh_sach", "ld_hom_nay", "ld_ho_so"]) { r = await goi(h, MA); kiem(!r.loi, "ba mẹ xem " + h + " trên máy thứ 3", r); }
+r = await goi("ld_vao", MA, "khong-co-de"); kiem(!/tối đa 2 máy/.test(r.loi || ""), "ba mẹ mở trang đề trên máy thứ 3 không gặp lời máy", r);
+await db.exec("reset role"); const sau = (await mot(`select (select count(*) from public.may_hoc)::int a, (select count(*) from public.may_hoc_chan)::int b`))[0];
+kiem(sau.a === truoc.a && sau.b === truoc.b, "xem không ghi máy học, không ghi máy chờ", { truoc, sau });
+await khach(M3 + "~" + D3); r = await goi("ld_t3_bat_dau", MA, "khong-co-de"); kiem(/tối đa 2 máy/.test(r.loi || ""), "máy thứ 3 bắt đầu làm bài vẫn bị chặn ở máy chủ", r);
 
 console.log("4. Mã thử của cô không bị đếm");
 for (const m of [M1, M2, M3, M1B]) { r = await goi("ld_may_vao", MC, m, null, "x"); kiem(r.kq?.ok === true && r.kq.mien === true, "THU-CO máy " + m[0], r); }
