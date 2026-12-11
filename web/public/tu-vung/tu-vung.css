@@ -151,3 +151,5 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid var(-
   .tu-to{font-size:32px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Sửa lỗi 11/12: điện thoại chữ ≥ 14px (tên nhân vật, phím) */
+@media (max-width:767px){.ten-nv,.phim kbd{font-size:14px}}
