@@ -47,7 +47,7 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
 .the-con::-webkit-scrollbar{display:none}
 .the-con button{flex:none;min-height:46px;padding:0 18px;border-radius:99px;border:1px solid var(--vien);background:#fff;font-weight:500;color:var(--cham);white-space:nowrap}
 .the-con button[aria-current=true]{background:var(--tim);border-color:var(--tim);color:#fff;font-weight:600}
-.the-con .so{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--nghen);color:#fff;font-size:12.5px;font-weight:600;margin-left:6px;padding:0 6px}
+.the-con .so{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--nghen);color:#fff;font-size:13px;font-weight:600;margin-left:6px;padding:0 6px}
 .than{max-width:1180px;margin:0 auto;padding:22px 24px 80px}
 .khoi{background:#fff;border:1px solid var(--vien);border-radius:20px;padding:22px 24px;margin-bottom:18px}
 .khoi>h2{font-size:21px;margin-bottom:4px}
@@ -71,7 +71,7 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
 .dong-doi .bieu.canh{background:var(--sai-nen);color:var(--sai)}
 .dong-doi b{display:block}
 .thang{display:flex;gap:4px;margin-top:6px;max-width:420px}
-.thang span{flex:1;font-size:12.5px;text-align:center;color:var(--nhat);padding-top:9px;position:relative}
+.thang span{flex:1;font-size:13px;text-align:center;color:var(--nhat);padding-top:9px;position:relative}
 .thang span::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:3px;background:var(--b0)}
 .thang span.co::before{background:var(--b3)}
 .thang span.moi::before{background:var(--cat)}
@@ -113,7 +113,7 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
 .bac4.b1 i:nth-child(-n+1),.bac4.b2 i:nth-child(-n+2),.bac4.b3 i:nth-child(-n+3),.bac4.b4 i{background:var(--b3)}
 .bac4.ng i{background:var(--b0)}
 .bac4.ng i:first-child{background:var(--nghen)}
-.bac4-chu{font-size:12.5px;color:var(--nhat);margin-top:3px;text-align:right}
+.bac4-chu{font-size:13px;color:var(--nhat);margin-top:3px;text-align:right}
 .bac4-chu.ng{color:var(--sai);font-weight:600}
 .chi-tiet{position:sticky;top:84px}
 .chi-tiet .dong-mon{font-size:14px;color:var(--nhat)}
@@ -432,6 +432,8 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
   .kn2{grid-template-columns:1fr}.phai-kn{align-items:flex-start;text-align:left}
   .dau-hs .chon-ai{width:100%}.chon-ai button{flex:1}
 }
+/* Cỡ chữ (luật cô duyệt 09/12, tổng duyệt S7 12/12): ≥ 13px mọi khổ, ≥ 14px trên điện thoại */
+@media (max-width:767px){.nhan,.the-con .so,.thang span,.cd .ten small,.bac4-chu,.nghen .loai,.loi .nguon,.loai-go,.viec small.len{font-size:14px}}
 </style>
 <link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
 </head>
@@ -451,16 +453,17 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
 taiHoSo(function chay(THAT){
 /* ============================================================
    HỒ SƠ HỌC TẬP — BẢN 2 (07/12 tối): một trang ba câu hỏi; bản 1 ở ban-luu/ (không Supabase)
-   Dữ liệu mẫu: bạn An, Thứ Tư 30/12 (tuần 3). Tuần này đã làm 4 bài Tầng 3;
-   bài mới nhất: Toán T3P1 lần 1, 4/7 câu (khớp màn Soi lại cô đã duyệt).
+   Dữ liệu mẫu: bạn An, Chủ nhật 24/01/2027 (tuần 6 trên 26, cùng tuần với mọi trang mẫu, điều phối D2 12/12).
+   Tuần này đã làm 5 bài Tầng 3; bài mới nhất: Toán tuần 6 phiếu 2 lần 1, 5 trên 7 câu.
+   Mốc 1 (tuần 4) đã qua; hai chỗ cần gỡ từ ôn lặp đầu tuần 6: TO08 (hổng kiến thức), TA04 (chắc mà sai).
    Luật bậc cô duyệt 06/12: Nhớ (đã học, có phiếu) → Hiểu (Tầng 3 lần 1 đúng
    quá nửa) → Vận dụng (đúng câu Vận dụng ở ôn lặp sau 1 tuần) → Vận dụng cao
    (đúng câu Phân tích trở lên ở ôn 3–6 tuần hoặc Mốc, và chọn Chắc).
-   Tham số chụp ảnh: ?man=noi|ho-so|chu-de|ky|so &ai=ba-me &loc=b2|m0|go &cd=TO04 &menu=1
-     &lam=e1 (phòng làm lại câu) &sua=TO04 (câu sửa lỗi) &gop=1 (lớp góp ý) &moi=1 (xoá thao tác cũ)
+   Tham số chụp ảnh: ?man=noi|ho-so|chu-de|ky|so &ai=ba-me &loc=b2|m0|go &cd=TO08 &menu=1
+     &lam=e1 (phòng làm lại câu) &sua=TO08 (câu sửa lỗi) &gop=1 (lớp góp ý) &moi=1 (xoá thao tác cũ)
    ============================================================ */
 var Q = new URLSearchParams(location.search);
-var TUAN = +(Q.get('tuan') || 3), AN = 'An', NGAY_NAY = 'Thứ Tư 30/12';
+var TUAN = +(Q.get('tuan') || 6), AN = 'An', NGAY_NAY = 'Chủ nhật 24/01';
 // Số thật (ld_ho_so). THAT = null: khách, xem bản mẫu An.
 if (THAT) {
   AN = THAT.ten || 'bạn';
@@ -493,26 +496,31 @@ var S = { loi:{}, sua:{}, tuan:{ ngu:null, phut:null, nl:null, gui:null } };
 try { if (Q.get('moi')) localStorage.removeItem(KHOA); var cu = JSON.parse(localStorage.getItem(KHOA) || 'null'); if (cu) S = Object.assign(S, cu); } catch (e) {}
 function luu(){ try { localStorage.setItem(KHOA, JSON.stringify(S)); } catch (e) {} }
 
-/* ---------- Bài Tầng 3 tuần 3 (đã làm tới thứ Tư) ---------- */
+/* ---------- Bài Tầng 3 tuần 6 (đã làm tới Chủ nhật 24/01, theo lịch khung v2) ---------- */
 var BAI_TUAN = [
-  { mon:1, ten:'Tiếng Việt · Phiếu 1', ngay:'Thứ Hai 28/12', dung:5, tong:7 },
-  { mon:2, ten:'Tiếng Anh · Phiếu 1',  ngay:'Thứ Hai 28/12', dung:6, tong:7 },
-  { mon:3, ten:'Khoa học · Phiếu 1',   ngay:'Thứ Ba 29/12',  dung:5, tong:6 },
-  { mon:0, ten:'Toán · Phiếu 1',       ngay:'Hôm nay',       dung:4, tong:7 }
+  { mon:0, ten:'Toán · Phiếu 2',       ngay:'Hôm nay',       dung:5, tong:7 },
+  { mon:2, ten:'Tiếng Anh · Phiếu 1',  ngay:'Thứ Hai 18/01', dung:6, tong:7 },
+  { mon:1, ten:'Tiếng Việt · Phiếu 1', ngay:'Thứ Ba 19/01',  dung:5, tong:7 },
+  { mon:4, ten:'Địa lý · Phiếu 1',     ngay:'Thứ Tư 20/01',  dung:4, tong:5 },
+  { mon:3, ten:'Khoa học · Phiếu 1',   ngay:'Thứ Bảy 23/01', dung:5, tong:6 }
 ];
 
 /* ---------- 166 chủ đề và bậc ---------- */
 var CDS = CD.map(function(x){ return { ma:x[0], ten:x[1], mon:x[2], tuan:x[3], kn:x[4], bac:0, ng:null, moi:false }; });
 function cd(ma){ return CDS.find(function(c){ return c.ma === ma; }); }
-// Tuần 1–3 ghi rõ từng chủ đề cho khớp câu chuyện (tuần 1–2 đã qua ôn lặp đầu tuần 3).
+// Tuần 1–6 ghi rõ từng chủ đề cho khớp câu chuyện tuần 6 (Mốc 1 đã qua ở tuần 4; tuần 5 vừa qua ôn lặp đầu tuần 6).
+// Hành trình mẫu dùng đúng bảng này (hanh-trinh/index.html).
 var BAC_MAU = {
-  KH01:3, KH02:3, LS01:2, LS02:2, MO01:2, TA01:3, TA21:3, TO01:3, TO02:3, TV01:3, TV21:2, XH01:3,
-  DL01:3, DL02:3, KH03:3, KH04:3, MO02:2, TA02:2, TA22:3, TO03:2, TO04:2, TV02:3, TV22:2, XH02:3,
-  TO05:2, TO06:1, TV03:2, TV23:1, TA03:2, TA23:1, KH05:2, KH06:2, LS03:1, LS04:1, MO03:1, XH03:1
+  KH01:4, KH02:3, LS01:3, LS02:3, MO01:4, TA01:4, TA21:3, TO01:4, TO02:3, TV01:4, TV21:3, XH01:3,
+  DL01:3, DL02:3, KH03:4, KH04:3, MO02:3, TA02:3, TA22:3, TO03:3, TO04:3, TV02:3, TV22:3, XH02:3,
+  KH05:3, KH06:3, LS03:3, LS04:2, MO03:3, TA03:3, TA23:2, TO05:4, TO06:3, TV03:3, TV23:2, XH03:3,
+  MO04:3, XH04:3,
+  KH07:3, KH08:3, LS05:3, LS06:2, MO05:2, TA04:2, TA24:3, TO07:3, TO08:2, TV04:3, TV24:2, XH05:3,
+  DL03:2, DL04:2, KH09:2, KH10:1, MO06:2, TA05:2, TA25:1, TO09:2, TO10:2, TV05:2, TV25:1, XH06:2
 };
 CDS.forEach(function(c){
   if (c.tuan > TUAN) return;
-  if (TUAN === 3) { c.bac = BAC_MAU[c.ma] || 1; return; }
+  if (TUAN === 6) { c.bac = BAC_MAU[c.ma] || 1; return; }
   var h = bam(c.ma), cach = TUAN - c.tuan;                       // bản xem trước tuần 7
   if (cach === 0) c.bac = h < 55 ? 2 : 1;
   else if (cach < 3) c.bac = h < 30 ? 2 : 3;
@@ -521,9 +529,8 @@ CDS.forEach(function(c){
 if (THAT) {
   CDS.forEach(function(c){ c.bac = THAT.bac[c.ma] || 0; var n = THAT.nghen[c.ma]; if (n && c.bac) { c.ng = n.loai; c.nghen = n; } });
 } else {
-  cd('TO05').moi = TUAN === 3;
-  cd('TO04').ng = 'kt'; cd('TA02').ng = 'cs';
-  if (TUAN === 7) { cd('TO04').bac = 2; cd('KH05').ng = 'kt'; }
+  cd('TO10').moi = TUAN === 6;
+  cd('TO08').ng = 'kt'; cd('TA04').ng = 'cs';
 }
 var HOC = CDS.filter(function(c){ return THAT ? c.bac >= 1 : c.tuan <= TUAN; });
 var NGHEN = HOC.filter(function(c){ return c.ng; });
@@ -531,7 +538,7 @@ var NG_SO = NGHEN.length + 1;                                     // + 1 lỗi k
 function demBac(ds, b){ return ds.filter(function(c){ return c.bac === b; }).length; }
 
 /* ---------- Kỹ năng (đúng / số câu đã làm; null = Tầng 3 chưa đo được) ---------- */
-var KN_SO = { KN01:[17,22], KN02:[9,16], KN03:[13,15], KN04:[11,15], KN05:null, KN06:null, KN07:null, KN08:[3,4], KN09:[5,7], KN10:[4,6] };
+var KN_SO = { KN01:[41,52], KN02:[11,19], KN03:[31,35], KN04:[27,36], KN05:[6,9], KN06:[2,3], KN07:[2,3], KN08:[9,12], KN09:[14,18], KN10:[11,16] };
 var KN_YEU = null;                                               // số thật: kỹ năng đủ 8 câu mà dưới 60% đúng
 if (THAT) {
   KN_SO = {}; KN.forEach(function(k){ KN_SO[k[0]] = THAT.kyNang[k[0]] || null; });
@@ -546,21 +553,21 @@ function knBac(x){ if (!x) return ['Chưa đo','']; var p = x[0]/x[1];
 
 /* ---------- Sổ lỗi: mỗi câu làm lại được ---------- */
 var SO_LOI = [
- { id:'e1', cd:'TO05', nguon:'Toán · Tuần 3 · Phiếu 1 · Câu 2', ngay:'Hôm nay', de:'Từ 1 đến 150 có bao nhiêu số chia hết cho 7?',
-   pa:['20','22','21','3'], ban:1, dung:2, ly:'Bị bẫy', chac:true, tt:'chua',
-   goiMo:'Số cuối cùng không vượt quá 150 là 7 nhân mấy?', giai:'150 : 7 = 21 (dư 3). Các số chia hết cho 7 là 7 × 1, 7 × 2, …, 7 × 21 = 147. Có 21 số. Phần dư 3 không làm thêm số nào.' },
- { id:'e2', cd:'TO05', nguon:'Toán · Tuần 3 · Phiếu 1 · Câu 4', ngay:'Hôm nay', de:'Từ 1 đến 60, có bao nhiêu số chia hết cho 3 hoặc cho 5?',
-   pa:['32','24','4','28'], ban:0, dung:3, ly:'Tính nhầm', tt:'chua',
-   goiMo:'Đếm số chia hết cho 3, đếm số chia hết cho 5, rồi bớt các số bị đếm hai lần (chia hết cho cả 3 và 5).', giai:'Chia hết cho 3: 20 số. Chia hết cho 5: 12 số. Chia hết cho cả 3 và 5 (tức cho 15): 4 số. Có 20 + 12 − 4 = 28 số.' },
- { id:'e3', cd:'TO04', nguon:'Toán · Tuần 2 · Phiếu 2 · Câu 3', ngay:'23/12', de:'Một hình chữ nhật gồm 3 hàng, mỗi hàng 5 ô vuông cạnh 1 cm. Người ta bỏ đi 3 ô ở góc. Diện tích phần còn lại là bao nhiêu?',
-   pa:['15 cm²','11 cm²','12 cm²','18 cm²'], ban:1, dung:2, ly:'Chưa hiểu', tt:'van-sai',
-   goiMo:'Mỗi ô vuông cạnh 1 cm có diện tích 1 cm². Hình lúc đầu có bao nhiêu ô?', giai:'Hình lúc đầu có 3 × 5 = 15 ô, tức 15 cm². Bỏ đi 3 ô còn 15 − 3 = 12 ô, tức 12 cm².' },
- { id:'e4', cd:'TA02', nguon:'Tiếng Anh · Tuần 2 · Phiếu 1 · Câu 5', ngay:'22/12', de:'Yesterday we ____ to the zoo. (go)',
-   pa:['goed','went','gone','goes'], ban:0, dung:1, ly:'Chưa hiểu', chac:true, tt:'dung',
-   goiMo:'“go” là động từ bất quy tắc: quá khứ không thêm -ed.', giai:'“Yesterday” cho biết việc đã xảy ra, nên dùng quá khứ. Quá khứ của “go” là “went”.' },
- { id:'e5', cd:'KH04', nguon:'Khoa học · Tuần 2 · Phiếu 1 · Câu 4', ngay:'21/12', de:'Nguồn điện nào dưới đây là điện sạch?',
-   pa:['Nhiệt điện chạy than','Máy phát chạy dầu','Nhiệt điện chạy khí','Điện mặt trời'], ban:1, dung:3, ly:'Đọc sót', tt:'dung',
-   goiMo:'Đề hỏi nguồn điện nào sạch. Nguồn nào không đốt nhiên liệu?', giai:'Điện mặt trời không đốt nhiên liệu nên không thải khói. Ba nguồn còn lại đều đốt than, dầu hoặc khí.' },
+ { id:'e1', cd:'TO10', nguon:'Toán · Tuần 6 · Phiếu 2 · Câu 2', ngay:'Hôm nay', de:'Bạn nghĩ ra một số. Nhân số đó với 3 rồi cộng thêm 5 thì được 47. Số bạn nghĩ là số nào?',
+   pa:['156','14','17','16'], ban:0, dung:1, ly:'Bị bẫy', chac:true, tt:'chua',
+   goiMo:'Đi ngược từ 47. Phép làm sau cùng là “cộng 5”; đi ngược thì làm phép gì trước?', giai:'47 − 5 = 42; 42 : 3 = 14. Thử lại: 14 × 3 + 5 = 47. Đi ngược thì làm từ phép cuối về phép đầu, cộng đổi thành trừ, nhân đổi thành chia.' },
+ { id:'e2', cd:'TO10', nguon:'Toán · Tuần 6 · Phiếu 2 · Câu 4', ngay:'Hôm nay', de:'Mai có một số kẹo. Mai cho em một nửa số kẹo, rồi cho bạn 4 cái thì còn lại 6 cái. Lúc đầu Mai có bao nhiêu cái kẹo?',
+   pa:['20','10','14','16'], ban:3, dung:0, ly:'Tính nhầm', tt:'chua',
+   goiMo:'Trước khi cho bạn 4 cái, Mai còn bao nhiêu cái? Số đó là một nửa số kẹo lúc đầu.', giai:'Trước khi cho bạn, Mai có 6 + 4 = 10 cái. 10 cái là một nửa số kẹo lúc đầu, nên lúc đầu Mai có 10 × 2 = 20 cái.' },
+ { id:'e3', cd:'TO08', nguon:'Toán · Tuần 5 · Phiếu 2 · Câu 3', ngay:'17/01', de:'Một hình chữ nhật có chiều dài 8 cm, chiều rộng 5 cm. Tăng chiều dài thêm 3 cm, giữ nguyên chiều rộng. Diện tích tăng thêm bao nhiêu?',
+   pa:['3 cm²','15 cm²','24 cm²','55 cm²'], ban:0, dung:1, ly:'Chưa hiểu', tt:'van-sai',
+   goiMo:'Vẽ hình ra: phần thêm vào là một hình chữ nhật nhỏ. Hình nhỏ dài bao nhiêu, rộng bao nhiêu?', giai:'Phần thêm vào là hình chữ nhật dài 3 cm, rộng 5 cm. Diện tích tăng thêm 3 × 5 = 15 cm².' },
+ { id:'e4', cd:'TA04', nguon:'Tiếng Anh · Tuần 5 · Phiếu 1 · Câu 5', ngay:'11/01', de:'She ____ her leg, so she can’t play football now. (break)',
+   pa:['has broke','has broken','have broken','breaked'], ban:0, dung:1, ly:'Chưa hiểu', chac:true, tt:'dung',
+   goiMo:'Sau “has”, “have” là quá khứ phân từ (cột thứ ba trong bảng động từ).', giai:'Việc đã xảy ra và kết quả còn tới bây giờ (“can’t play football now”), nên dùng “has” + quá khứ phân từ. Quá khứ phân từ của “break” là “broken”.' },
+ { id:'e5', cd:'KH07', nguon:'Khoa học · Tuần 5 · Phiếu 1 · Câu 4', ngay:'16/01', de:'Trong vòng tuần hoàn của nước, hơi nước bay lên cao, gặp lạnh thì thành gì?',
+   pa:['Băng tuyết trên đỉnh núi','Những giọt nước nhỏ tụ lại thành mây','Nước ngầm trong đất','Hơi nước nóng hơn'], ban:0, dung:1, ly:'Đọc sót', tt:'dung',
+   goiMo:'Đề hỏi hơi nước “bay lên cao” rồi “gặp lạnh”. Nhìn lên trời, ta thấy gì?', giai:'Hơi nước bay lên cao, gặp không khí lạnh thì ngưng tụ thành những giọt nước rất nhỏ. Nhiều giọt nhỏ tụ lại thành mây.' },
  { id:'e6', cd:'TV01', nguon:'Tiếng Việt · Tuần 1 · Phiếu 2 · Câu 3', ngay:'17/12', de:'Chi tiết nào cho thấy bạn nhỏ rất nhớ bà?',
    pa:['Bạn nhỏ đi học về sớm','Bạn nhỏ giúp mẹ nấu cơm','Bạn nhỏ để dành quả na chín cho bà','Bạn nhỏ chơi ngoài sân'], ban:0, dung:2, ly:'Đọc sót', tt:'dung',
    goiMo:'Tìm chi tiết có nhắc tới bà.', giai:'Chỉ chi tiết “để dành quả na chín cho bà” nói về bà và cho thấy bạn nhỏ luôn nghĩ tới bà.' }
@@ -578,14 +585,14 @@ function demLoiDung(){ return SO_LOI.filter(function(x){ return x.tt === 'dung';
 
 /* ---------- Câu sửa lỗi cho hai điểm nghẽn ---------- */
 var SUA = {
-  TO04: { ten:'Đếm ô, cắt ghép để tính diện tích', cau:[
-    { de:'Một hình chữ nhật gồm 3 hàng, mỗi hàng 5 ô vuông cạnh 1 cm. Người ta bỏ đi 3 ô ở góc. Diện tích phần còn lại là bao nhiêu?', pa:['15 cm²','11 cm²','12 cm²','18 cm²'], dung:2, goiMo:'Mỗi ô cạnh 1 cm có diện tích 1 cm². Đếm số ô lúc đầu rồi bớt số ô bị bỏ.', giai:'3 × 5 = 15 ô; 15 − 3 = 12 ô, tức 12 cm².' },
-    { de:'Một tờ giấy hình vuông gồm 4 hàng, mỗi hàng 4 ô vuông cạnh 1 cm. Cắt bỏ ở một góc một hình vuông gồm 2 hàng, mỗi hàng 2 ô. Diện tích phần còn lại là bao nhiêu?', pa:['14 cm²','12 cm²','8 cm²','16 cm²'], dung:1, goiMo:'Phần cắt bỏ có bao nhiêu ô?', giai:'4 × 4 = 16 ô; phần cắt bỏ 2 × 2 = 4 ô; còn 16 − 4 = 12 ô, tức 12 cm².' },
-    { de:'Ghép hai hình chữ nhật không chồng lên nhau: một hình gồm 2 hàng, mỗi hàng 3 ô; một hình gồm 1 hàng 4 ô. Mỗi ô là hình vuông cạnh 1 cm. Diện tích hình ghép là bao nhiêu?', pa:['7 cm²','24 cm²','10 cm²','12 cm²'], dung:2, goiMo:'Ghép không chồng thì diện tích hình ghép bằng tổng diện tích hai hình.', giai:'2 × 3 = 6 ô và 4 ô; 6 + 4 = 10 ô, tức 10 cm².' } ] },
-  TA02: { ten:'Kể lại việc đã xảy ra (động từ bất quy tắc)', cau:[
-    { de:'Last week I ____ a film about whales. (see)', pa:['seed','saw','seen','sees'], dung:1, goiMo:'“see” là động từ bất quy tắc.', giai:'“Last week” là quá khứ; quá khứ của “see” là “saw”.' },
-    { de:'My sister ____ noodles for breakfast yesterday. (eat)', pa:['ate','eated','eaten','eats'], dung:0, goiMo:'“eat” không thêm -ed ở quá khứ.', giai:'“Yesterday” là quá khứ; quá khứ của “eat” là “ate”.' },
-    { de:'We ____ to Da Lat last summer. (go)', pa:['goed','gone','went','go'], dung:2, goiMo:'Bạn đã chép câu “go” vào sổ lỗi. Nhớ lại dạng quá khứ.', giai:'“Last summer” là quá khứ; quá khứ của “go” là “went”.' } ] }
+  TO08: { ten:'Hình chữ nhật thay đổi chiều dài, chiều rộng: vẽ ra để thấy', cau:[
+    { de:'Một hình chữ nhật có chiều dài 8 cm, chiều rộng 5 cm. Tăng chiều dài thêm 3 cm, giữ nguyên chiều rộng. Diện tích tăng thêm bao nhiêu?', pa:['3 cm²','15 cm²','24 cm²','55 cm²'], dung:1, goiMo:'Vẽ hình: phần thêm vào là một hình chữ nhật nhỏ dài 3 cm. Hình nhỏ rộng bao nhiêu?', giai:'Phần thêm vào dài 3 cm, rộng 5 cm: 3 × 5 = 15 cm².' },
+    { de:'Một hình chữ nhật có chu vi 30 cm. Tăng chiều dài thêm 2 cm và giảm chiều rộng đi 2 cm. Chu vi hình mới là bao nhiêu?', pa:['34 cm','26 cm','30 cm','32 cm'], dung:2, goiMo:'Chu vi = (dài + rộng) × 2. Tổng dài + rộng có thay đổi không?', giai:'Dài thêm 2 cm, rộng bớt 2 cm nên tổng dài + rộng không đổi. Chu vi vẫn là 30 cm.' },
+    { de:'Một tờ giấy hình vuông cạnh 6 cm. Cắt tờ giấy thành hai hình chữ nhật bằng nhau, rồi ghép nối tiếp thành một hình chữ nhật dài 12 cm. Diện tích hình mới là bao nhiêu?', pa:['72 cm²','36 cm²','18 cm²','30 cm²'], dung:1, goiMo:'Cắt rồi ghép, giấy không thêm, không bớt.', giai:'Mỗi hình nhỏ dài 6 cm, rộng 3 cm. Hình ghép dài 12 cm, rộng 3 cm: 12 × 3 = 36 cm², đúng bằng 6 × 6 = 36 cm² của tờ giấy lúc đầu.' } ] },
+  TA04: { ten:'Việc đã xong, kết quả còn tới bây giờ (have/has + quá khứ phân từ)', cau:[
+    { de:'I ____ my homework, so I can play now. (finish)', pa:['have finished','finish','finishing','have finish'], dung:0, goiMo:'Việc đã xong và kết quả còn tới bây giờ: have + quá khứ phân từ.', giai:'“so I can play now” cho biết kết quả còn tới bây giờ. Dùng “have finished”.' },
+    { de:'Tom ____ his bike. It looks new now. (clean)', pa:['have cleaned','has cleaned','has clean','cleaning'], dung:1, goiMo:'“Tom” là một người: đi với “has” hay “have”?', giai:'“Tom” đi với “has”; quá khứ phân từ của “clean” là “cleaned”: “has cleaned”.' },
+    { de:'We ____ lunch already. (eat)', pa:['have ate','has eaten','have eaten','eated'], dung:2, goiMo:'“eat” là động từ bất quy tắc. Bạn đã chép “break → broken” vào sổ lỗi; “eat” thì sao?', giai:'“We” đi với “have”; quá khứ phân từ của “eat” là “eaten”: “have eaten”.' } ] }
 };
 
 /* ---------- Khung chung (bản 2: một trang, ba câu hỏi) ---------- */
@@ -601,10 +608,12 @@ var MENU = !!Q.get('menu');
 var app = document.getElementById('app');
 if (THAT) { var dm = document.getElementById('dai-mau'); if (dm) dm.remove(); document.title = 'Hồ sơ học tập của ' + AN; }
 var lop = document.getElementById('lop');
-// Tuần trước (hết tuần 2): 24 chủ đề đã học, chia theo bậc 0–4
-var TRUOC = THAT ? THAT.truoc : [0, 3, 13, 8, 0];
+// Tuần trước (hết tuần 5): 50 chủ đề đã học, chia theo bậc 0–4
+var TRUOC = THAT ? THAT.truoc : [0, 1, 14, 28, 7];
 var BAC_NGHIA = ['', 'Đã học trên lớp', 'Tự làm đúng lần đầu', 'Vẫn làm đúng sau 1 tuần', 'Làm được câu khó ở Mốc'];
 function T(con, bame){ return AI === 'ba-me' ? bame : con; }
+// Mốc kế tiếp theo lịch khung v2 (Mốc nào cũng vào thứ Bảy): tuần 6 → Mốc 2, thứ Bảy 30/01.
+var MOC_TOI = ((window.LICH_KHUNG && window.LICH_KHUNG.moc) || []).filter(function(m){ return m.tuan > TUAN; })[0] || null;
 
 function sangHanhTrinh(){ var q = new URLSearchParams(location.search); q.delete('man'); q.delete('ai'); location.replace('hanh-trinh/' + (/localhost$/.test(location.hostname) ? 'index.html' : '') + (q.toString() ? '?' + q : '')); }
 function ve(){
@@ -643,21 +652,21 @@ function baoChua(ten, loi){
 
 /* ---------- H0. Cuối trang Soi lại ---------- */
 function veNoi(){
-  var to5 = cd('TO05'), e1 = SO_LOI[0], e2 = SO_LOI[1];
+  var to5 = cd('TO10'), e1 = SO_LOI[0], e2 = SO_LOI[1], k3 = KN_SO.KN03;
   return '<div class="dau-soi"><div class="trong"><img src="img/logo-ngang.webp" alt="Trạm Tư Duy"><span class="nhan tim">Lần 1</span></div></div>' +
   '<section class="noi" id="khoi-noi">' +
-    '<span class="nhan">Toán tuần 3 · Phiếu 1 · Tầng 3</span><h1 style="font-size:28px;margin:10px 0 14px">Soi lại: Đếm các số chia hết</h1>' +
+    '<span class="nhan">Toán tuần ' + TUAN + ' · Phiếu 2 · Tầng 3</span><h1 style="font-size:28px;margin:10px 0 14px">Soi lại: Đi ngược từ kết quả về lúc đầu</h1>' +
     '<p class="ghi" style="margin-bottom:10px">Phần trên của trang Soi lại (Ong Vàng, ba thẻ, từng câu) giữ nguyên như cô đã duyệt; ở đây thu gọn.</p>' +
     '<div class="mo-mo">' +
       '<div class="cau-gon"><i style="background:var(--sai-nen);color:var(--sai)">!</i><span><b>Câu 2</b> · Chưa đúng · lý do “' + e1.ly + '”, đã chép vào sổ lỗi</span></div>' +
       '<div class="cau-gon"><i style="background:var(--sai-nen);color:var(--sai)">!</i><span><b>Câu 4</b> · Chưa đúng · lý do “' + e2.ly + '”, đã chép vào sổ lỗi</span></div>' +
-      '<div class="cau-gon"><i style="background:var(--dung-nen);color:var(--dung)">✓</i><span><b>Câu 1, 3, 6, 7</b> · Đúng</span></div>' +
+      '<div class="cau-gon"><i style="background:var(--dung-nen);color:var(--dung)">✓</i><span><b>Câu 1, 3, 5, 6, 7</b> · Đúng</span></div>' +
     '</div>' +
     '<div class="ghi-hs" id="khoi-ghi-ho-so" data-diem="H0.1" data-ten="Khung “Bài này đã ghi vào hồ sơ”"><h2>Bài này đã ghi vào hồ sơ của bạn</h2>' +
-      '<div class="dong-doi" data-diem="H0.2" data-ten="Dòng kiến thức lên bậc"><span class="bieu len">↑</span><div><b>Kiến thức: “' + esc(to5.ten) + '” lên bậc Hiểu</b><span class="ghi">Lần 1 đúng 4/7 câu, quá nửa. Tuần 4 cô hỏi lại, trộn với chủ đề khác: đúng thì lên Vận dụng.</span>' + thang(2, true) + '</div></div>' +
+      '<div class="dong-doi" data-diem="H0.2" data-ten="Dòng kiến thức lên bậc"><span class="bieu len">↑</span><div><b>Kiến thức: “' + esc(to5.ten) + '” lên bậc Hiểu</b><span class="ghi">Lần 1 đúng 5 trên 7 câu, quá nửa. Tuần ' + (TUAN + 1) + ' cô hỏi lại, trộn với chủ đề khác: đúng thì lên Vận dụng.</span>' + thang(2, true) + '</div></div>' +
       '<div class="dong-doi" data-diem="H0.3" data-ten="Dòng chắc mà sai"><span class="bieu canh">!</span><div><b>Một chỗ “chắc mà sai”: câu 2</b><span class="ghi">Đứng đầu sổ lỗi để sửa trước. Nếu lặp lại ở lần ôn, câu này thành điểm nghẽn.</span></div></div>' +
       '<div class="dong-doi"><span class="bieu so-loi">2</span><div><b>Sổ lỗi thêm 2 câu</b><span class="ghi">' + e1.ly + ' · ' + e2.ly + '. Bạn làm lại trong sổ lỗi khi sẵn sàng.</span></div></div>' +
-      '<div class="dong-doi"><span class="bieu len">✓</span><div><b>Kỹ năng: Loại trừ phương án</b><span class="ghi">Câu 3 bạn gạch 2 phương án sai rồi chọn đúng. Kỹ năng này đã vững: 13/15 câu.</span></div></div>' +
+      '<div class="dong-doi"><span class="bieu len">✓</span><div><b>Kỹ năng: Loại trừ phương án</b><span class="ghi">Câu 3 bạn gạch 2 phương án sai rồi chọn đúng. Kỹ năng này đã vững: ' + k3[0] + ' trên ' + k3[1] + ' câu.</span></div></div>' +
       '<div class="chan" data-diem="H0.4" data-ten="Hai nút cuối Soi lại"><button class="nut chinh" data-man="ho-so">Mở hồ sơ của bạn</button><button class="nut" id="lan-2">Làm lại lần 2</button></div>' +
     '</div>' +
   '</section>';
@@ -707,7 +716,7 @@ function veHoSo(){
   var thang = [
     ['↑', len3, T('chủ đề bạn vẫn làm đúng sau 1 tuần', 'chủ đề ' + AN + ' vẫn làm đúng sau 1 tuần'), 'Lên bậc Vận dụng ở lần ôn đầu tuần này.'],
     ['✓', moiHieu, 'chủ đề mới ' + T('bạn', '' + AN + '') + ' hiểu ngay lần đầu', 'Trong ' + HOC.filter(function(c){ return c.tuan === TUAN; }).length + ' chủ đề mới của tuần ' + TUAN + '.'],
-    ['★', 13, 'trên 15 câu ' + T('bạn', '' + AN + '') + ' gạch đúng phương án sai', 'Kỹ năng “Loại trừ phương án” đã vững.']
+    ['★', THAT ? 0 : KN_SO.KN03[0], 'trên ' + (THAT ? 0 : KN_SO.KN03[1]) + ' câu ' + T('bạn', '' + AN + '') + ' gạch đúng phương án sai', 'Kỹ năng “Loại trừ phương án” đã vững.']
   ];
   if (THAT) {
     var knTot = KN.filter(function(k){ var x = KN_SO[k[0]]; return x && x[1] >= 8 && x[0] / x[1] >= .8; })[0];
@@ -731,7 +740,7 @@ function veHoSo(){
     var ds = HOC.filter(function(c){ return c.mon === i; }).sort(function(a, b){ return b.bac - a.bac; });
     var vd = ds.filter(function(c){ return c.bac >= 3; }).length, ng = ds.filter(function(c){ return c.ng; }).length;
     return '<button class="hang-mon" data-man="chu-de" data-loc="m' + i + '"><span class="ten-mon">' + m + '</span><span class="o-hang">' + ds.map(oVuong).join('') + '</span>' +
-      '<span class="ghi">' + vd + '/' + ds.length + ' vững' + (ng ? ' · <span class="chu-go">' + ng + ' cần gỡ</span>' : '') + '</span></button>'; }).join('');
+      '<span class="ghi">' + vd + ' trên ' + ds.length + ' vững' + (ng ? ' · <span class="chu-go">' + ng + ' cần gỡ</span>' : '') + '</span></button>'; }).join('');
   var dau = '<section class="khoi" id="khoi-dang-o" data-diem="B3" data-ten="' + T('Bạn', '' + AN + '') + ' đang ở đâu: bậc thang bốn bậc"><h2>' + T('Bạn', '' + AN + '') + ' đang ở đâu<small>mỗi ô vuông là một chủ đề đã học</small></h2>' +
     '<p class="ghi">Bốn bậc như bốn bậc thang, đi từ trái sang phải. Ô càng đậm, ' + an + ' càng vững. Ô có chấm vàng là chỗ cần gỡ.</p>' +
     '<div class="bac-thang">' + cot + '</div>' +
@@ -740,25 +749,25 @@ function veHoSo(){
   function the(ma, loai, ten, bang, viec, nut){
     var x = S.sua[ma];
     return '<article class="go"><span class="loai-go">' + loai + '</span><h3>' + ten + '</h3><p>' + bang + '</p><p class="viec">→ ' + viec + '</p>' +
-      (x ? '<p class="xong">✓ ' + T('Bạn', '' + AN + '') + ' đã làm 3 câu gỡ: đúng ' + x.dung + '/3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ hẳn chưa.</p>' : '') + nut + '</article>';
+      (x ? '<p class="xong">✓ ' + T('Bạn', '' + AN + '') + ' đã làm 3 câu gỡ: đúng ' + x.dung + ' trên 3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ hẳn chưa.</p>' : '') + nut + '</article>';
   }
   var go = '<section class="khoi" id="khoi-can-go" data-diem="B4" data-ten="Chỗ cần gỡ (điểm nghẽn)"><h2>Chỗ cần gỡ<small>' + NG_SO + ' chỗ · điểm nghẽn' + (THAT && KN_YEU ? ' · 1 kỹ năng luyện thêm' : '') + '</small></h2>' +
-    '<p class="ghi">' + T('Tuần đầu ai cũng có vài chỗ như vậy. Gỡ xong là chủ đề lên bậc.', 'Tuần đầu học sinh nào cũng có vài chỗ như vậy. Cô đã xác nhận từng chỗ và có việc cụ thể.') + '</p><div class="ds-go">' +
+    '<p class="ghi">' + T('Ai học cũng có vài chỗ như vậy. Gỡ xong là chủ đề lên bậc.', 'Học sinh nào cũng có vài chỗ như vậy. Cô đã xác nhận từng chỗ và có việc cụ thể.') + '</p><div class="ds-go">' +
     (THAT ? (NGHEN.map(function(c){ var g = c.nghen;
         return the(c.ma, g.loai === 'cs' ? 'Hiểu nhầm · gỡ trước' : 'Chưa hiểu bài', MON[c.mon] + ': ' + esc(c.ten),
           (g.loai === 'cs' ? T('Bạn', AN) + ' chọn “Chắc” mà vẫn sai ở bài ' + esc(g.bai) + '.' : 'Bài ' + esc(g.bai) + ': đúng ' + g.dung + ' trên ' + g.tong + ' câu.') + cham(g.dung, g.tong),
           'Cô xem lại cùng ' + T('bạn', AN) + ', rồi đưa 3 câu gỡ vào bài ôn tuần sau.', '<button class="nut" data-cd="' + c.ma + '">Xem chủ đề</button>'); }).join('') +
       (KN_YEU ? the(KN_YEU[0], 'Kỹ năng làm bài', KN_YEU[1], 'Đúng ' + KN_SO[KN_YEU[0]][0] + ' trên ' + KN_SO[KN_YEU[0]][1] + ' câu.' + cham(KN_SO[KN_YEU[0]][0], KN_SO[KN_YEU[0]][1]), 'Không cần học lại bài: ' + KN_YEU[2].charAt(0).toLowerCase() + KN_YEU[2].slice(1), '<button class="nut" data-man="ky">Xem kỹ năng</button>') : '') +
       (NG_SO || KN_YEU ? '' : '<p class="ghi">Chưa có chỗ nào cần gỡ.</p>')) :
-    the('TA02', 'Hiểu nhầm · gỡ trước', 'Tiếng Anh: kể việc đã xảy ra', T('Bạn', '' + AN + '') + ' chọn “Chắc” mà sai ở 2 lần làm: viết “goed” thay cho “went”.', 'Đọc lại bảng động từ bất quy tắc, làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TA02">' + (S.sua.TA02 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
-    the('TO04', 'Chưa hiểu bài', 'Toán: đếm ô để tính diện tích', 'Lần ôn đầu tuần này: đúng 1 trên 3 câu, sai cả câu dễ.' + cham(1, 3), 'Cô gặp ' + an + ' 10 phút thứ Sáu, rồi làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TO04">' + (S.sua.TO04 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
-    the('KN02', 'Kỹ năng làm bài', 'Đọc hình, bảng và biểu đồ', 'Câu có hình, bảng: đúng 9 trên 16 câu.' + cham(9, 16) + 'Câu không hình thì đúng gần hết.', 'Không cần học lại bài: tập đọc tên hình, chú giải, đơn vị trước khi đọc câu hỏi.', '<button class="nut" data-man="ky">Xem kỹ năng</button>')) +
+    the('TA04', 'Hiểu nhầm · gỡ trước', 'Tiếng Anh: việc đã xong, kết quả còn tới bây giờ', T('Bạn', '' + AN + '') + ' chọn “Chắc” mà sai ở 2 lần làm: viết “has broke” thay cho “has broken”.', 'Đọc lại cột quá khứ phân từ trong bảng động từ, làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TA04">' + (S.sua.TA04 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
+    the('TO08', 'Chưa hiểu bài', 'Toán: hình chữ nhật thay đổi chiều dài, chiều rộng', 'Lần ôn đầu tuần này: đúng 1 trên 3 câu, sai cả câu dễ.' + cham(1, 3), 'Cô gặp ' + an + ' 10 phút thứ Sáu, rồi làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TO08">' + (S.sua.TO08 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
+    the('KN02', 'Kỹ năng làm bài', 'Đọc hình, bảng và biểu đồ', 'Câu có hình, bảng: đúng ' + KN_SO.KN02[0] + ' trên ' + KN_SO.KN02[1] + ' câu.' + cham(KN_SO.KN02[0], KN_SO.KN02[1]) + 'Câu không hình thì đúng gần hết.', 'Không cần học lại bài: tập đọc tên hình, chú giải, đơn vị trước khi đọc câu hỏi.', '<button class="nut" data-man="ky">Xem kỹ năng</button>')) +
     '</div></section>';
 
   var tiep = '<section class="khoi" id="khoi-buoc-tiep" data-diem="B5" data-ten="Bước tiếp theo"><h2>Bước tiếp theo</h2><ol class="buoc-tiep">' +
-    (THAT ? '' : '<li><b>Thứ Sáu 01/01</b><span>Cô gặp ' + an + ' 10 phút: đếm ô tính diện tích.</span></li>') +
+    (THAT ? '' : '<li><b>Thứ Sáu 29/01</b><span>Cô gặp ' + an + ' 10 phút: vẽ hình chữ nhật trước khi tính.</span></li>') +
     '<li><b>Tuần ' + (TUAN + 1) + '</b><span>Cô hỏi lại ' + demBac(HOC, 2) + ' chủ đề đang ở bậc Hiểu, trộn lẫn nhau. Đúng thì lên Vận dụng.</span></li>' +
-    (THAT && TUAN >= 4 ? '' : '<li><b>Mốc 1 · cuối tuần 4</b><span>Câu khó hơn. Làm đúng và chọn “Chắc” thì lên Vận dụng cao.</span></li>') + '</ol></section>';
+    (MOC_TOI ? '<li><b>' + MOC_TOI.ten + ' · thứ Bảy ' + MOC_TOI.mo.slice(8, 10) + '/' + MOC_TOI.mo.slice(5, 7) + '</b><span>Câu khó hơn. Làm đúng và chọn “Chắc” thì lên Vận dụng cao.</span></li>' : '') + '</ol></section>';
 
   var xemThem = '<nav class="xem-them" aria-label="Xem thêm" data-diem="B6" data-ten="Xem thêm: sổ lỗi, kỹ năng, chủ đề">' +
     '<button data-man="so"><b>Sổ lỗi</b><span>' + SO_LOI.length + ' câu · đã sửa ' + sua + '</span></button>' +
@@ -774,14 +783,18 @@ function veHoSo(){
    Số thật: ln_doi_tai(p_ma) → THAT.nghe. Khách: số minh hoạ của bạn mẫu An (như bản phác màn D).
    Không %, không màu đỏ, không so với bạn khác. Bậc tính ở máy chủ (lần nộp đầu, 4 tuần gần nhất). */
 var NGHE = THAT ? (THAT.nghe || null) : {
-  soBai: 6, tuSua: 6,
-  viec: { NG1:{ bac:3 }, NG2:{ bac:2 }, NG3:{ bac:3 }, NG4:{ bac:2 }, NG5:{ bac:1 } },
-  truot: { 'am-cuoi':4, 'mao-tu':2, 'chinh-ta':1, 'nghe-khac':1 },
-  tuan: [ { tuan:1, phut:32, giot:true }, { tuan:2, phut:35, giot:true }, { tuan:3, phut:15, giot:false } ],
+  soBai: 12, tuSua: 11,   // bạn mẫu An tuần 6: 2 bài nghe mỗi tuần (điều phối D2 12/12)
+  viec: { NG1:{ bac:3 }, NG2:{ bac:2 }, NG3:{ bac:3 }, NG4:{ bac:2 }, NG5:{ bac:2 } },
+  truot: { 'am-cuoi':2, 'chinh-ta':2, 'mao-tu':1, 'nghe-khac':1 },   // cộng 4 tuần gần nhất (tuần 3–6)
+  tuan: [ { tuan:1, phut:32, giot:true }, { tuan:2, phut:35, giot:true }, { tuan:3, phut:30, giot:true },
+          { tuan:4, phut:20, giot:false }, { tuan:5, phut:34, giot:true }, { tuan:6, phut:36, giot:true } ],
   lichSu: [
     { tuan:1, phut:32, viec:{ NG1:{bac:2,tong:8}, NG2:{bac:0,tong:3}, NG3:{bac:0,tong:2}, NG5:{bac:1,tong:4} }, truot:{ 'am-cuoi':3, 'mao-tu':1 } },
     { tuan:2, phut:35, viec:{ NG1:{bac:2,tong:16}, NG2:{bac:1,tong:7}, NG3:{bac:2,tong:4}, NG5:{bac:1,tong:5} }, truot:{ 'am-cuoi':1, 'mao-tu':1 } },
-    { tuan:3, phut:15, viec:{ NG1:{bac:3,tong:22}, NG2:{bac:2,tong:10}, NG3:{bac:3,tong:6}, NG4:{bac:2,tong:6}, NG5:{bac:1,tong:6} }, truot:{ 'chinh-ta':1, 'nghe-khac':1 } } ]
+    { tuan:3, phut:30, viec:{ NG1:{bac:3,tong:22}, NG2:{bac:2,tong:10}, NG3:{bac:3,tong:6}, NG4:{bac:2,tong:6}, NG5:{bac:1,tong:6} }, truot:{ 'chinh-ta':1, 'nghe-khac':1 } },
+    { tuan:4, phut:20, viec:{ NG1:{bac:3,tong:26}, NG2:{bac:2,tong:12}, NG3:{bac:3,tong:8}, NG4:{bac:2,tong:7}, NG5:{bac:1,tong:7} }, truot:{ 'am-cuoi':1 } },
+    { tuan:5, phut:34, viec:{ NG1:{bac:3,tong:32}, NG2:{bac:2,tong:15}, NG3:{bac:3,tong:10}, NG4:{bac:2,tong:9}, NG5:{bac:2,tong:9} }, truot:{ 'am-cuoi':1, 'mao-tu':1, 'chinh-ta':1 } },
+    { tuan:6, phut:36, viec:{ NG1:{bac:3,tong:38}, NG2:{bac:2,tong:18}, NG3:{bac:3,tong:12}, NG4:{bac:2,tong:11}, NG5:{bac:2,tong:11} }, truot:{} } ]
 };
 var VIEC = [
   ['NG1', 'Bắt chi tiết', 'giờ, số, nơi chốn, màu, liệt kê'],
@@ -914,40 +927,40 @@ function bac4(c){
 
 function lichSu(c){
   if (THAT) {
-    var r = (THAT.cdBai[c.ma] || []).map(function(b){ return [b[0] + ' · ' + ngayVN(b[1]), b[2] + '/' + b[3] + ' câu']; });
+    var r = (THAT.cdBai[c.ma] || []).map(function(b){ return [b[0] + ' · ' + ngayVN(b[1]), b[2] + ' trên ' + b[3] + ' câu']; });
     SO_LOI.filter(function(x){ return x.cd === c.ma; }).forEach(function(x){ r.push(['Sổ lỗi: ' + x.nguon, TT_LOI[x.tt][0]]); });
     return r.length ? r : [['Phiếu đã học trên lớp', 'có']];
   }
   var bai = BAI_TUAN.find(function(b){ return b.mon === c.mon; });
-  if (c.ma === 'TO04') return [['Tầng 3 lần 1 · 23/12','5/7 câu'],['Ôn lặp đầu tuần 3 · 28/12','1/3 câu'],['Sổ lỗi: làm lại câu 3', TT_LOI[SO_LOI[2].tt][0]]];
-  if (c.ma === 'TA02') return [['Tầng 3 lần 1 · 22/12','5/7 câu'],['Ôn lặp đầu tuần 3 · 28/12','1/3 câu · chọn Chắc'],['Sổ lỗi: câu 5', TT_LOI[SO_LOI[3].tt][0]]];
+  if (c.ma === 'TO08') return [['Tầng 3 lần 1 · 17/01','5 trên 7 câu'],['Ôn lặp đầu tuần 6 · 18/01','1 trên 3 câu'],['Sổ lỗi: làm lại câu 3', TT_LOI[SO_LOI[2].tt][0]]];
+  if (c.ma === 'TA04') return [['Tầng 3 lần 1 · 11/01','5 trên 7 câu'],['Ôn lặp đầu tuần 6 · 18/01','1 trên 3 câu · chọn Chắc'],['Sổ lỗi: câu 5', TT_LOI[SO_LOI[3].tt][0]]];
   if (c.tuan === TUAN) {
-    if (c.bac >= 2 && bai) return [['Tầng 3 lần 1 · ' + bai.ngay, bai.dung + '/' + bai.tong + ' câu'],['Ôn lặp tuần ' + (TUAN + 1), 'sắp tới']];
+    if (c.bac >= 2 && bai) return [['Tầng 3 lần 1 · ' + bai.ngay, bai.dung + ' trên ' + bai.tong + ' câu'],['Ôn lặp tuần ' + (TUAN + 1), 'sắp tới']];
     return [['Tầng 3 của phiếu này','chưa tới buổi'],['Phiếu đã học trên lớp','có']];
   }
-  var r = [['Tầng 3 lần 1 · tuần ' + c.tuan, (bam(c.ma) % 2 ? '5/7' : '6/7') + ' câu']];
-  r.push(['Ôn lặp sau 1 tuần', c.bac >= 3 ? 'đúng 2/2 câu' : 'đúng 1/2 câu, hỏi lại tuần ' + (TUAN + 1)]);
+  var r = [['Tầng 3 lần 1 · tuần ' + c.tuan, (bam(c.ma) % 2 ? '5' : '6') + ' trên 7 câu']];
+  r.push(['Ôn lặp sau 1 tuần', c.bac >= 3 ? 'đúng 2 trên 2 câu' : 'đúng 1 trên 2 câu, hỏi lại tuần ' + (TUAN + 1)]);
   if (c.bac >= 4) r.push(['Mốc gần nhất', 'đúng câu Phân tích, chọn Chắc']);
   return r;
 }
 function veChiTiet(){
-  var c = cd(CHON || (THAT ? (HOC[0] || CDS[0]).ma : 'TO05'));
+  var c = cd(CHON || (THAT ? (HOC[0] || CDS[0]).ma : 'TO10'));
   var buoc = [
     [1,'Nhớ','Đã học trên lớp, có phiếu.', 'Phiếu ' + MON[c.mon] + ' tuần ' + c.tuan],
-    [2,'Hiểu','Tầng 3 lần 1 đúng quá nửa số câu.', !THAT && c.ma === 'TO05' ? 'Hôm nay · 4/7 câu' : 'Tầng 3 tuần ' + c.tuan],
+    [2,'Hiểu','Tầng 3 lần 1 đúng quá nửa số câu.', !THAT && c.ma === 'TO10' ? 'Hôm nay · 5 trên 7 câu' : 'Tầng 3 tuần ' + c.tuan],
     [3,'Vận dụng','Đúng câu mức Vận dụng khi ôn lặp sau 1 tuần, trộn chủ đề khác.', 'Ôn lặp tuần ' + (c.tuan + 1)],
     [4,'Vận dụng cao','Đúng câu mức Phân tích trở lên ở ôn 3–6 tuần hoặc Mốc, và chọn “Chắc”.', 'Mốc gần nhất']
   ];
   var nac = buoc.map(function(b){
     var l = c.bac >= b[0] ? 'dat' : (b[0] === c.bac + 1 ? 'toi' : '');
     if (c.ng && b[0] === 3) l = 'tut';
-    var tt = c.bac >= b[0] ? '✓ ' + b[3] : (c.ng && b[0] === 3 ? (THAT ? 'Bài ' + c.nghen.bai + ': đúng ' + c.nghen.dung + '/' + c.nghen.tong + ' câu' + (c.ng === 'cs' ? ', chọn Chắc mà sai' : '') + ' → điểm nghẽn' : 'Ôn lặp đầu tuần 3: sai 2/3 câu' + (c.ng === 'kt' ? ', cả câu dễ' : ', chọn Chắc') + ' → điểm nghẽn') : (l === 'toi' ? 'Bước tới: ' + b[3] : 'Chưa tới'));
+    var tt = c.bac >= b[0] ? '✓ ' + b[3] : (c.ng && b[0] === 3 ? (THAT ? 'Bài ' + c.nghen.bai + ': đúng ' + c.nghen.dung + ' trên ' + c.nghen.tong + ' câu' + (c.ng === 'cs' ? ', chọn Chắc mà sai' : '') + ' → điểm nghẽn' : 'Ôn lặp đầu tuần ' + TUAN + ': sai 2 trên 3 câu' + (c.ng === 'kt' ? ', cả câu dễ' : ', chọn Chắc') + ' → điểm nghẽn') : (l === 'toi' ? 'Bước tới: ' + b[3] : 'Chưa tới'));
     return '<li class="' + l + '"><span class="tron">' + b[0] + '</span><div><b>' + b[1] + '</b><p>' + b[2] + '</p><p style="color:var(--tim)">' + esc(tt) + '</p></div></li>'; }).join('');
   var kn = KN.find(function(k){ return k[0] === c.kn; });
   var daSua = S.sua[c.ma];
   var viec = THAT && c.ng ? (c.ng === 'cs' ? 'Sửa trước tiên: bạn chọn “Chắc” mà vẫn sai. Đọc lại phần lý thuyết của chủ đề; cô đưa 3 câu gỡ vào bài ôn tuần sau.' : 'Cô xem lại chủ đề này cùng bạn, rồi đưa 3 câu gỡ vào bài ôn tuần sau.')
-    : c.ng === 'kt' ? 'Học lại phần 2 phiếu Toán tuần 2 phiếu 2, rồi làm 3 câu sửa lỗi. Cô Nguyên gặp bạn 10 phút thứ Sáu.'
-    : c.ng === 'cs' ? 'Sửa trước tiên: bạn chọn “Chắc” mà sai câu động từ bất quy tắc. Đọc lại bảng động từ, làm 3 câu sửa lỗi.'
+    : c.ng === 'kt' ? 'Học lại phần 2 phiếu Toán tuần 5 phiếu 2: vẽ hình trước khi tính, rồi làm 3 câu sửa lỗi. Cô Nguyên gặp bạn 10 phút thứ Sáu.'
+    : c.ng === 'cs' ? 'Sửa trước tiên: bạn chọn “Chắc” mà sai câu “has/have + quá khứ phân từ”. Đọc lại cột thứ ba của bảng động từ, làm 3 câu sửa lỗi.'
     : c.bac === 1 ? 'Tầng 3 của phiếu này làm trong buổi học tới. Đúng quá nửa thì lên Hiểu.'
     : c.bac === 2 ? 'Tuần ' + (Math.max(c.tuan, TUAN) + 1) + ' cô hỏi lại 2 câu chủ đề này, trộn với chủ đề khác. Đúng thì lên Vận dụng.'
     : c.bac === 3 ? 'Lần ôn 3–6 tuần hoặc Mốc gần nhất có câu khó hơn. Đúng và chọn “Chắc” thì lên Vận dụng cao.'
@@ -960,7 +973,7 @@ function veChiTiet(){
     '<div class="lich-su" data-diem="D2" data-ten="Các lần gặp chủ đề"><h3>Các lần bạn gặp chủ đề này</h3>' + lichSu(c).map(function(l){ return '<div class="lan"><span>' + l[0] + '</span><span>' + l[1] + '</span></div>'; }).join('') +
       '<div class="lan"><span>Kỹ năng chính</span><span>' + esc(kn ? kn[1] : '') + '</span></div></div>' +
     '<div class="viec-tiep" data-diem="D3" data-ten="Việc tiếp theo"><b>Việc tiếp theo.</b> ' + viec +
-      (!THAT && SUA[c.ma] ? '<br>' + (daSua ? '<p class="xong" style="color:var(--dung);font-weight:600;margin:8px 0 0">✓ Đã làm 3 câu sửa lỗi: đúng ' + daSua.dung + '/3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ được chưa.</p><button class="nut" data-sua="' + c.ma + '">Làm lại câu sửa lỗi</button>' : '<button class="nut chinh" data-sua="' + c.ma + '">Làm 3 câu sửa lỗi</button>') : '') + '</div>' +
+      (!THAT && SUA[c.ma] ? '<br>' + (daSua ? '<p class="xong" style="color:var(--dung);font-weight:600;margin:8px 0 0">✓ Đã làm 3 câu sửa lỗi: đúng ' + daSua.dung + ' trên 3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ được chưa.</p><button class="nut" data-sua="' + c.ma + '">Làm lại câu sửa lỗi</button>' : '<button class="nut chinh" data-sua="' + c.ma + '">Làm 3 câu sửa lỗi</button>') : '') + '</div>' +
   '</aside>';
 }
 
@@ -976,7 +989,7 @@ function veSo(){
   return '<section class="khoi" id="khoi-ly-do" data-diem="S1" data-ten="Đếm theo lý do sai"><h2>Vì sao bạn sai<small>' + SO_LOI.length + ' câu trong sổ</small></h2><div class="ly-do-dem">' + dem + '</div>' +
       (THAT ? (SO_LOI.length ? '' : '<p class="ghi" style="margin-top:10px">Sổ lỗi còn trống. Sau mỗi lần Soi lại, câu nào bạn chép vào sổ sẽ hiện ở đây.</p>') + '</section>'
         : '<p class="ghi" style="margin-top:10px">“Đọc sót” 2 lần: kỹ năng Đọc kỹ đề và gạch từ khoá giúp được. “Chưa hiểu” 2 lần: cô đã xếp vào Điểm nghẽn.</p></section>') +
-    '<section class="khoi" id="khoi-so-loi" data-diem="S2" data-ten="Danh sách sổ lỗi"><h2>Sổ lỗi của bạn<small>đã làm lại đúng ' + demLoiDung() + '/' + SO_LOI.length + ' câu</small></h2><p class="ghi" style="margin-bottom:4px">Câu chưa làm lại đứng trên; câu “chắc mà sai” lên đầu.</p>' + ds + '</section>';
+    '<section class="khoi" id="khoi-so-loi" data-diem="S2" data-ten="Danh sách sổ lỗi"><h2>Sổ lỗi của bạn<small>đã làm lại đúng ' + demLoiDung() + ' trên ' + SO_LOI.length + ' câu</small></h2><p class="ghi" style="margin-bottom:4px">Câu chưa làm lại đứng trên; câu “chắc mà sai” lên đầu.</p>' + ds + '</section>';
 }
 
 /* ---------- H8. Ba mẹ xem ---------- */
@@ -1010,11 +1023,11 @@ function phanBaMe(){
       '<li><div><b>Hỏi “Hôm nay con sửa được lỗi nào?”</b><span class="ghi">Thay cho “Hôm nay con được mấy điểm?”.</span></div></li>' +
     '</ol></section>';
   return (THAT ? giupThat : '<section class="khoi" id="khoi-loi-co" data-diem="P1" data-ten="Lời cô"><h2>Lời cô</h2><div class="loi-co"><img src="img/kien-vay-tay.webp" alt="" style="width:64px;height:auto"><div>' +
-      '<p style="margin:0">' + AN + ' gạch phương án sai rất có nề nếp, nhờ vậy bắt được bẫy ở nhiều câu. Hai việc cô đang cùng ' + AN + ' sửa: phần tính diện tích bằng cách đếm ô (cô gặp ' + AN + ' 10 phút thứ Sáu) và động từ bất quy tắc trong tiếng Anh.</p>' +
-      '<div class="ky">Cô Nguyên · 30/12</div></div></div></section>' +
+      '<p style="margin:0">Con gạch phương án sai rất có nề nếp, nhờ vậy bắt được bẫy ở nhiều câu. Hai việc cô đang cùng con sửa: vẽ hình trước khi tính khi hình chữ nhật thay đổi chiều dài, chiều rộng (cô gặp con 10 phút thứ Sáu 29/01) và cách dùng “has/have + quá khứ phân từ” trong tiếng Anh.</p>' +
+      '<div class="ky">Cô Nguyên · 24/01</div></div></div></section>' +
     '<section class="khoi" id="khoi-ba-me-giup" data-diem="P2" data-ten="Ba mẹ giúp được ở nhà"><h2>Ba mẹ giúp được ở nhà</h2><ol class="giup">' +
-      '<li><div><b>Hỏi ' + AN + ' năm động từ quá khứ khi đi đường</b><span class="ghi">go → went, see → saw, eat → ate… Năm phút, không cần giấy.</span></div></li>' +
-      '<li><div><b>Nhờ ' + AN + ' giải thích một hình có ô vuông</b><span class="ghi">Ví dụ gạch lát nền: “Phần này bao nhiêu ô?” ' + AN + ' nói cách đếm, ba mẹ chỉ nghe.</span></div></li>' +
+      '<li><div><b>Hỏi ' + AN + ' năm động từ ở cột thứ ba khi đi đường</b><span class="ghi">break → broken, eat → eaten, go → gone… Năm phút, không cần giấy.</span></div></li>' +
+      '<li><div><b>Nhờ ' + AN + ' vẽ một tấm thảm được nối dài thêm</b><span class="ghi">“Phần nối thêm là hình gì? Dài bao nhiêu, rộng bao nhiêu?” ' + AN + ' nói cách nghĩ, ba mẹ chỉ nghe.</span></div></li>' +
       '<li><div><b>Hỏi “Hôm nay con sửa được lỗi nào?”</b><span class="ghi">Thay cho “Hôm nay con được mấy điểm?”.</span></div></li>' +
     '</ol></section>') +
     '<section class="khoi" id="khoi-o-tuan" data-diem="P3" data-ten="Ô theo dõi tuần"><h2>Ô theo dõi tuần<small>tối Chủ nhật · dưới 30 giây</small></h2>' +
@@ -1048,7 +1061,7 @@ function vePhong(){
   var than;
   if (xong) {
     var dung = P.kq.filter(Boolean).length;
-    than = '<h2 style="font-size:24px;margin-bottom:10px">' + (P.suaMa ? 'Bạn làm xong 3 câu sửa lỗi: đúng ' + dung + '/3' : (dung ? 'Bạn sửa được lỗi này' : 'Câu này cần thêm một lần nữa')) + '</h2>' +
+    than = '<h2 style="font-size:24px;margin-bottom:10px">' + (P.suaMa ? 'Bạn làm xong 3 câu sửa lỗi: đúng ' + dung + ' trên 3' : (dung ? 'Bạn sửa được lỗi này' : 'Câu này cần thêm một lần nữa')) + '</h2>' +
       '<div class="ong-khen" data-diem="S4" data-ten="Lời Ong Vàng sau khi làm lại"><img src="img/ong.webp" alt="Ong Vàng"><p style="margin:0">' +
         (P.suaMa ? (dung === 3 ? 'Bạn làm đúng cả ba câu. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết chỗ nghẽn đã gỡ hẳn chưa.' : 'Câu sai bạn đã đọc giải thích. Cô sẽ xem cùng bạn ở buổi gặp thứ Sáu.')
           : (dung ? (P.soLan > 1 ? 'Bạn đọc gợi mở rồi nghĩ lại, nên lần này đúng.' : 'Bạn làm đúng ngay lần này.') + ' Câu chuyển sang “Đã làm lại đúng”.' : 'Không sao. Bạn đọc giải thích, rồi làm lại vào buổi khác nhé. Câu nào vẫn khó, bạn hỏi cô ở buổi học.')) + '</p></div>' +

@@ -171,13 +171,13 @@ h1{font-size:28px;line-height:1.2;margin:0}
 taiHoSo(function chay(THAT){
 /* ============================================================
    BẢN PHÁC HƯỚNG A · Hành trình thám hiểm, dựng Trạm của bạn
-   Dữ liệu: đúng bạn An tuần 3 như hồ sơ bản 2 (không thêm phần thưởng nào).
-   Tham số: ?man=ban-do|vung|ba-lo &mon=0..4 &cd=TO04 &tan=1 (sương TO04 đã tan)
+   Dữ liệu: đúng bạn An tuần 6 trên 26 (Chủ nhật 24/01/2027) như hồ sơ mẫu, cùng tuần với mọi trang mẫu (điều phối D2 12/12).
+   Tham số: ?man=ban-do|vung|ba-lo &mon=0..4 &cd=TO08 &tan=1 (sương TO08 đã tan)
    Tranh làm bằng Canva 08/12 (a/tranh/), bố cục giữ đúng bản cô duyệt; số, chấm, tên vẫn do máy vẽ.
    ============================================================ */
 var Q = new URLSearchParams(location.search);
 var MAN = Q.get('man') || 'ban-do', MON_CHON = +(Q.get('mon') || 0), MO_CD = Q.get('cd') || null;
-var TUAN = 3, TEN = 'An';
+var TUAN = 6, TEN = 'An';
 // Số thật (ld_ho_so): THAT = null là khách, xem bản mẫu An.
 if (THAT) {
   TEN = THAT.ten || 'bạn';
@@ -206,14 +206,21 @@ function so(m){ return THU.indexOf(m) + 1; }
 var MON_DAY = ['Toán','Tiếng Việt','Tiếng Anh','Khoa học','Sử – Địa – Xã hội'];
 var BAC_TEN = ['', 'Cắm cờ', 'Dựng lều', 'Xây nhà', 'Hải đăng sáng đèn'];
 var BAC_HS = ['', 'Nhớ', 'Hiểu', 'Vận dụng', 'Vận dụng cao'];
+// Mốc kế tiếp theo lịch khung v2 (Mốc nào cũng vào thứ Bảy): tuần 6 → Mốc 2, thứ Bảy 30/01.
+var MOC_TOI = ((window.LICH_KHUNG && window.LICH_KHUNG.moc) || []).filter(function(m){ return m.tuan > TUAN; })[0] || null;
 var BAC_NGHIA = ['', 'Bạn đã học chủ đề này trên lớp.', 'Bạn tự làm đúng ngay lần đầu.', 'Một tuần sau bạn vẫn làm đúng.', 'Bạn làm được câu khó ở đề Mốc.'];
-var BAC_LEN = ['', 'Lên lều: tự làm đúng câu của chủ đề này ở phiếu tuần.', 'Lên nhà: một tuần sau, làm đúng lại ở bài ôn đầu tuần.', 'Lên hải đăng: làm được câu khó ở đề Mốc 1 (thứ Bảy 09/01).', 'Hải đăng đã sáng. Giữ đèn sáng bằng các bài ôn trộn.'];
-var BAC_MAU = { KH01:3, KH02:3, LS01:2, LS02:2, MO01:2, TA01:3, TA21:3, TO01:3, TO02:3, TV01:3, TV21:2, XH01:3,
-  DL01:3, DL02:3, KH03:3, KH04:3, MO02:2, TA02:2, TA22:3, TO03:2, TO04:2, TV02:3, TV22:2, XH02:3,
-  TO05:2, TO06:1, TV03:2, TV23:1, TA03:2, TA23:1, KH05:2, KH06:2, LS03:1, LS04:1, MO03:1, XH03:1 };
-var TRUOC = THAT ? THAT.truoc : [0, 3, 13, 8, 0];
-var GO = { TO04:{ loai:'Chưa hiểu bài', bang:[1,3], loi:'Bạn đúng 1 trên 3 câu tính diện tích bằng cắt ghép.' },
-           TA02:{ loai:'Hiểu nhầm', bang:[2,4], loi:'Bạn chọn “Chắc” nhưng sai 2 lần ở thì quá khứ.' } };
+var BAC_LEN = ['', 'Lên lều: tự làm đúng câu của chủ đề này ở phiếu tuần.', 'Lên nhà: một tuần sau, làm đúng lại ở bài ôn đầu tuần.', 'Lên hải đăng: làm được câu khó ở đề ' + (MOC_TOI ? MOC_TOI.ten + ' (thứ Bảy ' + MOC_TOI.mo.slice(8, 10) + '/' + MOC_TOI.mo.slice(5, 7) + ')' : 'Mốc') + '.', 'Hải đăng đã sáng. Giữ đèn sáng bằng các bài ôn trộn.'];
+// Cùng bảng với hồ sơ mẫu (../index.html): tuần 6, Mốc 1 đã qua, tuần 5 vừa qua ôn lặp đầu tuần 6.
+var BAC_MAU = {
+  KH01:4, KH02:3, LS01:3, LS02:3, MO01:4, TA01:4, TA21:3, TO01:4, TO02:3, TV01:4, TV21:3, XH01:3,
+  DL01:3, DL02:3, KH03:4, KH04:3, MO02:3, TA02:3, TA22:3, TO03:3, TO04:3, TV02:3, TV22:3, XH02:3,
+  KH05:3, KH06:3, LS03:3, LS04:2, MO03:3, TA03:3, TA23:2, TO05:4, TO06:3, TV03:3, TV23:2, XH03:3,
+  MO04:3, XH04:3,
+  KH07:3, KH08:3, LS05:3, LS06:2, MO05:2, TA04:2, TA24:3, TO07:3, TO08:2, TV04:3, TV24:2, XH05:3,
+  DL03:2, DL04:2, KH09:2, KH10:1, MO06:2, TA05:2, TA25:1, TO09:2, TO10:2, TV05:2, TV25:1, XH06:2 };
+var TRUOC = THAT ? THAT.truoc : [0, 1, 14, 28, 7];   // hết tuần 5: 50 chủ đề
+var GO = { TO08:{ loai:'Chưa hiểu bài', bang:[1,3], loi:'Bạn đúng 1 trên 3 câu tính diện tích khi hình chữ nhật dài thêm, rộng thêm.' },
+           TA04:{ loai:'Hiểu nhầm', bang:[2,4], loi:'Bạn chọn “Chắc” nhưng sai 2 lần ở “has/have + quá khứ phân từ”.' } };
 if (THAT) {
   GO = {};
   Object.keys(THAT.nghen || {}).forEach(function(ma){ var n = THAT.nghen[ma];
@@ -222,7 +229,7 @@ if (THAT) {
       : { loai:'Chưa hiểu bài', bang:[n.dung, n.tong], loi:'Ở bài ' + n.bai + ', bạn đúng ' + n.dung + ' trên ' + n.tong + ' câu.' };
   });
 }
-var TAN = {}; if (!THAT && Q.get('tan')) TAN.TO04 = true;
+var TAN = {}; if (!THAT && Q.get('tan')) TAN.TO08 = true;
 var HOC = CD.filter(function(x){ return THAT ? THAT.bac[x[0]] >= 1 : x[3] <= TUAN; }).map(function(x){ return { ma:x[0], ten:x[1], mon:x[2], tuan:x[3], kn:x[4], bac:THAT ? THAT.bac[x[0]] : BAC_MAU[x[0]] || 1 }; });
 function cua(m){ return HOC.filter(function(c){ return c.mon === m; }); }
 function dem(b){ return HOC.filter(function(c){ return c.bac === b; }).length; }
@@ -251,11 +258,11 @@ function duong(){
     var qua = t < TUAN, nay = t === TUAN;
     s += '<circle cx="' + x + '" cy="' + y + '" r="' + (nay ? 13 : 9) + '" fill="' + (qua ? '#6B569A' : nay ? '#2B1C47' : '#fff') + '" stroke="' + (qua || nay ? 'none' : '#C9BFD9') + '" stroke-width="2"/>';
     s += '<text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="' + (nay ? 13 : 11) + '" font-weight="600" fill="' + (qua || nay ? '#fff' : '#9A90AC') + '">' + t + '</text>';
-    if (nay) s += '<image href="a/kien-kinh-lup.webp" x="' + (x - 26) + '" y="' + (y - 78) + '" width="52" height="58"/>';
+    if (nay) s += '<image href="a/kien-kinh-lup.webp" x="' + (x - 26 - (MOC[t + 1] ? 14 : 0)) + '" y="' + (y - 78) + '" width="52" height="58"/>';
   }
   var tMoc = Object.keys(MOC).map(Number).filter(function(t){ return t > TUAN; })[0];
   var dong = TUAN < 1 ? (THAT && THAT.dauVao ? 'Đã xuất phát bằng Đề đầu vào · Trạm đầu tiên mở thứ Hai 14/12' : 'Xuất phát bằng Đề đầu vào 09/12 · Trạm đầu tiên mở thứ Hai 14/12')
-    : 'Tuần ' + TUAN + ' / 26 · Bạn đang ở đây' + (tMoc ? ', còn ' + (tMoc - TUAN) + ' tuần nữa tới ' + MOC[tMoc] : '');
+    : 'Tuần ' + TUAN + ' trên 26 · Bạn đang ở đây' + (tMoc ? ', còn ' + (tMoc - TUAN) + ' tuần nữa tới ' + MOC[tMoc] : '');
   // Dòng chú thích là chữ thường dưới hình (không nằm trong SVG): điện thoại tự xuống hàng, không bị cắt khi hình cuộn ngang (09/12).
   return '<div class="duong" data-khoi="M1.1" aria-label="Con đường 26 tuần, ' + (TUAN < 1 ? 'chưa bắt đầu' : 'bạn đang ở tuần ' + TUAN) + '"><div class="duong__cuon"><svg viewBox="0 0 960 116" role="img">' + s + '</svg></div>' +
     '<p class="duong__dong">' + dong + '</p></div>';
@@ -300,11 +307,15 @@ function theVung(v, m){
   s += '<text x="' + (v.x + 38) + '" y="' + (v.y + 22) + '" font-size="14.5" font-weight="700" fill="#2B1C47">' + v.ten + '</text>';
   s += '<text x="' + (v.x + 38) + '" y="' + (v.y + 40) + '" font-size="12" fill="#463665">' + v.noi + ' · ' + ds.length + ' Trạm</text>';
   s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14" fill="none" stroke="' + v.bo + '" stroke-width="2"/></g>';
-  var cot = ds.length > 8 ? 5 : 4, hang = Math.ceil(ds.length / cot), buocX = (w - 30) / cot, buocY = hang > 2 ? 44 : 62;
+  // Nhiều Trạm (từ khoảng tuần 6, Sử – Địa – Xã hội có 19 Trạm): thêm cột, Trạm nhỏ lại, không lấn dải tên vùng ở trên (12/12).
+  var n = ds.length, cot = n > 18 ? 7 : n > 12 ? 6 : n > 8 ? 5 : 4, hang = Math.ceil(n / cot), buocX = (w - 30) / cot, buocY = hang > 2 ? 44 : 62;
+  var co = hang > 3 ? Math.min(26, buocX / 1.25) : hang > 2 ? 30 : 38, tren = v.y + 54 + co * .97, duoi = v.y + h - 4 - co * .27;
+  var giua = v.y + 130;
+  if (hang > 1 && giua - (hang - 1) * buocY / 2 < tren) { buocY = Math.min(buocY, (duoi - tren) / (hang - 1)); giua = (tren + duoi) / 2; }
   ds.forEach(function(c, i){
-    var r = Math.floor(i / cot), k = i % cot, soCot = Math.min(cot, ds.length - r * cot);
-    var x = v.x + w / 2 + (k - (soCot - 1) / 2) * buocX, y = v.y + 130 + r * buocY - (hang - 1) * buocY / 2;
-    s += tramSvg(c, x, y, hang > 2 ? 30 : 38, 0, true);
+    var r = Math.floor(i / cot), k = i % cot, soCot = Math.min(cot, n - r * cot);
+    var x = v.x + w / 2 + (k - (soCot - 1) / 2) * buocX, y = giua + r * buocY - (hang - 1) * buocY / 2;
+    s += tramSvg(c, x, y, co, 0, true);
   });
   return s;
 }
@@ -425,7 +436,7 @@ var DO = [
   ['KN09','Thước đếm chữ','Viết đúng giới hạn số từ', 'thuoc'],
   ['KN10','Chìa khoá “vì sao”','Trả lời đủ ý, có lý do', 'chia']
 ];
-var KN_SO = { KN01:[17,22], KN02:[9,16], KN03:[13,15], KN04:[11,15], KN05:null, KN06:null, KN07:null, KN08:[3,4], KN09:[5,7], KN10:[4,6] };
+var KN_SO = { KN01:[41,52], KN02:[11,19], KN03:[31,35], KN04:[27,36], KN05:[6,9], KN06:[2,3], KN07:[2,3], KN08:[9,12], KN09:[14,18], KN10:[11,16] }; // cùng số với hồ sơ mẫu tuần 6
 if (THAT) { KN_SO = {}; DO.forEach(function(d){ KN_SO[d[0]] = THAT.kyNang[d[0]] || null; }); }
 var DO_GON = { KN01:'Kính lúp', KN02:'Ống nhòm', KN03:'Bút gạch', KN04:'La bàn', KN05:'Sổ lời giải', KN06:'Đồng hồ cát', KN07:'Đèn pin', KN08:'Cờ đánh dấu', KN09:'Thước đếm chữ', KN10:'Chìa khoá' };
 function doNghe(kn){
@@ -448,7 +459,7 @@ function veBaLo(){
     '<section class="nhom" data-khoi="M3.1"><h2>Dùng thạo rồi</h2><p>Đủ 8 câu trở lên và gần như câu nào cũng dùng đúng.</p><div class="luoi-do">' + nhom.sang.map(function(d){ return the(d, '', 'Sáng bóng'); }).join('') + '</div></section>' +
     '<section class="nhom" data-khoi="M3.2"><h2>Đang mài cho sắc</h2><p>Đã dùng nhiều lần, còn vài câu trượt tay.' + (THAT ? (nhom.mai[0] ? ' ' + DO_GON[nhom.mai[0][0]] + ' là món Kiên rủ bạn mài tuần này.' : '') : ' Ống nhòm là món Kiên rủ bạn mài tuần này.') + '</p><div class="luoi-do">' + nhom.mai.map(function(d){ return the(d, 'mai', 'Đang mài'); }).join('') + '</div></section>' +
     '<section class="nhom" data-khoi="M3.3"><h2>Mới lấy ra khỏi hộp</h2><p>Bạn mới dùng vài lần, chưa đủ câu để nói thạo hay chưa.</p><div class="luoi-do">' + nhom.hop.map(function(d){ return the(d, 'hop', 'Mới dùng'); }).join('') + '</div></section>' +
-    '<section class="nhom" data-khoi="M3.4"><h2>Mở ở đề thi thử và Mốc</h2><p>Ba món này chỉ dùng khi làm trọn một đề có bấm giờ. Mốc 1 là lần đầu bạn mở chúng.</p><div class="luoi-do">' + nhom.moc.map(function(d){ return the(d, 'hop', 'Mở ở Mốc 1'); }).join('') + '</div></section></div>';
+    (nhom.moc.length ? '<section class="nhom" data-khoi="M3.4"><h2>Mở ở đề thi thử và Mốc</h2><p>Ba món này chỉ dùng khi làm trọn một đề có bấm giờ. Mốc 1 là lần đầu bạn mở chúng.</p><div class="luoi-do">' + nhom.moc.map(function(d){ return the(d, 'hop', 'Mở ở Mốc 1'); }).join('') + '</div></section>' : '') + '</div>';
 }
 function moTram(ma){
   var c = cd(ma); if (!c) return;
@@ -470,8 +481,9 @@ function moTram(ma){
 }
 function dongTam(){ lop.innerHTML = ''; }
 /* Cô Trang 09/12 (thử khách lần đầu): SVG co giãn theo màn hình nên chữ và Trạm nhỏ đi trên iPad, điện thoại.
-   Đo tỉ lệ thật rồi nới: vòng chạm mỗi Trạm ≥ 44px; chữ nhãn ≥ 13px (điện thoại 14px), tối đa gấp 1,5 cỡ gốc.
-   Số trong chấm tròn giữ nguyên. */
+   Đo tỉ lệ thật rồi nới: vòng chạm mỗi Trạm ≥ 44px; chữ nhãn ≥ 13px (điện thoại 14px) theo cỡ hiện thật, không chặn trần.
+   Số trong chấm tròn (số tuần trên thanh 26 tuần, số vùng, số Trạm): chấm và số cùng to lên cho số ≥ 13px (điện thoại 14px),
+   cả trên máy tính (tổng duyệt S7 12/12: số tuần còn khoảng 11px). */
 function nangChu(){
   var san = innerWidth < 768 ? 14 : 13;
   app.querySelectorAll('svg[viewBox]').forEach(function(sv){
@@ -480,25 +492,29 @@ function nangChu(){
     sv.querySelectorAll('.cham').forEach(function(c){ c.setAttribute('r', Math.max(+c.dataset.r, 22.5 / k).toFixed(1)); });
     sv.querySelectorAll('text').forEach(function(t){
       var goc = +(t.dataset.goc || (t.dataset.goc = t.getAttribute('font-size'))); if (!goc) return;
-      // Sửa lỗi 12/12 (tổng duyệt lượt 3): cỡ chữ tính theo cỡ HIỆN THẬT trên màn (sau khi hình co giãn), không chặn trần 1,5 lần:
-      // điện thoại ≥ 14px, iPad và máy tính ≥ 13px, kể cả số tuần trên thanh 26 tuần và số trong vòng tròn (số Mốc, số vùng).
-      var co = Math.max(goc, san / k);
-      t.setAttribute('font-size', co.toFixed(1));
       if (/^\d+$/.test(t.textContent.trim())) {
-        // số nằm trong vòng tròn: nới vòng và hạ dòng chữ theo cùng tỉ lệ để số vẫn ở giữa
-        var c = t.previousElementSibling, ti = co / goc;
-        if (c && c.tagName.toLowerCase() === 'circle') {
-          var r0 = +(c.dataset.r0 || (c.dataset.r0 = c.getAttribute('r'))), cy = +c.getAttribute('cy');
+        var f = Math.min(Math.max(1, san / (goc * k)), 2.2), tron = t.previousElementSibling;
+        t.setAttribute('font-size', (goc * f).toFixed(1));
+        if (tron && tron.tagName.toLowerCase() === 'circle') {
+          var r0 = +(tron.dataset.r0 || (tron.dataset.r0 = tron.getAttribute('r'))), cy = +tron.getAttribute('cy');
           var y0 = +(t.dataset.y0 || (t.dataset.y0 = t.getAttribute('y')));
-          c.setAttribute('r', (r0 * Math.min(ti, 1.6)).toFixed(1)); t.setAttribute('y', (cy + (y0 - cy) * ti).toFixed(1));
+          tron.setAttribute('r', (r0 * f).toFixed(1)); t.setAttribute('y', (cy + (y0 - cy) * f).toFixed(1));
         }
         return;
       }
-      // chữ nằm trong thẻ (thẻ vùng, ô "Hành trình xuyên Việt"): to quá thì co lại cho vừa thẻ, không nhỏ hơn cỡ gốc
+      // Cỡ theo cỡ HIỆN THẬT trên màn, không chặn trần (S3 f563a48, giữ ở bản gộp D2).
+      var co = Math.max(goc, 13, san / k);
+      t.setAttribute('font-size', co.toFixed(1)); t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust');
+      // chữ nằm trong thẻ (thẻ vùng, ô "Hành trình xuyên Việt"): to quá thì co lại cho vừa thẻ, không nhỏ hơn cỡ gốc.
+      // Co tới dưới 13px (14px điện thoại) thì giữ cỡ chữ, chỉ khít bề ngang chữ tối đa 14% cho vừa thẻ (tổng duyệt 12/12).
       var the = t.parentNode.querySelector(':scope > rect');
       if (the && t.getAttribute('text-anchor') !== 'middle') {
-        var phai = +the.getAttribute('x') + +the.getAttribute('width') - 8, h = t.getBBox();
-        if (h.x + h.width > phai && h.width > 0) t.setAttribute('font-size', Math.max(goc, san / k, co * (phai - h.x) / h.width).toFixed(1));
+        var phai = +the.getAttribute('x') + +the.getAttribute('width') - 8, h = t.getBBox(), cho = phai - h.x;
+        if (h.x + h.width > phai && h.width > 0) {
+          var vua = Math.max(goc, co * cho / h.width), toiThieu = Math.ceil(san / k * 10) / 10;
+          if (vua >= toiThieu || co * cho / h.width < toiThieu * .86) t.setAttribute('font-size', vua.toFixed(1));
+          else { t.setAttribute('font-size', toiThieu.toFixed(1)); t.setAttribute('textLength', cho.toFixed(1)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+        }
       }
       // không để chữ lọt ra ngoài mép bản đồ (THÁI LAN, Vịnh Thái Lan ở mép trái)
       var x0 = +(t.dataset.x || (t.dataset.x = t.getAttribute('x'))); t.setAttribute('x', x0);
