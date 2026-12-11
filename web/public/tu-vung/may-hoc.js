@@ -73,7 +73,8 @@
       body: JSON.stringify({ p_ma: ma, p_may: id, p_dau: dau, p_mo_ta: moTa })
     }).then(function (r) {
       if (r.ok) return r.json().catch(function () { return { hong: true }; });
-      return r.status === 404 ? null : { hong: true };   // 404: máy chủ cũ chưa có ld_may_vao, đi tiếp như trước
+      // Chỉ 429, 5xx (và mất mạng, ở dưới) là hỏng tạm thời, hỏi lại. 4xx khác (404 máy chủ cũ, 400 "Đường dẫn chưa đúng") đi tiếp như trước.
+      return r.status === 429 || r.status >= 500 ? { hong: true } : null;
     }, function () { return { hong: true }; }).then(function (kq) {
       if (kq && kq.hong && lan < 2) return new Promise(function (x) { setTimeout(x, lan ? 2000 : 800); }).then(function () { return hoiMay(ma, coSo, khoa, lan + 1); });
       return kq;
