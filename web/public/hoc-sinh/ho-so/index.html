@@ -488,7 +488,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'
 function bam(s){ var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h % 100; }
 
 /* ---------- Thao tác của bạn được nhớ trên máy (bản thật: Supabase) ---------- */
-var KHOA = 'ho-so-hoan-thien-v1';
+var KHOA = 'ho-so-hoan-thien-v1' + (THAT && THAT.khoa ? '-' + THAT.khoa : ''); // mỗi bạn một khoá (review 12/12 #1, #6)
 var S = { loi:{}, sua:{}, tuan:{ ngu:null, phut:null, nl:null, gui:null } };
 try { if (Q.get('moi')) localStorage.removeItem(KHOA); var cu = JSON.parse(localStorage.getItem(KHOA) || 'null'); if (cu) S = Object.assign(S, cu); } catch (e) {}
 function luu(){ try { localStorage.setItem(KHOA, JSON.stringify(S)); } catch (e) {} }
@@ -573,7 +573,7 @@ if (THAT) SO_LOI = THAT.soLoi.map(function(x){
 });
 else SO_LOI.forEach(function(x){ x.banChu = x.pa[x.ban]; x.dungChu = x.pa[x.dung]; });
 SO_LOI.forEach(function(x){ if (S.loi[x.id]) x.tt = S.loi[x.id]; });
-var TT_LOI = { chua:['Chưa làm lại','cam'], 'van-sai':['Làm lại vẫn sai · cô đã biết','cam'], dung:['Đã làm lại đúng','xanh'] };
+var TT_LOI = { chua:['Chưa làm lại','cam'], 'van-sai':['Làm lại vẫn sai · làm lại buổi khác','cam'], dung:['Đã làm lại đúng','xanh'] };
 function demLoiDung(){ return SO_LOI.filter(function(x){ return x.tt === 'dung'; }).length; }
 
 /* ---------- Câu sửa lỗi cho hai điểm nghẽn ---------- */
@@ -632,7 +632,7 @@ function gan(){
   app.querySelectorAll('[data-lam]').forEach(function(b){ b.onclick = function(){ moLamLai(b.dataset.lam); }; });
   app.querySelectorAll('[data-sua]').forEach(function(b){ b.onclick = function(){ moSua(b.dataset.sua); }; });
   app.querySelectorAll('.gia button').forEach(function(b){ b.onclick = function(){ S.tuan[b.parentNode.dataset.o] = b.textContent; S.tuan.gui = null; luu(); ve(); }; });
-  var g = document.getElementById('gui-co'); if (g) g.onclick = function(){ var d = new Date(); S.tuan.gui = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); luu(); ve(); };
+  var g = document.getElementById('gui-co'); if (g) g.onclick = guiCo;
   var l2 = document.getElementById('lan-2'); if (l2) l2.onclick = function(){ baoChua('Làm lại lần 2', 'Nút này mở lại phòng làm bài Tầng 3 (lần 2, “luyện thêm”), phần cô đã duyệt và đã lên web thật.'); };
   danhDauGop();
 }
@@ -980,6 +980,24 @@ function veSo(){
 }
 
 /* ---------- H8. Ba mẹ xem ---------- */
+// Ô theo dõi tuần: bản thật gửi vào kho (tn_ghi, cùng bảng cô xem ở Nhân sự → Theo dõi tuần); "Đã gửi" theo tuần của kho, không theo máy.
+var TD = THAT && THAT.theoDoi, GUI_LOI = '', DANG_GUI = false;
+function gioPhut(ms){ var d = new Date(ms); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function nutGuiCo(o, du){
+  var chua = '<span class="ghi" style="margin-left:10px">Chọn đủ ba ô rồi gửi.</span>';
+  if (!THAT) return o.gui ? '<span class="da-gui">✓ Đã gửi cho cô lúc ' + esc(o.gui) + '. Chủ nhật tới mở lại.</span>' : '<button class="nut chinh" id="gui-co"' + (du ? '' : ' disabled') + '>Gửi cho cô</button>' + (du ? '' : chua);
+  if (!TD) return '<span class="ghi">Ô này chưa mở được. Ba mẹ tải lại trang giúp cô nhé.</span>';
+  if (Date.now() < Date.parse(TD.moTu + 'T00:00:00+07:00')) return '<span class="ghi">Ô theo dõi tuần mở từ thứ Bảy 19/12. Ba mẹ quay lại hôm ấy nhé.</span>';
+  if (TD.daDienLuc) return '<span class="da-gui">✓ Đã gửi cho cô lúc ' + gioPhut(TD.daDienLuc) + '. Chủ nhật tới mở lại.</span>';
+  return '<button class="nut chinh" id="gui-co"' + (du && !DANG_GUI ? '' : ' disabled') + '>' + (DANG_GUI ? 'Đang gửi…' : 'Gửi cho cô') + '</button>' +
+    (GUI_LOI ? '<span class="ghi" role="alert" style="margin-left:10px">' + esc(GUI_LOI) + '</span>' : du ? '' : chua);
+}
+function guiCo(){
+  if (!THAT) { S.tuan.gui = gioPhut(Date.now()); luu(); ve(); return; }
+  DANG_GUI = true; GUI_LOI = ''; ve();
+  THAT.goi('tn_ghi', { p_gio_ngu: parseFloat(S.tuan.ngu), p_phut_hoc: parseInt(S.tuan.phut, 10), p_nang_luong: parseInt(S.tuan.nl, 10) })
+    .then(function(){ TD.daDienLuc = Date.now(); DANG_GUI = false; ve(); }, function(e){ DANG_GUI = false; GUI_LOI = e.message; ve(); });
+}
 function phanBaMe(){
     var o = S.tuan;
   function gia(k, ds, don){ return '<div class="gia" data-o="' + k + '">' + ds.map(function(x){ return '<button aria-pressed="' + (o[k] === x + (don || '')) + '">' + x + (don || '') + '</button>'; }).join('') + '</div>'; }
@@ -1001,7 +1019,7 @@ function phanBaMe(){
       '<div class="o1" role="group" aria-label="Giờ ngủ">Giờ ngủ trung bình mỗi đêm' + gia('ngu', ['7','8','9','10'], 'g') + '</div>' +
       '<div class="o1" role="group" aria-label="Phút học">Phút học ở nhà mỗi ngày' + gia('phut', ['30','45','60','90']) + '</div>' +
       '<div class="o1" role="group" aria-label="Năng lượng">Năng lượng của ' + AN + ' tuần này (1 mệt, 5 khoẻ)' + gia('nl', ['1','2','3','4','5']) + '</div>' +
-      '</div><div style="margin-top:14px">' + (o.gui ? '<span class="da-gui">✓ Đã gửi cho cô lúc ' + esc(o.gui) + '. Chủ nhật tới mở lại.</span>' : '<button class="nut chinh" id="gui-co"' + (du ? '' : ' disabled') + '>Gửi cho cô</button>' + (du ? '' : '<span class="ghi" style="margin-left:10px">Chọn đủ ba ô rồi gửi.</span>')) + '</div></section>';
+      '</div><div style="margin-top:14px">' + nutGuiCo(o, du) + '</div></section>';
 }
 
 /* ---------- Phòng làm lại một câu (sổ lỗi) và câu sửa lỗi ---------- */
@@ -1030,7 +1048,7 @@ function vePhong(){
     than = '<h2 style="font-size:24px;margin-bottom:10px">' + (P.suaMa ? 'Bạn làm xong 3 câu sửa lỗi: đúng ' + dung + '/3' : (dung ? 'Bạn sửa được lỗi này' : 'Câu này cần thêm một lần nữa')) + '</h2>' +
       '<div class="ong-khen" data-diem="S4" data-ten="Lời Ong Vàng sau khi làm lại"><img src="img/ong.webp" alt="Ong Vàng"><p style="margin:0">' +
         (P.suaMa ? (dung === 3 ? 'Bạn làm đúng cả ba câu. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết chỗ nghẽn đã gỡ hẳn chưa.' : 'Câu sai bạn đã đọc giải thích. Cô sẽ xem cùng bạn ở buổi gặp thứ Sáu.')
-          : (dung ? (P.soLan > 1 ? 'Bạn đọc gợi mở rồi nghĩ lại, nên lần này đúng.' : 'Bạn làm đúng ngay lần này.') + ' Câu chuyển sang “Đã làm lại đúng”.' : 'Không sao. Bạn đọc giải thích, rồi làm lại vào buổi khác; cô đã biết câu này.')) + '</p></div>' +
+          : (dung ? (P.soLan > 1 ? 'Bạn đọc gợi mở rồi nghĩ lại, nên lần này đúng.' : 'Bạn làm đúng ngay lần này.') + ' Câu chuyển sang “Đã làm lại đúng”.' : 'Không sao. Bạn đọc giải thích, rồi làm lại vào buổi khác nhé. Câu nào vẫn khó, bạn hỏi cô ở buổi học.')) + '</p></div>' +
       '<div class="hang-nut" style="margin-top:18px"><button class="nut chinh" id="ve-ho-so">Về hồ sơ</button></div>';
   } else if (P.xem) {
     than = '<p class="de-lon">' + esc(c.de) + '</p>' + (c.dien ? '<p class="ghi">Đáp án: <b>' + esc(c.dungChu) + '</b></p>' : '<div class="pa">' + c.pa.map(function(p, k){ return '<button disabled class="' + (k === c.dung ? 'dung' : '') + '"><span class="chu">' + CHU[k] + '</span>' + esc(p) + '</button>'; }).join('') + '</div>') +

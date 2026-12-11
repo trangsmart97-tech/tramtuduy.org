@@ -146,7 +146,7 @@ export function baViec(kq: KetQuaChuDe[], cau: Cau[], kyNang: KyNang[]): { viec:
   const kn = [...gomTheo(cau, (c) => c.ma_ky_nang)].filter(([, g]) => g.n >= 8).sort((a, b) => a[1].dung / a[1].n - b[1].dung / b[1].n);
   if (kn[0]) {
     const t = kyNang.find((k) => k.ma === kn[0][0]);
-    out.push({ viec: `Rèn kỹ năng “${t?.ten ?? kn[0][0]}”`, viSao: `Ở kỹ năng này con đúng ${phanTram(kn[0][1].dung, kn[0][1].n)}%, thấp nhất trong các kỹ năng.${t?.loi_cho_tre ? ` Cách làm: ${t.loi_cho_tre}` : ""}` });
+    out.push({ viec: `Rèn kỹ năng “${t?.ten ?? kn[0][0]}”`, viSao: `Ở kỹ năng này con đúng ${kn[0][1].dung} trên ${kn[0][1].n} câu, thấp nhất trong các kỹ năng.${t?.loi_cho_tre ? ` Cách làm: ${t.loi_cho_tre}` : ""}` });
   }
   const loi = [...gomTheo(cau.filter((c) => c.loai_loi), (c) => c.loai_loi)].sort((a, b) => b[1].n - a[1].n);
   const VIEC_THEO_LOI: Record<string, string> = {

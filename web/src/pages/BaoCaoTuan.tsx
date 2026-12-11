@@ -55,7 +55,7 @@ export default function BaoCaoTuan() {
       <section className="phan"><div className="khung hai-cot">
         <div className="the" style={{ borderLeft: "4px solid var(--tt-vung)", borderRadius: "0 14px 14px 0" }}>
           <div className="so-tt rat-nho" style={{ fontWeight: 700, color: "var(--tt-vung)" }}>ĐIỀU CON LÀM TỐT</div>
-          <p style={{ margin: "6px 0 0" }}>{xep[0] ? <>Tuần này con mạnh nhất ở <strong>{xep[0].n}</strong>: đúng {xep[0].g!.dung} trên {xep[0].g!.n} câu ({phanTram(xep[0].g!.dung, xep[0].g!.n)}%).</> : "Tuần này chưa có bài máy chấm."}{tc ? <> Bài Thực chiến Chủ nhật con đạt <strong>{Math.round(100 * (tc.diem ?? 0) / (tc.diem_toi_da ?? 1))} trên 100</strong>.</> : null}</p>
+          <p style={{ margin: "6px 0 0" }}>{xep[0] ? <>Tuần này con mạnh nhất ở <strong>{xep[0].n}</strong>: đúng {xep[0].g!.dung} trên {xep[0].g!.n} câu.</> : "Tuần này chưa có bài máy chấm."}{tc ? <> Bài Thực chiến Chủ nhật con đạt <strong>{Math.round(100 * (tc.diem ?? 0) / (tc.diem_toi_da ?? 1))} trên 100</strong>.</> : null}</p>
         </div>
         <div className="the" style={{ borderLeft: "4px solid var(--dat)", borderRadius: "0 14px 14px 0" }}>
           <div className="rat-nho" style={{ fontWeight: 700, color: "var(--dat)" }}>VIỆC CON LÀM TIẾP</div>
@@ -66,9 +66,9 @@ export default function BaoCaoTuan() {
       <section className="phan"><div className="khung">
         <h2>Kết quả trong tuần</h2>
         <div className="bang-bao"><table>
-          <thead><tr><th>Nhóm môn</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 160 }}>Tỷ lệ</th><th className="so">Thời gian mỗi câu</th></tr></thead>
+          <thead><tr><th>Nhóm môn</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 160 }}>Câu đúng</th><th className="so">Thời gian mỗi câu</th></tr></thead>
           <tbody>{dongNhom.map(({ n, g }) => (
-            <tr key={n}><td>{n}</td><td className="so">{g!.n}</td><td className="so">{g!.dung}</td><td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(g!.dung, g!.n)}%` }} /></div>{phanTram(g!.dung, g!.n)}%</div></td><td className="so">{Math.round(trungVi(g!.giay))} giây</td></tr>
+            <tr key={n}><td>{n}</td><td className="so">{g!.n}</td><td className="so">{g!.dung}</td><td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(g!.dung, g!.n)}%` }} /></div>{g!.dung} trên {g!.n}</div></td><td className="so">{Math.round(trungVi(g!.giay))} giây</td></tr>
           ))}</tbody>
         </table></div>
         {loiNhieu && <p className="nho" style={{ marginTop: 10 }}>Loại lỗi gặp nhiều nhất tuần này: <strong>{LOAI_LOI[loiNhieu[0]].ten}</strong> ({loiNhieu[1].n} câu). {LOAI_LOI[loiNhieu[0]].giai_thich}</p>}
