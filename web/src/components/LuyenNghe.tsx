@@ -40,7 +40,13 @@ function CotNho({ ten, so: ds, phu, giot }: { ten: string; so: { tuan: number; g
 export function PhanLuyenNghe({ hsId }: { hsId: string }) {
   const [k, setK] = useState<KhoiNghe | null | undefined>(undefined);
   useEffect(() => {
-    sb.rpc("ln_ho_so_hs", { p_hs: hsId }).then(({ data, error }) => setK(error ? null : (data as KhoiNghe)));
+    // Khách (chưa đăng nhập, xem hồ sơ mẫu) không có quyền gọi hàm này: không gọi, để khỏi lỗi 401 đỏ ở console (tổng duyệt 12/12 L1).
+    let con = true;
+    sb.auth.getSession().then(({ data: { session } }) => {
+      if (!session) { if (con) setK(null); return; }
+      sb.rpc("ln_ho_so_hs", { p_hs: hsId }).then(({ data, error }) => { if (con) setK(error ? null : (data as KhoiNghe)); });
+    });
+    return () => { con = false; };
   }, [hsId]);
   if (k === undefined || k === null) return null;   // chưa tải xong, hoặc tài khoản không có quyền: không hiện phần này
   const ls = (k.lichSu ?? []).slice(-8), bai = k.bai ?? [];
