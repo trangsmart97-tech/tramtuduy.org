@@ -92,9 +92,10 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
     return {
       bais, dong: ten.map((t) => {
         const xs = ct.filter((c) => c.tieu_chi === t);
-        const tb = phanTram(xs.reduce((s, c) => s + (c.diem ?? 0), 0), xs.reduce((s, c) => s + (c.diem_toi_da ?? 0), 0));
+        const d = xs.reduce((s, c) => s + (c.diem ?? 0), 0), td = xs.reduce((s, c) => s + (c.diem_toi_da ?? 0), 0);
+        const tb = phanTram(d, td);   // chỉ dùng cho độ dài thanh, không in ra (QĐ-082)
         const moi = xs.find((c) => c.bai_lam_id === cuoi?.id);
-        return { t, tb, moi, toi: xs[0]?.diem_toi_da ?? 0 };
+        return { t, tb, d: +d.toFixed(1), td: +td.toFixed(1), moi, toi: xs[0]?.diem_toi_da ?? 0 };
       }),
     };
   };
@@ -148,7 +149,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
             <h3>Hành trình điểm các bài có giám sát</h3>
             <DuongDiem diem={diemBai} />
             <button className="nut-bang" onClick={() => doi("diem")}>{bang.diem ? "Ẩn bảng" : "Xem dạng bảng"}</button>
-            {bang.diem && <div className="bang-bao"><table><thead><tr><th>Bài</th><th>Ngày</th><th className="so">Điểm (thang 100)</th></tr></thead><tbody>{diemBai.map((x, i) => <tr key={i}><td>{x.nhan}</td><td>{x.ngay}</td><td className="so">{x.gt}</td></tr>)}</tbody></table></div>}
+            {bang.diem && <div className="bang-bao"><table><thead><tr><th>Bài</th><th>Ngày</th><th className="so">Điểm</th></tr></thead><tbody>{diemBai.map((x, i) => <tr key={i}><td>{x.nhan}</td><td>{x.ngay}</td><td className="so">{x.chu}</td></tr>)}</tbody></table></div>}
           </div>
         </div>
       </div></section>
@@ -246,7 +247,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
                 <thead><tr><th>Tiêu chí</th><th style={{ minWidth: 110 }}>Trung bình {x.bais.length} bài</th><th>Bài gần nhất</th></tr></thead>
                 <tbody>{x.dong.map((r) => (
                   <tr key={r.t}><td><strong>{r.t}</strong><div className="rat-nho">{r.toi} điểm</div></td>
-                    <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${r.tb}%` }} /></div>{r.tb} trên 100</div></td>
+                    <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${r.tb}%` }} /></div>{r.d} trên {r.td}</div></td>
                     <td className="nho">{r.moi?.muc}{r.moi?.diem_hong ? <><br /><span style={{ color: "var(--dat)" }}>Điểm hỏng: {r.moi.diem_hong}</span></> : null}</td></tr>
                 ))}</tbody>
               </table></div>
