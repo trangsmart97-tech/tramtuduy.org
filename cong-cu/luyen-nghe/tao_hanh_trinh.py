@@ -32,6 +32,12 @@ for r in trang('Nghe và xã hội'):
         'bai': [{'ma': f'tuan-{n:02d}-bai-{i + 1}', 'chuDe': cd[i], 'giong': giong[i]} for i in range(2)],
         'xh': {'ma': xh[n][0], 'ten': xh[n][1]}, 'moc': ({'ten': moc[n][0], 'ngay': moc[n][1]} if n in moc else None),
         'nghiTetSau': n == 7})
+# QĐ-072: bài đã soạn thì lời giới thiệu ghi đúng giọng thật của bài (bai/<mã>.json), không theo dự kiến của khung.
+import os
+for t in tuan:
+    for b in t['bai']:
+        p = f"{kho}/bai/{b['ma']}.json"
+        if os.path.exists(p): b['giong'] = json.load(open(p))['giong']
 lich = []
 for r in trang('Lịch nghe hằng ngày'):
     r = [c for c in r if c != '']
