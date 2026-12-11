@@ -19,33 +19,25 @@ export function useGoiY() {
 
 // Thanh ngang so với đích (một chuỗi số liệu: không cần chú giải; vạch đích có nhãn).
 export function ThanhDich({ dong, dich }: { dong: { ten: string; gt: number; n: number; dung: number }[]; dich: number }) {
+  // Chữ HTML thường (không nằm trong SVG) nên không bị thu nhỏ theo khung trên điện thoại (sàn 14px, tổng duyệt 12/12).
   const { hien, an, lop } = useGoiY();
-  const W = 640, nhan = 150, cao = 30, gap = 14, H = dong.length * (cao + gap) + 28;
-  const x = (v: number) => nhan + ((W - nhan - 50) * v) / 100;
   return (
-    <figure style={{ margin: 0 }}>
-      <svg className="bieu-do" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Câu đúng theo nhóm môn so với đích của con">
-        {[0, 25, 50, 75, 100].map((t) => (
-          <g key={t}>
-            <line x1={x(t)} x2={x(t)} y1={0} y2={H - 22} stroke="#efedf3" />
-          </g>
-        ))}
-        {dong.map((d, i) => {
-          const y = i * (cao + gap) + 4;
+    <figure style={{ margin: 0 }} aria-label="Câu đúng theo nhóm môn so với đích của con">
+      <div className="thanh-dich">
+        {dong.map((d) => {
           const dat = d.gt >= dich;
           return (
-            <g key={d.ten} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{d.ten}</b><br />Đúng {d.dung} trên {d.n} câu<br />{dat ? "Đã chạm đích" : "Đang tiến tới đích"}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{d.ten}</b>: {d.dung} trên {d.n} câu</>)} onBlur={an}>
-              <rect x={0} y={y - 4} width={W} height={cao + 8} fill="transparent" />
-              <text x={0} y={y + cao / 2 + 5} fontSize="14" fill="#1f1b2b" fontWeight={600}>{d.ten}</text>
-              <rect x={nhan} y={y} width={x(100) - nhan} height={cao} rx={4} fill="#f2f0f6" />
-              <rect x={nhan} y={y} width={Math.max(4, x(d.gt) - nhan)} height={cao} rx={4} fill="#2B1C47" />
-              <text x={x(d.gt) + 8} y={y + cao / 2 + 5} fontSize="14" fill="#1f1b2b" fontWeight={700}>{d.dung} trên {d.n}</text>
-            </g>
+            <div key={d.ten} className="td-hang" tabIndex={0}
+              onMouseMove={(e) => hien(e, <><b>{d.ten}</b><br />Đúng {d.dung} trên {d.n} câu<br />{dat ? "Đã chạm đích" : "Đang tiến tới đích"}</>)} onMouseLeave={an}
+              onFocus={(e) => hien(e, <><b>{d.ten}</b>: {d.dung} trên {d.n} câu</>)} onBlur={an}>
+              <span className="td-ten">{d.ten}</span>
+              <span className="td-ray"><span className="td-day" style={{ width: `${Math.max(1, d.gt)}%` }} /><span className="td-dich" style={{ left: `${dich}%` }} /></span>
+              <span className="td-so">{d.dung} trên {d.n}</span>
+            </div>
           );
         })}
-        <line x1={x(dich)} x2={x(dich)} y1={0} y2={H - 22} stroke="#7a4e32" strokeWidth={2} strokeDasharray="5 4" />
-        <text x={x(dich) + 4} y={H - 24} fontSize="13" fill="#7a4e32" fontWeight={600}>Đích</text>
-      </svg>
+      </div>
+      <div className="chu-giai"><span><i style={{ background: "transparent", borderLeft: "2px dashed #7a4e32", borderRadius: 0, width: 0 }} />Vạch đích của con</span></div>
       {lop}
     </figure>
   );
@@ -62,7 +54,7 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
   const duong = diem.map((d, i) => `${i ? "L" : "M"}${x(i)} ${y(d.gt)}`).join(" ");
   return (
     <figure style={{ margin: 0 }}>
-      <svg className="bieu-do" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Điểm các bài có giám sát theo thời gian">
+      <div className="cuon-bd"><svg className="bieu-do" style={{ minWidth: W }} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Điểm các bài có giám sát theo thời gian">
         {[0, 50, 80, 100].map((t) => (
           <g key={t}>
             <line x1={trai} x2={W - phai} y1={y(t)} y2={y(t)} stroke={t === 80 ? "#d9c6b6" : "#efedf3"} strokeDasharray={t === 80 ? "4 4" : undefined} />
@@ -77,11 +69,11 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
             ) : (
               <rect x={x(i) - 7} y={y(d.gt) - 7} width={14} height={14} rx={2} fill="#7a4e32" stroke="#fff" strokeWidth={2} transform={`rotate(45 ${x(i)} ${y(d.gt)})`} />
             )}
-            <text x={x(i)} y={y(d.gt) - 12} fontSize="13" fill="#1f1b2b" fontWeight={700} textAnchor="middle">{d.chu}</text>
-            <text x={x(i)} y={H - duoi + 18} fontSize="13" fill="#4a4458" textAnchor="middle">{d.nhan.replace("Thực chiến ", "TC ")}</text>
+            <text x={x(i)} y={y(d.gt) - 12} fontSize="14" fill="#1f1b2b" fontWeight={700} textAnchor="middle">{d.chu}</text>
+            <text x={x(i)} y={H - duoi + 18} fontSize="14" fill="#4a4458" textAnchor="middle">{d.nhan.replace("Thực chiến ", "TC ")}</text>
           </g>
         ))}
-      </svg>
+      </svg></div>
       <div className="chu-giai"><span><i style={{ background: "#2B1C47", borderRadius: 6 }} />Thực chiến Chủ nhật</span><span><i style={{ background: "#7a4e32" }} />Bài đầu vào và bài Mốc</span><span><i style={{ background: "transparent", borderTop: "2px dashed #d9c6b6", borderRadius: 0, height: 0 }} />Mức tốt: 8 phần 10 số điểm</span></div>
       {lop}
     </figure>
@@ -97,7 +89,7 @@ export function CotDon({ cot, donVi, moTa }: { cot: { ten: string; gt: number; p
   const w = (W - 20) / cot.length;
   return (
     <figure style={{ margin: 0 }}>
-      <svg className="bieu-do" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={moTa}>
+      <div className="cuon-bd"><svg className="bieu-do" style={{ minWidth: W }} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={moTa}>
         <line x1={0} x2={W} y1={H - duoi} y2={H - duoi} stroke="#cbc4da" />
         {cot.map((c, i) => {
           const h = ((H - duoi - tren) * c.gt) / max;
@@ -106,12 +98,12 @@ export function CotDon({ cot, donVi, moTa }: { cot: { ten: string; gt: number; p
             <g key={c.ten} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{c.ten}</b><br />{c.phu}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{c.ten}</b>: {c.nhan ?? `${c.gt}${donVi}`}</>)} onBlur={an}>
               <rect x={cx - w / 2} y={tren} width={w} height={H - tren - duoi} fill="transparent" />
               <path d={`M${cx - bw / 2} ${H - duoi} V${H - duoi - h + 4} Q${cx - bw / 2} ${H - duoi - h} ${cx - bw / 2 + 4} ${H - duoi - h} H${cx + bw / 2 - 4} Q${cx + bw / 2} ${H - duoi - h} ${cx + bw / 2} ${H - duoi - h + 4} V${H - duoi} Z`} fill={c.gt ? "#2B1C47" : "#efedf3"} />
-              <text x={cx} y={H - duoi - h - 6} fontSize="13" fontWeight={700} fill="#1f1b2b" textAnchor="middle">{c.nhan ?? `${c.gt}${donVi}`}</text>
-              <text x={cx} y={H - duoi + 18} fontSize="13" fill="#4a4458" textAnchor="middle">{c.ten}</text>
+              <text x={cx} y={H - duoi - h - 6} fontSize="14" fontWeight={700} fill="#1f1b2b" textAnchor="middle">{c.nhan ?? `${c.gt}${donVi}`}</text>
+              <text x={cx} y={H - duoi + 18} fontSize="14" fill="#4a4458" textAnchor="middle">{c.ten}</text>
             </g>
           );
         })}
-      </svg>
+      </svg></div>
       {lop}
     </figure>
   );

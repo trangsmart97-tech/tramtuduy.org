@@ -137,8 +137,9 @@ p { margin: 0 0 1em; }
 .phan .tieu { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
 .phan .nguon { font-size: 13px; color: var(--chu-mo); }
 .phan > .khung > p.gt { color: var(--chu-phu); max-width: 760px; }
-.hai-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-@media (max-width: 900px) { .hai-cot { grid-template-columns: 1fr; } }
+.hai-cot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.hai-cot > *, .cuon-bd, figure { min-width: 0; }
+@media (max-width: 900px) { .hai-cot { grid-template-columns: minmax(0, 1fr); } }
 .ba-viec { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .ba-viec .the { border-left: 4px solid var(--dat); border-radius: 0 var(--bo) var(--bo) 0; }
 .ba-viec .so-tt { font-weight: 600; color: var(--dat); font-size: 13px; letter-spacing: .08em; }
@@ -168,6 +169,15 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-spac
 /* Biểu đồ */
 .bieu-do { width: 100%; height: auto; display: block; overflow: visible; }
 .bieu-do text { font-family: inherit; }
+.cuon-bd { overflow-x: auto; }
+.thanh-dich { display: grid; gap: 12px; }
+.td-hang { display: grid; grid-template-columns: minmax(90px, 150px) 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
+.td-ten { font-weight: 600; color: var(--chu); }
+.td-ray { position: relative; height: 26px; background: #f2f0f6; border-radius: 4px; }
+.td-day { position: absolute; inset: 0 auto 0 0; background: var(--tim); border-radius: 4px; }
+.td-dich { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed #7a4e32; }
+.td-so { font-weight: 700; color: var(--chu); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .td-hang { grid-template-columns: 1fr auto; } .td-ray { grid-column: 1 / -1; grid-row: 2; } }
 .chu-giai { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--chu-phu); margin: 6px 0 0; }
 .chu-giai i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 .goi-y { position: fixed; pointer-events: none; z-index: 50; background: var(--chu); color: #fff; font-size: 13px; padding: 8px 11px; border-radius: 8px; max-width: 280px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
