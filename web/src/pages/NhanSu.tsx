@@ -57,6 +57,7 @@ function BanLamViec() {
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/theo-doi-tuan">Theo dõi tuần: giờ ngủ, phút học ở nhà, năng lượng của từng bạn theo lớp</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/luyen-de">Luyện đề: lượt thi, chấm câu tự luận, đường dẫn riêng của từng con</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/tu-vung">Khay câu Từ vựng: câu các bạn tự viết, cô Nguyên trả lời theo từ</Link></p>}
+        {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/loi-ngo">Lời ngỏ từ khách: đăng ký đánh giá đầu vào, lời ngỏ hợp tác</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/gia-dinh">Gia đình và thư mời: thêm vào lớp, gửi link vào phòng học, xem ai đã vào</Link></p>}
         {vai && <NutXemNhuHocSinh />}
         <div className="the-vai" role="tablist">

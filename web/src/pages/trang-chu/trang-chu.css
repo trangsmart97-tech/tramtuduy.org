@@ -282,3 +282,19 @@ header.tcc[data-thanh-cong-cu] { display: block; min-height: 64px; }
   /* 6. Chân trang: hai cột */
   .chan__hang { grid-template-columns: 1fr 1fr; gap: 36px 48px; }
 }
+
+/* Cửa trải nghiệm (QĐ-081, 12/12/2026): nút lớn "Thử học như một học sinh Trạm Tư Duy" ở mở đầu; hai lối ở Lời mời */
+.nut--thu { margin-top: 36px; min-height: 60px; padding: 0 30px; font-size: 19px; font-weight: 500; gap: 10px; box-shadow: 0 10px 26px rgba(43, 28, 71, .18); }
+.nut--thu span { transition: transform .25s var(--em); }
+.nut--thu:hover span { transform: translateX(4px); }
+.mo__thu-phu { margin-top: 12px; font-size: 15px; color: var(--chu-phu); letter-spacing: -0.01em; }
+.mo__nut--phu { margin-top: 22px; }
+.loi-moi__hai { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 16px; }
+.loi-moi__hai .lien { margin-top: 0; }
+@media (max-width: 767px) {
+  .nut--thu { width: 100%; font-size: 18px; padding: 10px 20px; line-height: 1.3; text-align: center; }
+  .mo__nut--phu .nut { flex: 1 1 100%; }
+  .loi-moi__hai { justify-content: center; }
+  .loi-moi__hai .nut { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .nut--thu span { transition: none; } }

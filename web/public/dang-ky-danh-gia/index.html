@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng ký đánh giá đầu vào · Trạm Tư Duy</title>
+<meta name="description" content="Bài đánh giá đo điểm xuất phát của con, không tính thắng thua. Ba mẹ để lại cách liên lạc, Trạm gọi lại để hẹn giờ.">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/trai-nghiem/trai-nghiem.css">
+<link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
+</head>
+<body>
+<a class="bo-qua" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
+<header class="tcc" data-thanh-cong-cu data-dang-o="dang-ky-danh-gia"></header>
+<script src="/thanh-cong-cu/thanh-cong-cu.js"></script>
+
+<main id="noi-dung">
+  <section class="mau-don" aria-labelledby="dk-tieu-de">
+    <div class="khung mau-don__hang">
+      <div>
+        <p class="nhan">Đăng ký đánh giá đầu vào</p>
+        <h1 id="dk-tieu-de" style="font-size: clamp(34px, 4vw, 48px); margin-bottom: 16px;">Biết con đang ở đâu, để đi đúng bước đầu tiên.</h1>
+        <p class="mau-don__phu">Bài đánh giá đo điểm xuất phát của con, không tính thắng thua. Sau bài làm, ba mẹ nhận phiếu kết quả ghi rõ con đã làm được gì và cần gỡ chỗ nào.</p>
+        <p class="mau-don__phu" style="margin-top: 14px;">Ba mẹ để lại cách liên lạc. Cô Ngọc, cô giáo vụ của Trạm, sẽ gọi lại để hẹn giờ con làm bài.</p>
+        <img class="mau-don__kien" src="/trang-chu/hinh/kien-moi-700.webp" alt="" width="528" height="1081" loading="lazy">
+      </div>
+      <div>
+        <form class="don" data-loai="danh_gia" data-nguon="trai-nghiem" novalidate>
+          <div class="o-nhap"><label for="ten">Họ và tên ba hoặc mẹ</label><input id="ten" name="p_ho_ten" autocomplete="name" required maxlength="80"></div>
+          <div class="o-nhap"><label for="dt">Số điện thoại (Zalo)</label><input id="dt" name="p_dien_thoai" type="tel" inputmode="tel" autocomplete="tel" required placeholder="0901 234 567"></div>
+          <div class="o-nhap"><label for="con">Họ và tên của con</label><input id="con" name="p_ten_con" required maxlength="80"></div>
+          <div class="o-nhap"><label for="lop">Con đang học lớp mấy, trường nào <span class="tuy">(không bắt buộc)</span></label><input id="lop" name="p_lop_truong" maxlength="120" placeholder="Lớp 5, trường …"></div>
+          <div class="o-nhap"><label for="nhan">Ba mẹ muốn Trạm biết thêm điều gì <span class="tuy">(không bắt buộc)</span></label><textarea id="nhan" name="p_loi_nhan" maxlength="1000"></textarea></div>
+          <div class="bay" aria-hidden="true"><label for="web">Trang web</label><input id="web" name="p_bay" tabindex="-1" autocomplete="off"></div>
+          <label class="dong-y"><input type="checkbox" name="p_dong_y" required><span>Tôi đồng ý để Trạm Tư Duy lưu các thông tin trên để liên hệ hẹn bài đánh giá cho con. Trạm không chia sẻ thông tin này cho ai, và xoá khi tôi yêu cầu.</span></label>
+          <p class="don__bao" role="alert" tabindex="-1" hidden></p>
+          <button class="nut nut--chinh nut--lon" type="submit">Gửi đăng ký</button>
+        </form>
+        <div class="don don__xong" id="don-xong" tabindex="-1" hidden>
+          <h3>Trạm đã nhận đăng ký của ba mẹ.</h3>
+          <p>Cô Ngọc sẽ gọi lại qua số điện thoại ba mẹ để lại để hẹn giờ con làm bài.</p>
+          <p>Trong lúc chờ, con có thể <a href="/trai-nghiem/">thử học tuần 1</a> cùng Kiên.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="chan">
+  <div class="khung chan__hang">
+    <span>Trạm Tư Duy là một tổ chức giáo dục độc lập.</span>
+    <nav aria-label="Liên kết cuối trang">
+      <a href="/">Trang chủ</a>
+      <a href="/trai-nghiem/">Thử học tuần 1</a>
+      <a href="/hop-tac/">Hợp tác</a>
+      <a href="https://zalo.me/0703091449" rel="noopener">Zalo cô Trang · 070 3091 449</a>
+    </nav>
+  </div>
+</footer>
+<script src="/trai-nghiem/chung.js"></script>
+</body>
+</html>

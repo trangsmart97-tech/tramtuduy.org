@@ -256,6 +256,31 @@
   color: #4E4362; font-size: 16px; cursor: pointer; }
 @media (max-width: 560px) { .tcc-moi__khung { padding: 28px 20px 20px; } .tcc-moi__ten { font-size: 21px; } .tcc-moi__phu { flex: 1 1 100%; } }
 
+/* ===== Dải "Học thử tuần 1" (Cửa trải nghiệm, QĐ-081, 12/12/2026) =====
+   Chỉ máy khách thấy, dưới thanh, ở sáu chặng tuần 1. Một dòng trên máy tính; điện thoại xếp hai hàng, nút ≥ 44px. */
+.tcc-thu { position: relative; z-index: 45; background: #FFF8EC; border-bottom: 1px solid #F0DDBD; color: #5A4520; font: 400 15.5px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Inter", "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: -0.01em; }
+.tcc-thu__hang { width: min(1120px, 100% - 48px); margin-inline: auto; display: flex; align-items: center; gap: 10px 18px; padding: 8px 0; flex-wrap: wrap; }
+.tcc-thu__ban-do { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #2B1C47; text-decoration: none; }
+.tcc-thu__ban-do:hover b { text-decoration: underline; }
+.tcc-thu__so { background: #2B1C47; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.tcc-thu__ban-do b { font-weight: 600; white-space: nowrap; }
+.tcc-thu__loi { margin: 0; flex: 1 1 260px; }
+.tcc-thu__nut { display: flex; gap: 10px; flex-wrap: wrap; }
+.tcc-thu__ke, .tcc-thu__phu { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; text-decoration: none; font-weight: 600; white-space: nowrap; transition: background-color .2s; }
+.tcc-thu__ke { background: #F3DDBE; color: #2B1C47; }
+.tcc-thu__ke:hover { background: #E9C58F; }
+.tcc-thu__phu { border: 1.5px solid #2B1C47; color: #2B1C47; }
+.tcc-thu__phu:hover { background: #2B1C47; color: #fff; }
+.tcc-thu a:focus-visible { outline: 3px solid #463665; outline-offset: 2px; border-radius: 999px; }
+@media (max-width: 767px) {
+  .tcc-thu__hang { width: calc(100% - 32px); gap: 4px 12px; padding: 8px 0 10px; }
+  .tcc-thu__loi { flex-basis: 100%; order: 3; font-size: 15px; }
+  .tcc-thu__nut { flex: 1 1 100%; order: 4; margin-top: 4px; }
+  .tcc-thu__ke, .tcc-thu__phu { flex: 1 1 auto; justify-content: center; }
+}
+@media print { .tcc-thu { display: none; } }
+/* Trang có thanh tuần ghim bên trái (luyện nghe, luyện đề): dải học thử nằm bên phải thanh, không che. */
+@media (min-width:701px) { html:has(.ray) .tcc-thu { margin-left: var(--ray-rong, 0px); } }
 /* Sửa lỗi 12/12 (review mã, iPad dọc 768–900 px): khách thấy năm mục + Đăng nhập + Đăng ký + "Hẹn tư vấn", nút cuối tràn 2–5 px
    ở 768 và 810 px (iPad 10,2" và iPad Air dọc). Thu khoảng cách và lề trong nút; chữ vẫn 14px, nút vẫn cao 44px. Đặt cuối tệp để thắng luật trên. */
 @media (max-width: 900px) and (min-width: 768px) {

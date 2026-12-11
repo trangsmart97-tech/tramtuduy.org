@@ -46,6 +46,9 @@
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var tuVung = d.tuVung || trangChu + "tu-vung/" + (thu ? "index.html" : "");
   var phongThi = d.phongThi || luyende + "phong-thi.html";
+  // Cửa trải nghiệm (QĐ-081, 12/12): Thử học tuần 1, Hợp tác, Đăng ký đánh giá đầu vào (trang tĩnh trên tramtuduy.org)
+  var duoi = thu ? "index.html" : "";
+  var traiNghiem = trangChu + "trai-nghiem/" + duoi, hopTac = trangChu + "hop-tac/" + duoi, dangKyDg = trangChu + "dang-ky-danh-gia/" + duoi;
   var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/" + (thu ? "index.html" : ""); // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
   function doanPhong() {
@@ -145,7 +148,8 @@
     { ma: "tram", ten: "Trạm Tư Duy", cot: [
       { nhan: "Về Trạm Tư Duy", lien: [
         { ten: "Triết lý giáo dục", href: toi("ve-tram") },
-        { ten: "Hoạt động", href: toi("hoat-dong") } ] } ] },
+        { ten: "Hoạt động", href: toi("hoat-dong") },
+        { ten: "Hợp tác cùng Trạm Tư Duy", phu: "Góp vốn mở rộng, hoặc dùng mô hình cho trung tâm", href: hopTac } ] } ] },
     { ma: "chuong-trinh", ten: "Chương trình", cot: [
       { nhan: "Bốn chương trình đào tạo nổi bật", lien: [
         { ten: "Toán Tư Duy", href: "https://toan.tramtuduy.org/" },
@@ -156,7 +160,9 @@
         { ten: "Cách học ở Trạm", href: toi("mot-tuan") } ] } ] },
     { ma: "tuyen-sinh", ten: "Tuyển sinh", cot: [
       { nhan: "Đang tuyển sinh", lien: [
-        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh } ] } ] },
+        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh },
+        { ten: "Thử học tuần 1", phu: "Sáu chặng như một học sinh của Trạm, không cần tài khoản", href: traiNghiem },
+        { ten: "Đăng ký đánh giá đầu vào", phu: "Đo điểm xuất phát của con, không tính thắng thua", href: dangKyDg } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
     // Lối vào ba nhóm (09/12): Đăng nhập là một lối đơn, chỉ máy khách thấy. Nút vàng cuối thanh đổi theo máy.
     { ma: "dang-nhap-don", ten: khach ? "Đăng nhập" : may === "bame" ? "Trang ba mẹ" : "", href: khach ? dangNhap : trangChu + "#/tai-khoan" },   // ba mẹ: mã QR, máy học của con
@@ -165,6 +171,49 @@
 
   // Máy học (09/12): Phòng học đứng đầu danh mục; mở danh mục trên điện thoại thì chỉ Phòng học mở sẵn, hai nhóm cho khách gập lại.
   if (may === "hoc") MUC.sort(function (x, y) { return (y.ma === "phong-hoc") - (x.ma === "phong-hoc"); });
+
+  // ===== Dải "Học thử tuần 1" (Cửa trải nghiệm, QĐ-081, 12/12) =====
+  // Chỉ máy khách thấy, ngay dưới thanh, ở sáu chặng của tuần 1. Nói nhẹ rằng bài làm thử không được lưu, chặng này là chặng mấy,
+  // chặng kế tiếp; chặng cuối mở hai lối: Đăng ký đánh giá đầu vào, Hợp tác. Ghi dấu chặng đã ghé vào cookie ttd-thu-da
+  // (chỉ là dấu đường đi trên máy này, để trang Thử học tuần 1 đánh ✓; không gửi đi đâu).
+  var CHANG = [
+   { ten: "Phòng học", href: phongHoc + (phongHoc.indexOf("?") < 0 ? "?" : "&") + "mau=1" },
+   { ten: "Luyện nghe", href: luyennghe },
+   { ten: "Từ vựng", href: tuVung + (tuVung.indexOf("?") < 0 ? "?" : "&") + "khach=1" },
+   { ten: "Luyện đề", href: luyende + "?xem-mau=1" },
+   { ten: "Tầng 3", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" },
+   { ten: "Hồ sơ học tập", href: hoSo }
+  ];
+  function changNay() {
+   var h = location.hostname, p = location.pathname;
+   if (/^luyennghe\./.test(h)) return 2;
+   if (/^luyende\./.test(h)) return /tang3\.html$/.test(p) ? 5 : 4;
+   if (/\/phong-hoc\//.test(p)) return 1;
+   if (/\/tu-vung\//.test(p)) return 3;
+   if (/\/hoc-sinh\/ho-so\//.test(p)) return 6;
+   return 0;
+  }
+  function daiThu() {
+   var k = khach ? changNay() : 0;
+   if (!k) return function () {};
+   try {
+    var cu = (docCookie("ttd-thu-da") || "").split(".").filter(function (x) { return /^[1-6]$/.test(x); });
+    if (cu.indexOf(String(k)) < 0) cu.push(String(k));
+    document.cookie = "ttd-thu-da=" + cu.sort().join(".") + "; path=/; max-age=2592000; SameSite=Lax" +
+      (/(^|\.)tramtuduy\.org$/.test(location.hostname) ? "; Secure; domain=.tramtuduy.org" : "");
+   } catch (loi) { /* trình duyệt chặn cookie: bỏ qua */ }
+   var ke = CHANG[k], nut = k < 6
+     ? '<a class="tcc-thu__ke" href="' + e(ke.href) + '">Chặng ' + (k + 1) + ': ' + e(ke.ten) + ' <span aria-hidden="true">→</span></a>'
+     : '<a class="tcc-thu__ke" href="' + e(dangKyDg) + '">Đăng ký đánh giá đầu vào</a><a class="tcc-thu__phu" href="' + e(hopTac) + '">Hợp tác cùng Trạm</a>';
+   var dai = document.createElement("aside");
+   dai.className = "tcc-thu"; dai.setAttribute("aria-label", "Học thử tuần 1");
+   dai.innerHTML = '<div class="tcc-thu__hang">' +
+     '<a class="tcc-thu__ban-do" href="' + e(traiNghiem) + '" title="Về bản đồ sáu chặng"><span class="tcc-thu__so">Chặng ' + k + '/6</span><b>' + e(CHANG[k - 1].ten) + '</b></a>' +
+     '<p class="tcc-thu__loi">' + (k < 6 ? "Bạn đang học thử tuần 1. Bài làm thử không được lưu, bạn cứ làm thoải mái." : "Chặng cuối rồi! Bạn chọn lối đi tiếp nhé.") + '</p>' +
+     '<div class="tcc-thu__nut">' + nut + '</div></div>';
+   dau.parentNode.insertBefore(dai, dau.nextSibling);
+   return function () { if (dai.parentNode) dai.parentNode.removeChild(dai); };
+  }
 
   function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   // Phòng học thành nút có ▾ (giữ dáng nút viền và chú ong). Điện thoại: nút trên thanh mở tấm Phòng học riêng.
@@ -199,6 +248,7 @@
     '<button type="button" class="tcc__mo" aria-expanded="false" aria-controls="tcc-ds" aria-label="Mở danh mục"><i></i><i></i></button>' +
     '</nav><div class="tcc__nen" aria-hidden="true"></div>';
   dau.innerHTML = html;
+  don.push(daiThu());
   // logo .webp nhẹ; nơi nào chưa có tệp .webp thì lùi về logo .png cũ (08/12)
   var anhLogo = dau.querySelector(".tcc__logo img");
   if (anhLogo) anhLogo.addEventListener("error", function lui() { anhLogo.removeEventListener("error", lui); anhLogo.src = hinh + "logo-tram-tu-duy-ngang.png"; });
