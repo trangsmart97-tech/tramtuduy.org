@@ -156,7 +156,7 @@ function ChamBai({ d }: { d: DuLieuLop }) {
         </div>
       </div></section>
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Loại lỗi theo nhóm môn, cả lớp</h2><span className="nguon">Từ mọi câu máy chấm</span></div>
+        <div className="tieu"><h2>Loại lỗi theo nhóm môn, cả lớp</h2><span className="nguon">Từ mọi câu có đáp án sẵn</span></div>
         <div className="bang-bao"><table><thead><tr><th>Nhóm môn</th>{Object.values(LOAI_LOI).map((l) => <th key={l.ten} className="so">{l.ten}</th>)}</tr></thead>
           <tbody>{loiTheoNhom.map(({ n, g }) => <tr key={n}><td>{n}</td>{Object.keys(LOAI_LOI).map((k) => <td key={k} className="so">{g.get(k)?.n ?? 0}</td>)}</tr>)}</tbody></table></div>
         <p className="rat-nho" style={{ marginTop: 8 }}>Nhiều lỗi “Hiểu sai đề”: tăng bài tập gạch từ khoá. Nhiều lỗi “Tính sai hoặc ẩu”: tăng bước kiểm tra lại đáp số.</p>

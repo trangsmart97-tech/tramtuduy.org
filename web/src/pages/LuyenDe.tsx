@@ -123,10 +123,10 @@ function LuotVaCham({ maDe }: { maDe: string }) {
         </div>
       </div></section>
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Lượt thi</h2><span className="nguon">Điểm gồm phần máy chấm và phần cô đã chấm</span></div>
+        <div className="tieu"><h2>Lượt thi</h2><span className="nguon">Điểm gồm phần chấm tự động và phần cô đã chấm</span></div>
         {d.luot.length === 0 ? <p className="nho">Chưa con nào vào thi đề này.</p> : (
           <div className="bang-bao"><table>
-            <thead><tr><th>Học sinh</th><th>Bắt đầu</th><th>Nộp</th><th className="so">Rời trang</th><th className="so">Máy chấm</th><th className="so">Điểm hiện có</th><th className="so">Chờ chấm</th></tr></thead>
+            <thead><tr><th>Học sinh</th><th>Bắt đầu</th><th>Nộp</th><th className="so">Rời trang</th><th className="so">Chấm tự động</th><th className="so">Điểm hiện có</th><th className="so">Chờ chấm</th></tr></thead>
             <tbody>{d.luot.map((l) => (
               <tr key={l.id}>
                 <td><strong>{l.hoTen}</strong><div className="rat-nho">{l.maHs}</div></td>

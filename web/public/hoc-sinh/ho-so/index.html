@@ -995,7 +995,10 @@ function nutGuiCo(o, du){
 function guiCo(){
   if (!THAT) { S.tuan.gui = gioPhut(Date.now()); luu(); ve(); return; }
   DANG_GUI = true; GUI_LOI = ''; ve();
-  THAT.goi('tn_ghi', { p_gio_ngu: parseFloat(S.tuan.ngu), p_phut_hoc: parseInt(S.tuan.phut, 10), p_nang_luong: parseInt(S.tuan.nl, 10) })
+  var so = { p_gio_ngu: parseFloat(S.tuan.ngu), p_phut_hoc: parseInt(S.tuan.phut, 10), p_nang_luong: parseInt(S.tuan.nl, 10) };
+  // Ghi người điền là ba mẹ (tn_ghi 5 tham số, migration 20261218120003); kho chưa có dạng này thì gửi như cũ.
+  THAT.goi('tn_ghi', Object.assign({ p_nguoi: 'phu_huynh' }, so))
+    .catch(function(e){ if (/p_nguoi|could not find|schema cache/i.test(e.message)) return THAT.goi('tn_ghi', so); throw e; })
     .then(function(){ TD.daDienLuc = Date.now(); DANG_GUI = false; ve(); }, function(e){ DANG_GUI = false; GUI_LOI = e.message; ve(); });
 }
 function phanBaMe(){

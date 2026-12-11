@@ -55,7 +55,7 @@ export default function BaoCaoTuan() {
       <section className="phan"><div className="khung hai-cot">
         <div className="the" style={{ borderLeft: "4px solid var(--tt-vung)", borderRadius: "0 14px 14px 0" }}>
           <div className="so-tt rat-nho" style={{ fontWeight: 700, color: "var(--tt-vung)" }}>ĐIỀU CON LÀM TỐT</div>
-          <p style={{ margin: "6px 0 0" }}>{xep[0] ? <>Tuần này con mạnh nhất ở <strong>{xep[0].n}</strong>: đúng {xep[0].g!.dung} trên {xep[0].g!.n} câu.</> : "Tuần này chưa có bài máy chấm."}{tc ? <> Bài Thực chiến Chủ nhật con đạt <strong>{Math.round(100 * (tc.diem ?? 0) / (tc.diem_toi_da ?? 1))} trên 100</strong>.</> : null}</p>
+          <p style={{ margin: "6px 0 0" }}>{xep[0] ? <>Tuần này con mạnh nhất ở <strong>{xep[0].n}</strong>: đúng {xep[0].g!.dung} trên {xep[0].g!.n} câu.</> : "Tuần này chưa có bài có đáp án sẵn."}{tc ? <> Bài Thực chiến Chủ nhật con đạt <strong>{Math.round(100 * (tc.diem ?? 0) / (tc.diem_toi_da ?? 1))} trên 100</strong>.</> : null}</p>
         </div>
         <div className="the" style={{ borderLeft: "4px solid var(--dat)", borderRadius: "0 14px 14px 0" }}>
           <div className="rat-nho" style={{ fontWeight: 700, color: "var(--dat)" }}>VIỆC CON LÀM TIẾP</div>

@@ -62,7 +62,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const diemBai = baiLam.filter((b) => ["dau_vao", "thuc_chien", "moc", "de"].includes(b.loai) && b.diem_toi_da).map((b) => {
     const cs = cau.filter((c) => c.bai_lam_id === b.id);
     const sai = cs.filter((c) => c.dung === false).length;
-    return { nhan: b.loai === "thuc_chien" ? `Thực chiến ${b.tuan}` : b.loai === "dau_vao" ? "Đầu vào" : (b.ten_bai ?? "").replace("Bài kiểm tra ", ""), ngay: ngayVN(b.ngay), gt: Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)), loai: b.loai, chiTiet: `${cs.length} câu, sai ${sai} câu` };
+    return { nhan: b.loai === "thuc_chien" ? `Thực chiến ${b.tuan}` : b.loai === "dau_vao" ? "Đầu vào" : (b.ten_bai ?? "").replace("Bài kiểm tra ", ""), ngay: ngayVN(b.ngay), gt: Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)), chu: `${+(b.diem ?? 0)} trên ${+(b.diem_toi_da ?? 0)}`, loai: b.loai, chiTiet: `${cs.length} câu, sai ${sai} câu` };
   });
   const moc = baiLam.filter((b) => b.loai === "moc");
 
@@ -120,10 +120,10 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
             <div className="nho" style={{ textAlign: "right" }}>Đích của con: <strong style={{ color: "var(--tim)" }}>{hs.dich_diem} điểm</strong><br />Hồ sơ chỉ so con với chính con.</div>
           </div>
           <div className="chi-so">
-            <div className="o"><div className="ten">Câu đúng</div><div className="gt">{tongDung} trên {cauXep.length}</div><div className="them">câu máy chấm</div></div>
-            <div className="o"><div className="ten">Bài có giám sát gần nhất</div><div className="gt">{diemBai[diemBai.length - 1]?.gt ?? "–"}</div><div className="them">{diemBai[diemBai.length - 1]?.nhan} · {diemBai[diemBai.length - 1]?.ngay}</div></div>
+            <div className="o"><div className="ten">Câu đúng</div><div className="gt">{tongDung} trên {cauXep.length}</div><div className="them">câu có đáp án sẵn</div></div>
+            <div className="o"><div className="ten">Bài có giám sát gần nhất</div><div className="gt">{diemBai[diemBai.length - 1]?.chu ?? "–"}</div><div className="them">{diemBai[diemBai.length - 1]?.nhan} · {diemBai[diemBai.length - 1]?.ngay}</div></div>
             <div className="o"><div className="ten">Trạm đã vững</div><div className="gt">{demTT("vung")} trên {daHoc.length}</div><div className="them">chủ đề đã học đến tuần {tuanNay}</div></div>
-            <div className="o"><div className="ten">Mốc 1</div><div className="gt">{moc[0] ? Math.round((100 * (moc[0].diem ?? 0)) / (moc[0].diem_toi_da ?? 1)) : "–"}</div><div className="them">thang 100 · {ngayVN(moc[0]?.ngay)}</div></div>
+            <div className="o"><div className="ten">Mốc 1</div><div className="gt">{moc[0] ? `${+(moc[0].diem ?? 0)} trên ${+(moc[0].diem_toi_da ?? 0)}` : "–"}</div><div className="them">điểm · {ngayVN(moc[0]?.ngay)}</div></div>
             <div className="o"><div className="ten">Chuyên cần</div><div className="gt">{chuyenCan.length ? `${coMat} trên ${chuyenCan.length}` : "–"}</div><div className="them">{chuyenCan.length ? "buổi có mặt" : "chưa có buổi học"}</div></div>
           </div>
         </div>
@@ -181,7 +181,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Kỹ năng làm bài</h2><span className="nguon">Mỗi câu máy chấm gắn với một kỹ năng</span></div>
+        <div className="tieu"><h2>Kỹ năng làm bài</h2><span className="nguon">Mỗi câu có đáp án sẵn gắn với một kỹ năng</span></div>
         <div className="bang-bao"><table>
           <thead><tr><th>Kỹ năng</th><th>Cách làm</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Câu đúng</th><th className="so">Thời gian mỗi câu</th></tr></thead>
           <tbody>{dongKN.map((x) => (
