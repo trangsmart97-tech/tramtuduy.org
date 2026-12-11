@@ -17,7 +17,7 @@ const vaiGoc = () => db.exec(`reset role;`);
 
 await db.exec(`
 create role anon nologin; create role authenticated nologin;
-create schema auth;
+create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text, encrypted_password text default '', last_sign_in_at timestamptz);
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.jwt() to anon, authenticated;
 grant usage on schema public to anon, authenticated;`);
@@ -918,9 +918,11 @@ console.log("16. Tầng 3 mới: lưu từng câu, chờ cả lớp, Soi lại, 
     await mot(`select noi_bo.ld_xet_bac($1)`, [id]);
     return (await mot(`select bac from public.ld_bac_chu_de where hoc_sinh_id=$1 and ma_chu_de='TO05'`, [hs.T1]))[0].bac;
   };
-  kiem(await ganBai("de", 3, [["a", "Vận dụng", true, "chac"]]) === 2, "ôn sau 3 ngày: chưa lên Vận dụng");
-  kiem(await ganBai("de", 8, [["a", "Vận dụng", true, null]]) === 3, "ôn sau 8 ngày, đúng câu mức Vận dụng: lên Vận dụng");
-  kiem(await ganBai("de", 25, [["a", "Phân tích", true, "hoi"]]) === 3, "Phân tích đúng nhưng chỉ “Hơi chắc”: chưa lên Vận dụng cao");
+  kiem(await ganBai("dau_vao", 8, [["a", "Vận dụng", true, "chac"]]) === 2, "Đề đầu vào không xét bậc (QĐ-082)");
+  kiem(await ganBai("de", 8, [["a", "Vận dụng", true, "chac"]]) === 2, "đề thử (loại de) không xét bậc");
+  kiem(await ganBai("tang3", 3, [["a", "Vận dụng", true, "chac"]]) === 2, "ôn sau 3 ngày: chưa lên Vận dụng");
+  kiem(await ganBai("tang3", 8, [["a", "Vận dụng", true, null]]) === 3, "ôn sau 8 ngày, đúng câu mức Vận dụng: lên Vận dụng");
+  kiem(await ganBai("tang3", 25, [["a", "Phân tích", true, "hoi"]]) === 3, "Phân tích đúng nhưng chỉ “Hơi chắc”: chưa lên Vận dụng cao");
   kiem(await ganBai("moc", 10, [["a", "Đánh giá", true, "chac"]]) === 4, "Mốc: câu Đánh giá đúng, chọn Chắc: lên Vận dụng cao");
   kiem(await ganBai("tang3", 0, [["a", "Nhớ", false, null], ["b", "Nhớ", false, null]]) === 4, "bậc không tụt");
   await mot(`delete from public.hoc_sinh where ma_hs in ('THU-T1','THU-T2','THU-T3','THU-CO')`);
