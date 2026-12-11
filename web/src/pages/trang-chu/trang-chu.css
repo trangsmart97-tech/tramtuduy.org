@@ -283,7 +283,7 @@ header.tcc[data-thanh-cong-cu] { display: block; min-height: 64px; }
   .chan__hang { grid-template-columns: 1fr 1fr; gap: 36px 48px; }
 }
 
-/* Cửa trải nghiệm (QĐ-081, 12/12/2026): nút lớn "Thử học như một học sinh Trạm Tư Duy" ở mở đầu; hai lối ở Lời mời */
+/* Phòng trải nghiệm (QĐ-081, 12/12/2026): nút lớn "Thử học như một học sinh Trạm Tư Duy" ở mở đầu; hai lối ở Lời mời */
 .nut--thu { margin-top: 36px; min-height: 60px; padding: 0 30px; font-size: 19px; font-weight: 500; gap: 10px; box-shadow: 0 10px 26px rgba(43, 28, 71, .18); }
 .nut--thu span { transition: transform .25s var(--em); }
 .nut--thu:hover span { transform: translateX(4px); }

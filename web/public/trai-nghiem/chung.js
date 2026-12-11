@@ -1,4 +1,4 @@
-/* Cửa trải nghiệm (QĐ-081, 12/12/2026): phần chạy chung của ba trang /trai-nghiem/, /hop-tac/, /dang-ky-danh-gia/.
+/* Phòng trải nghiệm (QĐ-081, 12/12/2026): phần chạy chung của ba trang /trai-nghiem/, /hop-tac/, /dang-ky-danh-gia/.
    - Hiện dần khi cuộn tới (nhẹ; tắt khi máy đặt giảm chuyển động).
    - Đánh dấu chặng đã ghé: cookie "ttd-thu-da" (vd "1.2.4") ở *.tramtuduy.org, do thanh công cụ ghi khi khách mở từng chặng.
      Chỉ là dấu đường đi trên máy này; không gửi đi đâu, không phải bài làm.

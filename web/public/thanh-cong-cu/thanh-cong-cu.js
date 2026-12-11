@@ -46,7 +46,7 @@
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var tuVung = d.tuVung || trangChu + "tu-vung/" + (thu ? "index.html" : "");
   var phongThi = d.phongThi || luyende + "phong-thi.html";
-  // Cửa trải nghiệm (QĐ-081, 12/12): Thử học tuần 1, Hợp tác, Đăng ký đánh giá đầu vào (trang tĩnh trên tramtuduy.org)
+  // Phòng trải nghiệm (QĐ-081, 12/12): Thử học tuần 1, Hợp tác, Đăng ký đánh giá đầu vào (trang tĩnh trên tramtuduy.org)
   var duoi = thu ? "index.html" : "";
   var traiNghiem = trangChu + "trai-nghiem/" + duoi, hopTac = trangChu + "hop-tac/" + duoi, dangKyDg = trangChu + "dang-ky-danh-gia/" + duoi;
   var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/" + (thu ? "index.html" : ""); // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
@@ -161,7 +161,7 @@
     { ma: "tuyen-sinh", ten: "Tuyển sinh", cot: [
       { nhan: "Đang tuyển sinh", lien: [
         { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh },
-        { ten: "Thử học tuần 1", phu: "Sáu chặng như một học sinh của Trạm, không cần tài khoản", href: traiNghiem },
+        { ten: "Phòng trải nghiệm", phu: "Thử học trọn tuần 1 như một học sinh của Trạm, không cần tài khoản", href: traiNghiem },
         { ten: "Đăng ký đánh giá đầu vào", phu: "Đo điểm xuất phát của con, không tính thắng thua", href: dangKyDg } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
     // Lối vào ba nhóm (09/12): Đăng nhập là một lối đơn, chỉ máy khách thấy. Nút vàng cuối thanh đổi theo máy.
@@ -172,7 +172,7 @@
   // Máy học (09/12): Phòng học đứng đầu danh mục; mở danh mục trên điện thoại thì chỉ Phòng học mở sẵn, hai nhóm cho khách gập lại.
   if (may === "hoc") MUC.sort(function (x, y) { return (y.ma === "phong-hoc") - (x.ma === "phong-hoc"); });
 
-  // ===== Dải "Học thử tuần 1" (Cửa trải nghiệm, QĐ-081, 12/12) =====
+  // ===== Dải "Học thử tuần 1" (Phòng trải nghiệm, QĐ-081, 12/12) =====
   // Chỉ máy khách thấy, ngay dưới thanh, ở sáu chặng của tuần 1. Nói nhẹ rằng bài làm thử không được lưu, chặng này là chặng mấy,
   // chặng kế tiếp; chặng cuối mở hai lối: Đăng ký đánh giá đầu vào, Hợp tác. Ghi dấu chặng đã ghé vào cookie ttd-thu-da
   // (chỉ là dấu đường đi trên máy này, để trang Thử học tuần 1 đánh ✓; không gửi đi đâu).
@@ -208,7 +208,7 @@
    var dai = document.createElement("aside");
    dai.className = "tcc-thu"; dai.setAttribute("aria-label", "Học thử tuần 1");
    dai.innerHTML = '<div class="tcc-thu__hang">' +
-     '<a class="tcc-thu__ban-do" href="' + e(traiNghiem) + '" title="Về bản đồ sáu chặng"><span class="tcc-thu__so">Chặng ' + k + '/6</span><b>' + e(CHANG[k - 1].ten) + '</b></a>' +
+     '<a class="tcc-thu__ban-do" href="' + e(traiNghiem) + '" title="Về Phòng trải nghiệm"><span class="tcc-thu__so">Chặng ' + k + '/6</span><b>' + e(CHANG[k - 1].ten) + '</b></a>' +
      '<p class="tcc-thu__loi">' + (k < 6 ? "Bạn đang học thử tuần 1. Bài làm thử không được lưu, bạn cứ làm thoải mái." : "Chặng cuối rồi! Bạn chọn lối đi tiếp nhé.") + '</p>' +
      '<div class="tcc-thu__nut">' + nut + '</div></div>';
    dau.parentNode.insertBefore(dai, dau.nextSibling);

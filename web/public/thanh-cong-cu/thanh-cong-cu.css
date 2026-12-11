@@ -256,7 +256,7 @@
   color: #4E4362; font-size: 16px; cursor: pointer; }
 @media (max-width: 560px) { .tcc-moi__khung { padding: 28px 20px 20px; } .tcc-moi__ten { font-size: 21px; } .tcc-moi__phu { flex: 1 1 100%; } }
 
-/* ===== Dải "Học thử tuần 1" (Cửa trải nghiệm, QĐ-081, 12/12/2026) =====
+/* ===== Dải "Học thử tuần 1" (Phòng trải nghiệm, QĐ-081, 12/12/2026) =====
    Chỉ máy khách thấy, dưới thanh, ở sáu chặng tuần 1. Một dòng trên máy tính; điện thoại xếp hai hàng, nút ≥ 44px. */
 .tcc-thu { position: relative; z-index: 45; background: #FFF8EC; border-bottom: 1px solid #F0DDBD; color: #5A4520; font: 400 15.5px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Inter", "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: -0.01em; }
 .tcc-thu__hang { width: min(1120px, 100% - 48px); margin-inline: auto; display: flex; align-items: center; gap: 10px 18px; padding: 8px 0; flex-wrap: wrap; }

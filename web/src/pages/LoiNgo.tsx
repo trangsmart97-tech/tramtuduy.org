@@ -1,4 +1,4 @@
-// Bàn làm việc: lời ngỏ khách gửi từ Cửa trải nghiệm (QĐ-081, 12/12/2026).
+// Bàn làm việc: lời ngỏ khách gửi từ Phòng trải nghiệm (QĐ-081, 12/12/2026).
 // Hai loại: "Đăng ký đánh giá đầu vào" (tramtuduy.org/dang-ky-danh-gia/) và "Hợp tác" (tramtuduy.org/hop-tac/).
 // Mọi cô xem (loi_ngo_co_ds); cô Ngọc (giáo vụ) hoặc cô quản trị đổi trạng thái (loi_ngo_co_sua). Khách không đọc được bảng này.
 import { useCallback, useEffect, useState } from "react";

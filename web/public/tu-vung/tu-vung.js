@@ -230,7 +230,7 @@
     luuBuoi();
   }
 
-  // Khách học thử: năm buổi của tuần 1, chọn buổi nào cũng được (Cửa trải nghiệm, QĐ-081, 12/12)
+  // Khách học thử: năm buổi của tuần 1, chọn buổi nào cũng được (Phòng trải nghiệm, QĐ-081, 12/12)
   function chonBuoiKhach() {
     var s = '<div class="nho" style="margin-top:14px"><b>Năm buổi của tuần 1:</b></div><div class="hang-nut" style="margin-top:6px">';
     for (var k = 1; k <= 5; k++) s += '<a class="nut' + (k === S.buoiKhach ? "" : " phu") + '" style="min-width:48px" href="?khach=1&amp;buoi=' + k + '"' + (k === S.buoiKhach ? ' aria-current="page"' : "") + ">Buổi " + k + "</a>";
@@ -691,7 +691,7 @@
       '<h2 style="margin-top:22px">Hẹn gặp lại các bạn chữ</h2>' + (S.khach ? '<div class="nho">Khi học thật, Ong Vàng hẹn ngày gặp lại cho từng bạn chữ.</div>' : henGap()) +
       '<div style="margin-top:14px">' + loiOng(S.khach ? (S.buoiKhach < 5 ? "Buổi " + S.buoiKhach + " xong rồi! Còn " + (5 - S.buoiKhach) + " buổi nữa của tuần 1, bạn học tiếp nhé." : "Bạn đã học trọn 5 buổi từ vựng của tuần 1. Giỏi quá!") : (b.cauGui ? "Ong Vàng đã mang câu mới của bạn đến cô Nguyên. " : "") + "Đến hẹn, mình sẽ nhắc bạn. Nghỉ ngơi thật vui nhé!") + "</div>" +
       (S.khach ? '<div class="hang-nut">' + (S.buoiKhach < 5 ? '<a class="nut" href="?khach=1&amp;buoi=' + (S.buoiKhach + 1) + '">Sang buổi ' + (S.buoiKhach + 1) + "</a>" : "") +
-        '<a class="nut' + (S.buoiKhach < 5 ? " phu" : "") + '" href="/trai-nghiem/">Về bản đồ học thử</a></div>' + chonBuoiKhach() + "</div>"
+        '<a class="nut' + (S.buoiKhach < 5 ? " phu" : "") + '" href="/trai-nghiem/">Về Phòng trải nghiệm</a></div>' + chonBuoiKhach() + "</div>"
         : '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a></div></div>') +
       '<div class="loi-kien" style="flex-direction:column;align-items:center"><div class="bong"><span class="ten-nv">Kiên</span>' + khen + '</div><img src="' + H + (giam ? "kien-khen-340.webp" : "kien-mung-canva.webp") + '" alt="Kiên nhảy mừng" style="width:220px"></div></div></div>';
     return s;
