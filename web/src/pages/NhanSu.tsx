@@ -77,7 +77,8 @@ function useTongHop(d: DuLieuLop) {
     return d.hs.map((h) => {
       const bai = d.bai.filter((b) => b.hoc_sinh_id === h.id);
       const ids = new Set(bai.map((b) => b.id));
-      const cau = d.cau.filter((c) => ids.has(c.bai_lam_id));
+      // Như hồ sơ ba mẹ (HoSo.tsx): câu Luyện nghe không vào môn, chủ đề; lần làm lại bài nghe đã thấy đáp án (review 12/12 #20).
+      const cau = d.cau.filter((c) => ids.has(c.bai_lam_id) && baiById.get(c.bai_lam_id)?.loai !== "nghe");
       const xep = cau.filter((c) => (baiById.get(c.bai_lam_id)?.do_tin_cay ?? 4) <= 2);
       const tc = bai.filter((b) => b.loai === "thuc_chien").sort((a, b) => a.ngay.localeCompare(b.ngay)).map((b) => Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)));
       const moc = bai.find((b) => b.loai === "moc");

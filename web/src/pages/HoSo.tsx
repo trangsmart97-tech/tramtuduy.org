@@ -75,7 +75,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
     .sort((a, b) => (b.n >= 4 ? 1 : 0) - (a.n >= 4 ? 1 : 0) || b.dung / b.n - a.dung / a.n);
 
   const theoBloom = gomTheo(cauXep, (c) => c.bloom);
-  const cotBloom = BLOOM.map((b) => { const g = theoBloom.get(b); return { ten: b, gt: g ? phanTram(g.dung, g.n) : 0, phu: g ? `Đúng ${g.dung} trên ${g.n} câu` : "Chưa có câu ở bậc này" }; });
+  const cotBloom = BLOOM.map((b) => { const g = theoBloom.get(b); return { ten: b, gt: g ? phanTram(g.dung, g.n) : 0, nhan: g ? `${g.dung} trên ${g.n}` : "0", phu: g ? `Đúng ${g.dung} trên ${g.n} câu` : "Chưa có câu ở bậc này" }; });
 
   const coLoi = cauXep.filter((c) => c.loai_loi);
   const theoLoi = gomTheo(coLoi, (c) => c.loai_loi);
@@ -115,16 +115,16 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
             <div>
               {hs.la_mau && <span className="co-mau">Hồ sơ mẫu</span>}
               <h1 style={{ marginBottom: 4 }}>{hs.ho_ten}</h1>
-              <div className="nho">Lớp 5 · Luyện thi Trần Đại Nghĩa · Tuần {tuanNay} trên 18 · Cập nhật đến {ngayVN(ngayXet)}</div>
+              <div className="nho">Lớp 5 · Luyện thi Trần Đại Nghĩa · {tuanNay >= 1 ? `Tuần ${tuanNay}` : "Khoá học bắt đầu thứ Hai 14/12"} · Cập nhật đến {ngayVN(ngayXet)}</div>
             </div>
             <div className="nho" style={{ textAlign: "right" }}>Đích của con: <strong style={{ color: "var(--tim)" }}>{hs.dich_diem} điểm</strong><br />Hồ sơ chỉ so con với chính con.</div>
           </div>
           <div className="chi-so">
-            <div className="o"><div className="ten">Tỷ lệ đúng chung</div><div className="gt">{phanTram(tongDung, cauXep.length)}%</div><div className="them">trên {cauXep.length} câu máy chấm</div></div>
+            <div className="o"><div className="ten">Câu đúng</div><div className="gt">{tongDung} trên {cauXep.length}</div><div className="them">câu máy chấm</div></div>
             <div className="o"><div className="ten">Bài có giám sát gần nhất</div><div className="gt">{diemBai[diemBai.length - 1]?.gt ?? "–"}</div><div className="them">{diemBai[diemBai.length - 1]?.nhan} · {diemBai[diemBai.length - 1]?.ngay}</div></div>
-            <div className="o"><div className="ten">Trạm đã vững</div><div className="gt">{demTT("vung")} / {daHoc.length}</div><div className="them">chủ đề đã học đến tuần {tuanNay}</div></div>
+            <div className="o"><div className="ten">Trạm đã vững</div><div className="gt">{demTT("vung")} trên {daHoc.length}</div><div className="them">chủ đề đã học đến tuần {tuanNay}</div></div>
             <div className="o"><div className="ten">Mốc 1</div><div className="gt">{moc[0] ? Math.round((100 * (moc[0].diem ?? 0)) / (moc[0].diem_toi_da ?? 1)) : "–"}</div><div className="them">thang 100 · {ngayVN(moc[0]?.ngay)}</div></div>
-            <div className="o"><div className="ten">Chuyên cần</div><div className="gt">{phanTram(coMat, chuyenCan.length)}%</div><div className="them">{coMat} trên {chuyenCan.length} buổi</div></div>
+            <div className="o"><div className="ten">Chuyên cần</div><div className="gt">{chuyenCan.length ? `${coMat} trên ${chuyenCan.length}` : "–"}</div><div className="them">{chuyenCan.length ? "buổi có mặt" : "chưa có buổi học"}</div></div>
           </div>
         </div>
       </section>
@@ -142,7 +142,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
           <div>
             <ThanhDich dong={dongNhom} dich={hs.dich_diem} />
             <button className="nut-bang" onClick={() => doi("nhom")}>{bang.nhom ? "Ẩn bảng" : "Xem dạng bảng"}</button>
-            {bang.nhom && <div className="bang-bao"><table><thead><tr><th>Nhóm môn</th><th className="so">Số câu</th><th className="so">Đúng</th><th className="so">Tỷ lệ</th></tr></thead><tbody>{dongNhom.map((x) => <tr key={x.ten}><td>{x.ten}</td><td className="so">{x.n}</td><td className="so">{x.dung}</td><td className="so">{x.gt}%</td></tr>)}</tbody></table></div>}
+            {bang.nhom && <div className="bang-bao"><table><thead><tr><th>Nhóm môn</th><th className="so">Số câu</th><th className="so">Đúng</th></tr></thead><tbody>{dongNhom.map((x) => <tr key={x.ten}><td>{x.ten}</td><td className="so">{x.n}</td><td className="so">{x.dung} trên {x.n}</td></tr>)}</tbody></table></div>}
           </div>
           <div>
             <h3>Hành trình điểm các bài có giám sát</h3>
@@ -155,7 +155,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
 
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Bản đồ hành trình: các trạm kiến thức</h2><span className="nguon">Đã học {daHoc.length} trạm: {demTT("vung")} vững · {demTT("luyen")} đang luyện · {demTT("moi")} mới học · {demTT("on")} cần ôn lại{moRongDaMo.length ? ` · thêm ${moRongDaMo.length} trạm ✚ mở rộng tự chọn (${moRongDaMo.filter((k) => k.so_cau > 0).length} trạm con đã làm)` : ""}</span></div>
-        <p className="gt nho">“Đã vững” nghĩa là con làm ít nhất 6 câu, ở ít nhất hai lần cách nhau một tuần, đúng từ 80%. Dưới 4 câu, hồ sơ ghi “chưa đủ dữ liệu” và chưa kết luận.</p>
+        <p className="gt nho">“Đã vững” nghĩa là con làm ít nhất 6 câu, ở ít nhất hai lần cách nhau một tuần, đúng từ 4 trên 5 câu trở lên. Dưới 4 câu, hồ sơ ghi “chưa đủ dữ liệu” và chưa kết luận.</p>
         <div className="bang-chu-thich" style={{ margin: "8px 0 16px" }}>{(["vung", "luyen", "moi", "on", "chua"] as const).map((t) => <TT key={t} tt={t} />)}</div>
         <div className="ban-do">
           {tuanHien.filter((t) => t <= tuanNay + 1).map((t) => (
@@ -169,6 +169,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
                     {laMoRong(k.cd) && <div className="rat-nho" style={{ fontWeight: 600, color: "var(--dat)", letterSpacing: ".04em" }}>✚ MỞ RỘNG · tự chọn</div>}
                     <div className="ten">{k.cd.ten_tre}</div>
                     <div className="dong"><span>{k.cd.nhom_mon}</span><TT tt={k.tt} /></div>
+                    <div className="dong"><span>{k.so_cau ? `Đúng ${k.dung} trên ${k.so_cau} câu` : "Chưa có câu"}</span></div>
                   </div>
                 ))}
               </div>
@@ -182,10 +183,10 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Kỹ năng làm bài</h2><span className="nguon">Mỗi câu máy chấm gắn với một kỹ năng</span></div>
         <div className="bang-bao"><table>
-          <thead><tr><th>Kỹ năng</th><th>Cách làm</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Tỷ lệ</th><th className="so">Thời gian mỗi câu</th></tr></thead>
+          <thead><tr><th>Kỹ năng</th><th>Cách làm</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Câu đúng</th><th className="so">Thời gian mỗi câu</th></tr></thead>
           <tbody>{dongKN.map((x) => (
             <tr key={x.k.ma}><td><strong>{x.k.ten}</strong><div className="rat-nho">{x.k.ma}</div></td><td className="nho" style={{ maxWidth: 360 }}>{x.k.loi_cho_tre}</td><td className="so">{x.n}</td><td className="so">{x.dung}</td>
-              <td>{x.n < 4 ? <span className="rat-nho">Chưa đủ dữ liệu (dưới 4 câu)</span> : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(x.dung, x.n)}%` }} /></div><strong>{phanTram(x.dung, x.n)}%</strong></div>}</td>
+              <td>{x.n < 4 ? <span className="rat-nho">Chưa đủ dữ liệu (dưới 4 câu)</span> : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(x.dung, x.n)}%` }} /></div><strong>{x.dung} trên {x.n}</strong></div>}</td>
               <td className="so">{Math.round(x.giay)} giây</td></tr>
           ))}</tbody>
         </table></div>
@@ -195,8 +196,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       <section className="phan"><div className="khung hai-cot">
         <div>
           <div className="tieu"><h2>Bậc tư duy</h2></div>
-          <p className="gt nho">Tỷ lệ đúng theo sáu bậc, từ nhớ đến sáng tạo. Câu bậc cao đòi nhiều bước suy luận hơn.</p>
-          <CotDon cot={cotBloom} donVi="%" moTa="Tỷ lệ đúng theo bậc tư duy" />
+          <p className="gt nho">Số câu đúng theo sáu bậc, từ nhớ đến sáng tạo. Câu bậc cao đòi nhiều bước suy luận hơn.</p>
+          <CotDon cot={cotBloom} donVi="%" moTa="Câu đúng theo bậc tư duy" />
         </div>
         <div>
           <div className="tieu"><h2>Con sai vì sao?</h2></div>
@@ -210,10 +211,10 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
         {tuKiem.length === 0
           ? <p className="nho">Chưa có bài tự kiểm nào. Mỗi thứ Sáu từ 18/12/2026, con làm Phần B của CỐT LÕI TUẦN trên luyende; điểm hiện ở đây.</p>
           : <div className="bang-bao"><table>
-              <thead><tr><th>Tuần</th><th>Ngày làm</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Tỷ lệ</th></tr></thead>
+              <thead><tr><th>Tuần</th><th>Ngày làm</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}></th></tr></thead>
               <tbody>{tuKiem.map((b) => (
-                <tr key={b.id}><td>{b.tuan ? `Tuần ${b.tuan}` : (b.ten_bai ?? "")}</td><td>{ngayVN(b.ngay)}</td><td className="so">{b.diem ?? 0}/{b.diem_toi_da ?? 0}</td>
-                  <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(b.diem ?? 0, b.diem_toi_da ?? 0)}%` }} /></div>{phanTram(b.diem ?? 0, b.diem_toi_da ?? 0)}%</div></td></tr>
+                <tr key={b.id}><td>{b.tuan ? `Tuần ${b.tuan}` : (b.ten_bai ?? "")}</td><td>{ngayVN(b.ngay)}</td><td className="so">{b.diem ?? 0} trên {b.diem_toi_da ?? 0}</td>
+                  <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(b.diem ?? 0, b.diem_toi_da ?? 0)}%` }} /></div></div></td></tr>
               ))}</tbody>
             </table></div>}
       </div></section>
@@ -245,7 +246,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
                 <thead><tr><th>Tiêu chí</th><th style={{ minWidth: 110 }}>Trung bình {x.bais.length} bài</th><th>Bài gần nhất</th></tr></thead>
                 <tbody>{x.dong.map((r) => (
                   <tr key={r.t}><td><strong>{r.t}</strong><div className="rat-nho">{r.toi} điểm</div></td>
-                    <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${r.tb}%` }} /></div>{r.tb}%</div></td>
+                    <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${r.tb}%` }} /></div>{r.tb} trên 100</div></td>
                     <td className="nho">{r.moi?.muc}{r.moi?.diem_hong ? <><br /><span style={{ color: "var(--dat)" }}>Điểm hỏng: {r.moi.diem_hong}</span></> : null}</td></tr>
                 ))}</tbody>
               </table></div>
@@ -257,7 +258,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       <section className="phan"><div className="khung hai-cot">
         <div>
           <div className="tieu"><h2>Trong lớp</h2><span className="nguon">Cô Ngọc ghi nhận</span></div>
-          <p>Con có mặt <strong>{coMat} trên {chuyenCan.length}</strong> buổi. Mức tương tác trung bình <strong>{ttTb.toFixed(1)} trên 3</strong>.</p>
+          {chuyenCan.length ? <p>Con có mặt <strong>{coMat} trên {chuyenCan.length}</strong> buổi. Mức tương tác trung bình <strong>{ttTb.toFixed(1)} trên 3</strong>.</p> : <p>Lớp bắt đầu thứ Hai 14/12. Sau buổi đầu, cô Ngọc ghi nhận ở đây.</p>}
           {chuyenCan.filter((c) => c.ghi_chu).slice(-3).map((c) => <p key={c.id} className="nho">{ngayVN(c.ngay)}: {c.ghi_chu}</p>)}
         </div>
         <div>

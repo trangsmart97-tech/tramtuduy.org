@@ -30,13 +30,17 @@
     function tiep() {
     var ch = window.CAU_HINH;
     if (!ch || !window.fetch) { baoLoi("Trang chưa kết nối được kho dữ liệu. Bạn tải lại trang giúp cô nhé."); return; }
-    function goi(ham) {
+    function goi(ham, them) {
       return fetch(ch.supabase + "/rest/v1/rpc/" + ham, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: ch.khoaCongKhai, Authorization: "Bearer " + ch.khoaCongKhai },
-        body: JSON.stringify({ p_ma: ma })
+        body: JSON.stringify(Object.assign({ p_ma: ma }, them || {}))
       });
     }
+    // Khoá lưu trên máy theo từng bạn (không ghi mã): anh chị em dùng chung máy không lẫn nhau (review 12/12 #1, #6).
+    var bam = 5381; for (var i = 0; i < ma.length; i++) bam = ((bam * 33) ^ ma.charCodeAt(i)) >>> 0;
+    // Ô theo dõi tuần (tn_vao): tuần này đã gửi chưa, ô mở từ ngày nào. Lỗi thì để trống.
+    var td = goi("tn_vao").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     // Phần nghe (ln_doi_tai) gọi song song; lỗi thì để trống, không chặn hồ sơ.
     var nghe = goi("ln_doi_tai").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     // Kết quả Đề đầu vào (ld_dau_vao, cô Trang 09/12): lỗi thì để trống.
@@ -48,7 +52,14 @@
     }).then(function (d) {
       d.bac = d.bac || {}; d.truoc = d.truoc || [0, 0, 0, 0, 0]; d.nghen = d.nghen || {}; d.kyNang = d.kyNang || {};
       d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
-      return Promise.all([nghe, dv, moc]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null;
+      d.khoa = bam.toString(36);
+      // Gọi thêm một hàm của kho bằng mã của bạn (trang không giữ mã): THAT.goi("tn_ghi", {...}) → Promise kết quả.
+      d.goi = function (ham, them) {
+        return goi(ham, them).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
+          if (!r.ok) throw new Error((j && j.message) || "Kho dữ liệu chưa trả lời. Ba mẹ thử lại sau ít phút nhé."); return j; }); });
+      };
+      return Promise.all([nghe, dv, moc, td]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null;
+        d.theoDoi = k[3] && k[3].tuanNgay ? k[3] : null;
         d.moc = Array.isArray(k[2]) ? k[2].filter(function (m) { return m && m.mon; }) : []; chay(d); });
     }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });
     }

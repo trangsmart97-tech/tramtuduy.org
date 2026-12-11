@@ -24,28 +24,27 @@ export function ThanhDich({ dong, dich }: { dong: { ten: string; gt: number; n: 
   const x = (v: number) => nhan + ((W - nhan - 50) * v) / 100;
   return (
     <figure style={{ margin: 0 }}>
-      <svg className="bieu-do" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Tỷ lệ đúng theo nhóm môn so với đích ${dich}%`}>
+      <svg className="bieu-do" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Câu đúng theo nhóm môn so với đích của con">
         {[0, 25, 50, 75, 100].map((t) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={0} y2={H - 22} stroke="#efedf3" />
-            <text x={x(t)} y={H - 6} fontSize="13" fill="#6a6478" textAnchor="middle">{t}%</text>
           </g>
         ))}
         {dong.map((d, i) => {
           const y = i * (cao + gap) + 4;
           const dat = d.gt >= dich;
           return (
-            <g key={d.ten} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{d.ten}</b><br />Đúng {d.dung} trên {d.n} câu: {d.gt}%<br />{dat ? "Đã chạm đích" : `Còn ${dich - d.gt} điểm phần trăm tới đích`}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{d.ten}</b>: {d.gt}%</>)} onBlur={an}>
+            <g key={d.ten} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{d.ten}</b><br />Đúng {d.dung} trên {d.n} câu<br />{dat ? "Đã chạm đích" : "Đang tiến tới đích"}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{d.ten}</b>: {d.dung} trên {d.n} câu</>)} onBlur={an}>
               <rect x={0} y={y - 4} width={W} height={cao + 8} fill="transparent" />
               <text x={0} y={y + cao / 2 + 5} fontSize="14" fill="#1f1b2b" fontWeight={600}>{d.ten}</text>
               <rect x={nhan} y={y} width={x(100) - nhan} height={cao} rx={4} fill="#f2f0f6" />
               <rect x={nhan} y={y} width={Math.max(4, x(d.gt) - nhan)} height={cao} rx={4} fill="#2B1C47" />
-              <text x={x(d.gt) + 8} y={y + cao / 2 + 5} fontSize="14" fill="#1f1b2b" fontWeight={700}>{d.gt}%</text>
+              <text x={x(d.gt) + 8} y={y + cao / 2 + 5} fontSize="14" fill="#1f1b2b" fontWeight={700}>{d.dung} trên {d.n}</text>
             </g>
           );
         })}
         <line x1={x(dich)} x2={x(dich)} y1={0} y2={H - 22} stroke="#7a4e32" strokeWidth={2} strokeDasharray="5 4" />
-        <text x={x(dich) + 4} y={H - 24} fontSize="13" fill="#7a4e32" fontWeight={600}>Đích {dich}%</text>
+        <text x={x(dich) + 4} y={H - 24} fontSize="13" fill="#7a4e32" fontWeight={600}>Đích</text>
       </svg>
       {lop}
     </figure>
@@ -78,6 +77,7 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
             ) : (
               <rect x={x(i) - 7} y={y(d.gt) - 7} width={14} height={14} rx={2} fill="#7a4e32" stroke="#fff" strokeWidth={2} transform={`rotate(45 ${x(i)} ${y(d.gt)})`} />
             )}
+            <text x={x(i)} y={y(d.gt) - 12} fontSize="13" fill="#1f1b2b" fontWeight={700} textAnchor="middle">{d.gt}</text>
             <text x={x(i)} y={H - duoi + 18} fontSize="13" fill="#4a4458" textAnchor="middle">{d.nhan.replace("Thực chiến ", "TC ")}</text>
           </g>
         ))}
@@ -89,7 +89,8 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
 }
 
 // Cột đơn (một chuỗi) cho Bloom và loại lỗi; mỗi cột có nhãn tên và giá trị.
-export function CotDon({ cot, donVi, moTa }: { cot: { ten: string; gt: number; phu: string }[]; donVi: string; moTa: string }) {
+// nhan: chữ hiện trên cột (QĐ-082: "x trên y", không %); không có thì hiện gt + donVi.
+export function CotDon({ cot, donVi, moTa }: { cot: { ten: string; gt: number; phu: string; nhan?: string }[]; donVi: string; moTa: string }) {
   const { hien, an, lop } = useGoiY();
   const W = 560, H = 230, duoi = 48, tren = 22;
   const max = Math.max(...cot.map((c) => c.gt), donVi === "%" ? 100 : 1);
@@ -102,10 +103,10 @@ export function CotDon({ cot, donVi, moTa }: { cot: { ten: string; gt: number; p
           const h = ((H - duoi - tren) * c.gt) / max;
           const cx = 10 + i * w + w / 2; const bw = Math.min(56, w * 0.56);
           return (
-            <g key={c.ten} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{c.ten}</b><br />{c.phu}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{c.ten}</b>: {c.gt}{donVi}</>)} onBlur={an}>
+            <g key={c.ten} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{c.ten}</b><br />{c.phu}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{c.ten}</b>: {c.nhan ?? `${c.gt}${donVi}`}</>)} onBlur={an}>
               <rect x={cx - w / 2} y={tren} width={w} height={H - tren - duoi} fill="transparent" />
               <path d={`M${cx - bw / 2} ${H - duoi} V${H - duoi - h + 4} Q${cx - bw / 2} ${H - duoi - h} ${cx - bw / 2 + 4} ${H - duoi - h} H${cx + bw / 2 - 4} Q${cx + bw / 2} ${H - duoi - h} ${cx + bw / 2} ${H - duoi - h + 4} V${H - duoi} Z`} fill={c.gt ? "#2B1C47" : "#efedf3"} />
-              <text x={cx} y={H - duoi - h - 6} fontSize="13" fontWeight={700} fill="#1f1b2b" textAnchor="middle">{c.gt}{donVi}</text>
+              <text x={cx} y={H - duoi - h - 6} fontSize="13" fontWeight={700} fill="#1f1b2b" textAnchor="middle">{c.nhan ?? `${c.gt}${donVi}`}</text>
               <text x={cx} y={H - duoi + 18} fontSize="13" fill="#4a4458" textAnchor="middle">{c.ten}</text>
             </g>
           );
