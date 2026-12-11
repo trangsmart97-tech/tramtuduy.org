@@ -55,7 +55,6 @@ declare
   v_nhan text := nullif(left(btrim(coalesce(p_loi_nhan, '')), 1000), '');
   v_nguon text := nullif(left(regexp_replace(coalesce(p_nguon, ''), '[^a-z0-9-]', '', 'g'), 60), '');
   nay timestamptz := now();
-  cu_id uuid;
 begin
   if nullif(btrim(coalesce(p_bay, '')), '') is not null then return jsonb_build_object('ok', true); end if;
   if p_loai is null or p_loai not in ('danh_gia', 'hop_tac') then raise exception 'Mẫu đơn chưa đúng loại.'; end if;
@@ -72,26 +71,20 @@ begin
     if v_con is null or char_length(v_con) < 2 then raise exception 'Ba mẹ ghi giúp tên gọi của con nhé.'; end if;
   end if;
   if not coalesce(p_dong_y, false) then raise exception 'Anh chị đánh dấu ô đồng ý giúp Trạm nhé.'; end if;
-  -- Chặn gửi dồn dập (công cụ tự gửi): quá 30 lời ngỏ trong 10 phút thì tạm ngừng.
-  if (select count(*) from public.loi_ngo where tao_luc > nay - interval '10 minutes') >= 30 then
+  -- Chặn gửi dồn dập (công cụ tự gửi): quá 200 lời ngỏ trên cả web trong 10 phút thì tạm ngừng.
+  if (select count(*) from public.loi_ngo where tao_luc > nay - interval '10 minutes') >= 200 then
     raise exception 'Trạm đang nhận nhiều lời ngỏ cùng lúc. Anh chị thử lại sau ít phút nhé.';
   end if;
-
-  -- Cùng số điện thoại, cùng loại, trong 24 giờ: cập nhật lời ngỏ cũ (khách bấm gửi hai lần, hay sửa lại).
-  select id into cu_id from public.loi_ngo where dien_thoai = v_dt and loai = p_loai and tao_luc > nay - interval '24 hours'
-    order by tao_luc desc limit 1 for update;
-  if found then
-    update public.loi_ngo set ho_ten = v_ten, vai = case when p_loai = 'hop_tac' then p_vai else vai end,
-      huong = case when p_loai = 'hop_tac' then p_huong else huong end, to_chuc = coalesce(v_tc, to_chuc),
-      email = coalesce(v_email, email), ten_con = coalesce(v_con, ten_con), lop_truong = coalesce(v_lop, lop_truong),
-      loi_nhan = coalesce(v_nhan, loi_nhan), dong_y = true,
-      trang_thai = case when trang_thai = 'huy' then 'moi' else trang_thai end
-    where id = cu_id;
-  else
-    insert into public.loi_ngo (loai, ho_ten, vai, huong, to_chuc, dien_thoai, email, ten_con, lop_truong, loi_nhan, dong_y, nguon)
-    values (p_loai, v_ten, case when p_loai = 'hop_tac' then p_vai end, case when p_loai = 'hop_tac' then p_huong end,
-      v_tc, v_dt, v_email, v_con, v_lop, v_nhan, true, v_nguon);
+  -- Hạn theo từng số: một số điện thoại gửi tối đa 3 lời ngỏ mỗi giờ; quá hạn thì trả {ok} mà không ghi.
+  if (select count(*) from public.loi_ngo where dien_thoai = v_dt and tao_luc > nay - interval '1 hour') >= 3 then
+    return jsonb_build_object('ok', true);
   end if;
+
+  -- Luôn thêm dòng mới, không bao giờ sửa lời ngỏ cũ hay đổi trạng thái của nó:
+  -- người biết số của ba mẹ khác không ghi đè được đơn thật. Trang của cô gom các lời ngỏ cùng số.
+  insert into public.loi_ngo (loai, ho_ten, vai, huong, to_chuc, dien_thoai, email, ten_con, lop_truong, loi_nhan, dong_y, nguon)
+  values (p_loai, v_ten, case when p_loai = 'hop_tac' then p_vai end, case when p_loai = 'hop_tac' then p_huong end,
+    v_tc, v_dt, v_email, v_con, v_lop, v_nhan, true, v_nguon);
   return jsonb_build_object('ok', true);
 end $$;
 

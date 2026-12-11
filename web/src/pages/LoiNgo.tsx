@@ -39,6 +39,8 @@ export default function TrangLoiNgo() {
   if (!ds) return <div className="dang-tai">Đang tải lời ngỏ…</div>;
   const hien = ds.filter((x) => loc === "tat_ca" || x.loai === loc);
   const moi = ds.filter((x) => x.trangThai === "moi").length;
+  const soLan: Record<string, number> = {};
+  ds.forEach((x) => { soLan[x.dienThoai] = (soLan[x.dienThoai] ?? 0) + 1; });
   return (
     <main>
       <section className="ho-so-dau"><div className="khung">
@@ -59,7 +61,7 @@ export default function TrangLoiNgo() {
           <div className="the" key={x.id} style={{ marginTop: 14 }}>
             <p className="nho" style={{ margin: 0 }}>{LOAI[x.loai]} · {gio(x.taoLuc)} · <b>{TRANG_THAI[x.trangThai]}</b>{x.xuLyBoi && x.xuLyLuc ? ` (${x.xuLyBoi}, ${gio(x.xuLyLuc)})` : ""}</p>
             <h3 style={{ margin: "6px 0" }}>{x.hoTen}{x.toChuc ? ` · ${x.toChuc}` : ""}</h3>
-            <p style={{ margin: "4px 0" }}><a href={`https://zalo.me/${x.dienThoai}`} rel="noopener">{soDep(x.dienThoai)}</a>{x.email ? <> · <a href={`mailto:${x.email}`}>{x.email}</a></> : null}</p>
+            <p style={{ margin: "4px 0" }}><a href={`https://zalo.me/${x.dienThoai}`} rel="noopener">{soDep(x.dienThoai)}</a>{x.email ? <> · <a href={`mailto:${x.email}`}>{x.email}</a></> : null}{(soLan[x.dienThoai] ?? 0) > 1 ? <span className="nho"> · số này gửi {soLan[x.dienThoai]} lời ngỏ, cô đọc cả các lời ngỏ cùng số</span> : null}</p>
             {x.loai === "hop_tac" && <p style={{ margin: "4px 0" }}>{VAI[x.vai ?? ""] ?? ""} · {HUONG[x.huong ?? ""] ?? ""}</p>}
             {x.loai === "danh_gia" && <p style={{ margin: "4px 0" }}>Con: {x.tenCon}{x.lopTruong ? ` · ${x.lopTruong}` : ""}</p>}
             {x.loiNhan && <p style={{ margin: "8px 0", whiteSpace: "pre-wrap" }}>“{x.loiNhan}”</p>}
