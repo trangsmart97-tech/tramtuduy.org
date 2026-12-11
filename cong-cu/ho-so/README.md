@@ -1,0 +1,13 @@
+# Công cụ hồ sơ
+
+`doi-chieu.mjs`: đối chiếu mọi số trên hồ sơ học tập (hàm `ld_ho_so`, `ld_dau_vao`) với bảng bài làm thật
+(`bai_lam`, `cau_tra_loi`, `cham_tay`, `dap_an_de`, `ld_bac_chu_de`). Chỉ đọc. QĐ-082 điều 5.
+
+- `node cong-cu/ho-so/doi-chieu.mjs`: đối chiếu hồ sơ trên web thật (gọi hàm như trang web gọi).
+- `node cong-cu/ho-so/doi-chieu.mjs --ban-moi`: chạy thử bản hàm trong migration `20261218120001` trước khi áp.
+- Kết quả ghi vào `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md`; lệch thì thoát mã 1.
+- Cần: Supabase CLI đã đăng nhập trên máy cô (`supabase db query --read-only`), Node 18+.
+
+Hẹn giờ 23:00 mỗi đêm trên máy cô (máy cần bật):
+`~/Library/LaunchAgents/org.tramtuduy.doi-chieu-ho-so.plist` chạy `~/.local/bin/doi-chieu-ho-so.sh`, nhật ký ở
+`~/Library/Logs/doi-chieu-ho-so.log`. Tắt: `launchctl bootout gui/$(id -u)/org.tramtuduy.doi-chieu-ho-so`.
