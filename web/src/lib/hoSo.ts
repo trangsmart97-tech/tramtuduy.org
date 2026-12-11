@@ -92,7 +92,15 @@ export const trungVi = (xs: number[]) => {
 // Ngày xét của học sinh mẫu: hết tuần 6 (Chủ nhật 24/01/2027). Học sinh thật dùng ngày hôm nay.
 export const NGAY_XET_MAU = "2027-01-24";
 export const NGAY_BAT_DAU = "2026-12-14";
-export const tuanTheoNgay = (ngay: string) => Math.max(0, Math.floor(ngayGiua(NGAY_BAT_DAU, ngay) / 7) + 1);
+// Thứ Hai của từng tuần theo KHUNG CHƯƠNG TRÌNH 18 TUẦN v2 (giống web/public/phong-hoc/lich-khung-v2.js, tuan-hoc.js là chuẩn):
+// nghỉ Tết giữa tuần 7 và tuần 8, nên không đếm thẳng 7 ngày một tuần (sửa lỗi 12/12, review #18). Tuần 19–26 nối tiếp 7 ngày.
+const THU_HAI = ["2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25",
+  "2027-02-15", "2027-02-22", "2027-03-01", "2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05",
+  "2027-04-12", "2027-04-19", "2027-04-26"];
+while (THU_HAI.length < 26) THU_HAI.push(new Date(Date.parse(THU_HAI[THU_HAI.length - 1]) + 7 * 86400000).toISOString().slice(0, 10));
+export const tuanTheoNgay = (ngay: string) => THU_HAI.filter((d) => d <= ngay.slice(0, 10)).length;
+// Ngày hôm nay theo giờ Việt Nam (không theo giờ UTC: 00:00–07:00 thứ Hai vẫn là thứ Hai).
+export const homNayVN = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 
 export type HoSoDayDu = {
   hs: HocSinh; chuDe: ChuDe[]; kyNang: KyNang[]; baiLam: BaiLam[]; cau: Cau[]; chamTay: ChamTay[];
@@ -132,7 +140,7 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
     ]);
     cau.push(...c); chamTay.push(...t);
   }
-  const ngayXet = (hs as HocSinh).la_mau ? NGAY_XET_MAU : new Date().toISOString().slice(0, 10);
+  const ngayXet = (hs as HocSinh).la_mau ? NGAY_XET_MAU : homNayVN();
   return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet };
 }
 

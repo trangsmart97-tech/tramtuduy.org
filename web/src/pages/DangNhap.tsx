@@ -111,7 +111,7 @@ export function MatKhau({ daDat, email }: { daDat: boolean; email: string }) {
       <input id="mk1" className="o-nhap" type="password" autoComplete="new-password" value={m1} onChange={(e) => setM1(e.target.value)} style={{ margin: "6px 0 12px" }} />
       <label htmlFor="mk2" className="nho" style={{ fontWeight: 600 }}>Gõ lại mật khẩu</label>
       <input id="mk2" className="o-nhap" type="password" autoComplete="new-password" value={m2} onChange={(e) => setM2(e.target.value)} style={{ margin: "6px 0 4px" }} />
-      {tt === "loi" && <p role="alert" style={{ color: "var(--tt-on)", fontSize: 13, margin: "0 0 8px" }}>{loi}</p>}
+      {tt === "loi" && <p role="alert" style={{ color: "var(--tt-on)", fontSize: 15, margin: "0 0 8px" }}>{loi}</p>}
       <button className="nut" type="submit" disabled={tt === "dang-luu"} style={{ marginTop: 10 }}>{tt === "dang-luu" ? "Đang lưu…" : "Lưu mật khẩu"}</button>
     </form>
   );

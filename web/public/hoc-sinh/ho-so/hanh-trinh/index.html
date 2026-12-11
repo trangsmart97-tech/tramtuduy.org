@@ -479,15 +479,26 @@ function nangChu(){
     if (!k) return;
     sv.querySelectorAll('.cham').forEach(function(c){ c.setAttribute('r', Math.max(+c.dataset.r, 22.5 / k).toFixed(1)); });
     sv.querySelectorAll('text').forEach(function(t){
-      if (/^\d+$/.test(t.textContent.trim())) return;
       var goc = +(t.dataset.goc || (t.dataset.goc = t.getAttribute('font-size'))); if (!goc) return;
-      var co = Math.min(Math.max(goc, 13, san / k), Math.max(goc * 1.5, 13));
+      // Sửa lỗi 12/12 (tổng duyệt lượt 3): cỡ chữ tính theo cỡ HIỆN THẬT trên màn (sau khi hình co giãn), không chặn trần 1,5 lần:
+      // điện thoại ≥ 14px, iPad và máy tính ≥ 13px, kể cả số tuần trên thanh 26 tuần và số trong vòng tròn (số Mốc, số vùng).
+      var co = Math.max(goc, san / k);
       t.setAttribute('font-size', co.toFixed(1));
+      if (/^\d+$/.test(t.textContent.trim())) {
+        // số nằm trong vòng tròn: nới vòng và hạ dòng chữ theo cùng tỉ lệ để số vẫn ở giữa
+        var c = t.previousElementSibling, ti = co / goc;
+        if (c && c.tagName.toLowerCase() === 'circle') {
+          var r0 = +(c.dataset.r0 || (c.dataset.r0 = c.getAttribute('r'))), cy = +c.getAttribute('cy');
+          var y0 = +(t.dataset.y0 || (t.dataset.y0 = t.getAttribute('y')));
+          c.setAttribute('r', (r0 * Math.min(ti, 1.6)).toFixed(1)); t.setAttribute('y', (cy + (y0 - cy) * ti).toFixed(1));
+        }
+        return;
+      }
       // chữ nằm trong thẻ (thẻ vùng, ô "Hành trình xuyên Việt"): to quá thì co lại cho vừa thẻ, không nhỏ hơn cỡ gốc
       var the = t.parentNode.querySelector(':scope > rect');
       if (the && t.getAttribute('text-anchor') !== 'middle') {
         var phai = +the.getAttribute('x') + +the.getAttribute('width') - 8, h = t.getBBox();
-        if (h.x + h.width > phai && h.width > 0) t.setAttribute('font-size', Math.max(goc, co * (phai - h.x) / h.width).toFixed(1));
+        if (h.x + h.width > phai && h.width > 0) t.setAttribute('font-size', Math.max(goc, san / k, co * (phai - h.x) / h.width).toFixed(1));
       }
       // không để chữ lọt ra ngoài mép bản đồ (THÁI LAN, Vịnh Thái Lan ở mép trái)
       var x0 = +(t.dataset.x || (t.dataset.x = t.getAttribute('x'))); t.setAttribute('x', x0);

@@ -161,7 +161,7 @@ export function BangTheoDoiTuan() {
         <h1 style={{ marginBottom: 4 }}>Theo dõi tuần</h1>
         <p className="nho" style={{ margin: 0 }}>Giờ ngủ trung bình mỗi đêm · phút học ở nhà trung bình mỗi ngày · năng lượng 1–5. Đánh dấu ⚑ khi năng lượng ≤ 2 hai tuần liền, hoặc lần điền gần nhất ngủ dưới 8 giờ 30. Trang không tự làm gì với học sinh; cô quyết.</p>
         <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
-          <label className="nho">Số tuần <select className="o-nhap" style={{ width: "auto", padding: "6px 10px" }} value={soTuan} onChange={(e) => setSoTuan(Number(e.target.value))}>{[4, 6, 8, 12, 18].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="nho">Số tuần <select className="o-nhap" style={{ width: "auto", padding: "6px 10px", fontSize: 16, minHeight: 44 }} value={soTuan} onChange={(e) => setSoTuan(Number(e.target.value))}>{[4, 6, 8, 12, 18].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="nho"><input type="checkbox" checked={chiDanhDau} onChange={(e) => setChiDanhDau(e.target.checked)} /> Chỉ hiện bạn có dấu ⚑</label>
         </div>
       </div></section>

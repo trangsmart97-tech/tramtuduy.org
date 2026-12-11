@@ -93,7 +93,7 @@ body { background: linear-gradient(180deg, var(--hanh-binh-minh) 0 50%, var(--ha
   .khung { width: calc(100% - 32px); }
   .ga__hang { grid-template-columns: 84px 1fr; gap: 16px; }
   .ga__kien img { height: 130px; }
-  .duong-tuan b { font-size: 13px; }
+  .duong-tuan b { font-size: 14px; }   /* điện thoại chữ ≥ 14px (sửa lỗi 12/12) */
   .viec__muc { grid-template-columns: 52px 1fr; gap: 14px; padding: 18px; }
   .viec__muc img { width: 52px; height: 52px; }
   .viec__muc h3 { font-size: 19px; }

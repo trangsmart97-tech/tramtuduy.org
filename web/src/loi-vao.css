@@ -14,7 +14,8 @@
 .lv .lv-goi { background: #f6f2fb; border-radius: 12px; padding: 12px 14px; font-size: 15px; color: #4a4260; margin-top: 14px; }
 .lv .lv-hop { background: #eef7f1; border-radius: 12px; padding: 16px; margin-top: 14px; }
 .lv .lv-phu { font-size: 15px; color: #5d5670; margin-top: 18px; }
-.lv .lv-phu a, .lv .lv-lien { color: #2b2045; font-weight: 600; display: inline-block; padding: 8px 0; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+/* chỗ bấm ≥ 44px (sửa lỗi 12/12, tổng duyệt L3) */
+.lv .lv-phu a, .lv .lv-lien { color: #2b2045; font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
 .lv .lv-loi { color: #a3412a; font-size: 15px; margin: 8px 0 0; }
 .lv .lv-mo { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #8a6a2f; font-weight: 700; margin: 0 0 8px; }
 .lv .lv-chon { display: grid; gap: 14px; margin-top: 18px; }

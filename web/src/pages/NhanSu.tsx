@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import {
-  LOAI_LOI, NHOM_MON, gomTheo, ngayVN, phanTram, tinhChuDe, NGAY_XET_MAU,
+  LOAI_LOI, NHOM_MON, gomTheo, ngayVN, phanTram, tinhChuDe, NGAY_XET_MAU, homNayVN,
   type BaiLam, type BaoCao, type Cau, type ChamTay, type ChuDe, type ChuyenCan, type GhiChuCoach, type HocSinh, type NhanSu,
 } from "../lib/hoSo";
 import { useNguoiDung } from "../lib/nguoiDung";
@@ -83,7 +83,7 @@ function useTongHop(d: DuLieuLop) {
       const tc = bai.filter((b) => b.loai === "thuc_chien").sort((a, b) => a.ngay.localeCompare(b.ngay)).map((b) => Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)));
       const moc = bai.find((b) => b.loai === "moc");
       const nhom = gomTheo(xep, (c) => c.nhom_mon);
-      const kq = tinhChuDe(d.chuDe, bai, cau, h.la_mau ? NGAY_XET_MAU : new Date().toISOString().slice(0, 10));
+      const kq = tinhChuDe(d.chuDe, bai, cau, h.la_mau ? NGAY_XET_MAU : homNayVN());
       const giam2 = tc.length >= 3 && tc[tc.length - 1] < tc[tc.length - 2] && tc[tc.length - 2] < tc[tc.length - 3];
       return { h, tc, moc: moc ? Math.round((100 * (moc.diem ?? 0)) / (moc.diem_toi_da ?? 1)) : null, nhom, vung: kq.filter((k) => k.tt === "vung").length, giam2, cau: xep };
     });

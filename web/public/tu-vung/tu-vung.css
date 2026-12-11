@@ -153,3 +153,8 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid var(-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Sửa lỗi 11/12: điện thoại chữ ≥ 14px (tên nhân vật, phím) */
 @media (max-width:767px){.ten-nv,.phim kbd{font-size:14px}}
+/* Sửa lỗi 12/12 (review mã, điện thoại): ảnh Kiên có width ghi thẳng trong thẻ (150px) nên luật 96px ở trên không ăn,
+   lời Kiên bị ép thành cột hẹp 7 dòng và nút "Bắt đầu" rơi xuống dưới màn đầu (375×667: 680–732). Ép lại 96px;
+   màn thấp thì thu khoảng cách các bước, để nút chính nằm trong màn đầu. */
+@media (max-width:760px){.loi-kien img{width:96px!important}.loi-ong img{max-width:64px}}
+@media (max-width:760px) and (max-height:720px){.khung{padding-top:12px}.buoc{padding:9px 0}.the h2{margin-bottom:4px}}

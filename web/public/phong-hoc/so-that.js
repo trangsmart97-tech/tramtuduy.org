@@ -242,6 +242,23 @@
     });
   }
   function loi(chu) { $(".ga__nhin-lai").textContent = chu; xong(""); }
+  // Sửa lỗi 12/12 (review #19): trạm chưa trả bài thì KHÔNG để thẻ mẫu ("Toán · Tầng 3, phiếu 1 tuần 3") hay 8 phiếu khoá,
+  // mà nói thật là chưa tải được, bài đã làm vẫn còn, kèm nút Tải lại. saiMa: mã trên máy không đúng (cần ba mẹ mở lại).
+  function baoChuaTai(saiMa) {
+    if (saiMa) datThe1("Kiên chưa nhận ra bạn trên máy này", "Ba mẹ mở lại phòng học của bạn từ trang Tài khoản giúp bạn nhé.",
+      "Bài bạn đã làm vẫn còn nguyên.", "Ba mẹ đăng nhập", "/#/dang-nhap", false);
+    else datThe1("Kiên chưa mở được phiếu của bạn", "Đường truyền đang chập chờn một chút. Bài bạn đã làm vẫn còn nguyên.",
+      "Bạn bấm Tải lại sau vài giây nhé.", "Tải lại", location.pathname, false);
+    var a = the[0] && $(".nut", the[0]), h = the[0] && $("img", the[0]);
+    if (a && !saiMa) a.onclick = function (e) { e.preventDefault(); location.reload(); };
+    if (h) h.src = "hinh/icon-tranh/luyen-de.webp";
+    if (the[0]) the[0].removeAttribute("data-loi");
+    var lich = $("#lt-mau");
+    if (lich) { lich.innerHTML = ""; var p = document.createElement("p"); p.className = "mot-tuan__chua-tai";
+      p.textContent = saiMa ? "Lịch phiếu của bạn hiện ra khi ba mẹ mở lại phòng học trên máy này." : "Kiên chưa mở được lịch phiếu tuần này. Bạn bấm Tải lại ở thẻ đầu tiên nhé.";
+      lich.appendChild(p); }
+    html.classList.remove("mot-tuan-cho");
+  }
 
   var s = document.createElement("script");
   s.src = LD + "cau-hinh.js";
@@ -256,7 +273,7 @@
         var coBai = {}; if (!truocTuan1) bai.forEach(function (b) { if (b && b.ngay) coBai[String(b.ngay).slice(0, 10)] = true; });
         $$("li", duong).forEach(function (li) { if (coBai[li.getAttribute("data-ngay")] && !li.classList.contains("hom-nay")) li.classList.add("da-di"); });
         var P = phieuCua(ds);
-        veTuan(P);
+        if (ds) veTuan(P);
         if (truocTuan1) {
           $(".ga__nhin-lai").textContent = ngayDv ? "Tối nay 19:45 có Đề đầu vào. Bạn làm thật bình tĩnh, Kiên ở ngay bên cạnh!" : "Thứ Hai 14/12 tuần 1 bắt đầu. Kiên hẹn bạn ở buổi học đầu tiên nhé!";
         } else {
@@ -264,10 +281,11 @@
             ? "Bảy ngày qua bạn đã làm " + bai.length + " phiếu. Mình đi tiếp nào!"
             : "Tuần " + soTuan + " đang chờ bạn. Mình bắt đầu từ việc đầu tiên dưới đây nhé!";
         }
-        if (!ngayDv) theHomNay(P);
+        if (!ds) baoChuaTai(false); else if (!ngayDv) theHomNay(P);
         datMat(bai, kq[2]);
         xong(ten);
       }, function (e) {
+        baoChuaTai(!!(e && /Đường dẫn chưa đúng/.test(e.message || "")));
         loi(e && /Đường dẫn chưa đúng/.test(e.message || "")
           ? "Máy này chưa nhận đúng mã của bạn. Ba mẹ mở lại từ trang Tài khoản giúp bạn nhé."
           : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé.");

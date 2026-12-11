@@ -255,3 +255,16 @@
 .tcc-moi__phu { flex: 0 0 auto; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid #D2D2D7; background: #fff;
   color: #4E4362; font-size: 16px; cursor: pointer; }
 @media (max-width: 560px) { .tcc-moi__khung { padding: 28px 20px 20px; } .tcc-moi__ten { font-size: 21px; } .tcc-moi__phu { flex: 1 1 100%; } }
+
+/* Sửa lỗi 12/12 (review mã, iPad dọc 768–900 px): khách thấy năm mục + Đăng nhập + Đăng ký + "Hẹn tư vấn", nút cuối tràn 2–5 px
+   ở 768 và 810 px (iPad 10,2" và iPad Air dọc). Thu khoảng cách và lề trong nút; chữ vẫn 14px, nút vẫn cao 44px. Đặt cuối tệp để thắng luật trên. */
+@media (max-width: 900px) and (min-width: 768px) {
+  .tcc__hang { width: calc(100% - 24px); gap: 2px; }
+  .tcc__ds { gap: 2px; }
+  .tcc__logo { margin-right: 0; }
+  .tcc__logo img { height: 34px; }
+  .tcc__ten, .tcc__don { padding-left: 6px; padding-right: 6px; font-size: 14px; }
+  .tcc__ten.tcc__phong { padding: 0 22px 0 12px; font-size: 14px; }
+  .tcc__muc--phong { margin-inline: 2px 10px; }
+  .tcc__dang-ky { padding: 0 9px; font-size: 14px; }
+}

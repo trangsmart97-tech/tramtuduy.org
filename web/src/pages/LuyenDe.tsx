@@ -221,7 +221,7 @@ function TheCham({ c, cau, daLuu }: { c: DongCham; cau?: { so: number; phan: str
       <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
         <button className="nut" type="submit" disabled={tt === "dang"}>{tt === "dang" ? "Đang lưu…" : "Lưu"}</button>
         {tt === "xong" && <span className="nho" role="status">Đã lưu.</span>}
-        {tt === "loi" && <span role="alert" style={{ color: "var(--tt-on)", fontSize: 13 }}>{loi}</span>}
+        {tt === "loi" && <span role="alert" style={{ color: "var(--tt-on)", fontSize: 14 }}>{loi}</span>}
         {c.nguoiCham && tt === "" && <span className="rat-nho">Đã chấm: {c.diem} điểm</span>}
       </div>
     </form>
@@ -341,9 +341,9 @@ function DuongDan({ maDe }: { maDe: string }) {
             <td className="nho" style={{ wordBreak: "break-all" }}>{h.ma ? duongDan(h) : <span className="rat-nho">Chưa có mã</span>}</td>
             <td style={{ whiteSpace: "nowrap" }}>
               {h.ma ? <>
-                <button className="nut phu" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => chep(duongDan(h), h.id)}>{daChep === h.id ? "Đã chép" : "Chép"}</button>{" "}
-                <button className="nut phu" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => tao(h.id, true)}>Đổi mã</button>
-              </> : <button className="nut phu" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => tao(h.id)}>Tạo mã</button>}
+                <button className="nut phu" style={{ padding: "0 12px", minHeight: 44, fontSize: 14 }} onClick={() => chep(duongDan(h), h.id)}>{daChep === h.id ? "Đã chép" : "Chép"}</button>{" "}
+                <button className="nut phu" style={{ padding: "0 12px", minHeight: 44, fontSize: 14 }} onClick={() => tao(h.id, true)}>Đổi mã</button>
+              </> : <button className="nut phu" style={{ padding: "0 12px", minHeight: 44, fontSize: 14 }} onClick={() => tao(h.id)}>Tạo mã</button>}
             </td>
           </tr>
         ))}</tbody>
@@ -367,7 +367,7 @@ function MayHoc() {
     setDang("");
   };
   if (!ds) return <div className="dang-tai">{loi ?? "Đang tải máy học của lớp…"}</div>;
-  const nut = { padding: "6px 12px", fontSize: 13 } as const;
+  const nut = { padding: "0 12px", minHeight: 44, fontSize: 14 } as const;
   return (
     <section className="phan"><div className="khung">
       <div className="tieu"><h2>Máy học của từng bạn</h2><span className="nguon">Mỗi bạn tối đa 2 máy học</span></div>

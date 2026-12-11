@@ -78,7 +78,7 @@ function DongCau({ c, m, nhap, datNhap }: { c: Cau; m: Muc | undefined; nhap: Nh
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               <span className="rat-nho">Lỗi hay gặp:</span>
               {loi.map((l) => (
-                <button key={l.ma} type="button" className={nhap.maLoi === l.ma ? "nut" : "nut phu"} style={{ padding: "4px 10px", fontSize: 13 }}
+                <button key={l.ma} type="button" className={nhap.maLoi === l.ma ? "nut" : "nut phu"} style={{ padding: "0 12px", minHeight: 44, fontSize: 14 }}
                   onClick={() => datNhap(nhap.maLoi === l.ma ? macDinh(nhap.danhGia, m) : macDinh(nhap.danhGia, m, l))} title={l.loi}>{l.nhan}</button>
               ))}
             </div>

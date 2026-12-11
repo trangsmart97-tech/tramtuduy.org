@@ -24,7 +24,8 @@
     if (!HOP.test(ma)) return;
     if (!HOP.test(nho) && !HOP.test(tuUrl)) try { localStorage.setItem("luyende-ma", ma); localStorage.setItem("luyennghe-ma", ma); } catch (e) {}
     if (laMayXem()) return;   // máy ba mẹ, máy của cô: không ghi mã của con vào cookie chung
-    if (ma !== bk) document.cookie = "ttd-ma=" + ma + "; path=/; max-age=34560000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "") + mienMa;
+    // Ghi lại MỖI lần mở trang (sửa lỗi 12/12, review #15): Safari chỉ giữ cookie do trang ghi 7 ngày kể từ lần ghi cuối.
+    document.cookie = "ttd-ma=" + ma + "; path=/; max-age=34560000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "") + mienMa;
   })();
 
   // Máy xem: trang "Máy này là máy nào" hay lối ba mẹ đã đánh dấu ttd-loai = bame (ba mẹ) / co (các cô).
@@ -48,9 +49,6 @@
 
   var n = navigator, ua = n.userAgent || "", cham = n.maxTouchPoints || 0, w = screen.width || 0, h = screen.height || 0, tz = "";
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* không sao */ }
-  var chuoi = [ua, n.platform || "", cham, Math.min(w, h) + "x" + Math.max(w, h), window.devicePixelRatio || 1, tz, n.language || ""].join("|");
-  function bam(s, k) { var x = k >>> 0; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return ("0000000" + x.toString(16)).slice(-8); }
-  var dau = bam(chuoi, 2166136261) + bam(chuoi, 3166136261);
 
   var loai = /iPad/.test(ua) || (/Macintosh/.test(ua) && cham > 1) ? "iPad"
     : /iPhone/.test(ua) ? "iPhone"
@@ -61,6 +59,13 @@
     : /Linux/.test(ua) ? "Máy tính Linux" : "Máy khác";
   var duyet = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
   var moTa = loai + (duyet ? " · " + duyet : "");
+  // Dấu máy chỉ gồm những gì của CHÍNH CÁI MÁY, không đổi theo trình duyệt (sửa lỗi 12/12, review #14): một iPad mở trong Zalo
+  // rồi Safari, Chrome rồi Safari, hay máy tính đổi mức phóng to vẫn là một máy. Bỏ chuỗi trình duyệt, platform, ngôn ngữ,
+  // devicePixelRatio (đổi khi phóng to). Hai máy cùng đời, cùng màn hình của một bạn có thể bị nhận là một: chấp nhận, vì thà
+  // tính thiếu một máy còn hơn chặn nhầm bạn đang học. Máy đã ghi dấu cũ vẫn được nhận nhờ mã máy, máy chủ cập nhật dấu mới.
+  var chuoi = ["v2", loai, cham > 1 ? "cham" : "chuot", Math.min(w, h) + "x" + Math.max(w, h), tz].join("|");
+  function bam(s, k) { var x = k >>> 0; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return ("0000000" + x.toString(16)).slice(-8); }
+  var dau = bam(chuoi, 2166136261) + bam(chuoi, 3166136261);
   var the = id + "~" + dau;
 
   var goc = window.fetch.bind(window), cho = {};

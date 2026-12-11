@@ -75,6 +75,14 @@
    return d.vai === "hoc-sinh" ? "hoc" : "khach";
   }
   var may = doanMay();
+  // Ghi lại cookie loại máy và tên gọi MỖI lần mở trang (sửa lỗi 12/12, review #15): Safari chỉ giữ cookie do trang ghi 7 ngày
+  // kể từ lần ghi cuối. Hết hạn thì máy ba mẹ có thể bị nhận nhầm thành máy học, máy học thành khách.
+  (function () {
+   var them = "; path=/; max-age=34560000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "") + (/(^|\.)tramtuduy\.org$/.test(location.hostname) ? "; domain=.tramtuduy.org" : "");
+   var l = docCookie("ttd-loai"), t = docCookie("ttd-ten");
+   if (l === "hoc" || l === "bame" || l === "co") document.cookie = "ttd-loai=" + l + them;
+   if (t && t.length <= 200) document.cookie = "ttd-ten=" + t + them;
+  })();
   var khach = may === "khach";
   window.__tccKhach = khach;   // lời mời Zalo lịch sự chỉ dành cho khách mới
   var tenCon = ""; try { tenCon = decodeURIComponent(docCookie("ttd-ten")); } catch (loi) { /* bỏ qua */ }
