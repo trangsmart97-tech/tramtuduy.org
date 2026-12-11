@@ -69,7 +69,7 @@ begin
     if p_vai is null or p_vai not in ('nha_dau_tu', 'trung_tam', 'phu_huynh', 'khac') then raise exception 'Anh chị chọn giúp ô “Anh chị là” nhé.'; end if;
     if p_huong is null or p_huong not in ('gop_von', 'mo_hinh', 'chua_ro') then raise exception 'Anh chị chọn giúp hướng hợp tác mình quan tâm nhé.'; end if;
   else
-    if v_con is null or char_length(v_con) < 2 then raise exception 'Ba mẹ ghi giúp họ và tên của con nhé.'; end if;
+    if v_con is null or char_length(v_con) < 2 then raise exception 'Ba mẹ ghi giúp tên gọi của con nhé.'; end if;
   end if;
   if not coalesce(p_dong_y, false) then raise exception 'Anh chị đánh dấu ô đồng ý giúp Trạm nhé.'; end if;
   -- Chặn gửi dồn dập (công cụ tự gửi): quá 30 lời ngỏ trong 10 phút thì tạm ngừng.

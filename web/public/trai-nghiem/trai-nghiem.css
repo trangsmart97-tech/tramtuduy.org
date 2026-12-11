@@ -28,7 +28,7 @@ p { margin: 0; }
 .nut--mat { background: var(--mat-nhat); color: var(--tim); font-weight: 600; }
 .nut--mat:hover { background: var(--mat-dam); }
 .nut--lon { min-height: 56px; font-size: 18px; padding: 0 28px; }
-.lien { font-weight: 500; text-decoration: none; border-bottom: 1.5px solid var(--mat); padding: 10px 0 2px; display: inline-block; }
+.lien { font-weight: 500; text-decoration: none; border-bottom: 1.5px solid var(--mat); padding: 0 0 2px; display: inline-flex; align-items: flex-end; min-height: 44px; }
 .lien:hover { border-color: var(--tim); }
 
 /* ===== Mở đầu ===== */
@@ -152,7 +152,7 @@ fieldset.o-nhap { border: 0; padding: 0; margin: 0; }
 .chan { background: var(--kem-dam); border-top: 1px solid var(--vet); padding: 40px 0 48px; font-size: 15px; color: var(--chu-phu); }
 .chan__hang { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
 .chan nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.chan a { text-decoration: none; padding: 8px 0; display: inline-block; }
+.chan a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .chan a:hover { color: var(--tim); text-decoration: underline; }
 
 /* ===== Hiện dần khi cuộn tới (nhẹ) ===== */
@@ -189,3 +189,6 @@ fieldset.o-nhap { border: 0; padding: 0; margin: 0; }
   .chan__hang { flex-direction: column; align-items: flex-start; }
 }
 .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Lối Zalo trong câu: vùng bấm đủ 44px. */
+.hai-loi__zalo a { display: inline-flex; align-items: center; min-height: 44px; }
