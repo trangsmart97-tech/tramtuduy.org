@@ -128,7 +128,7 @@ function moPhongHoc(ma: string) {
 }
 
 export function TaiKhoan() {
-  const { sanSang, email, vai, con, daDatMatKhau } = useNguoiDung();
+  const { sanSang, email, vai, con, daDatMatKhau, loiDoc } = useNguoiDung();
   const [maCon, setMaCon] = useState<MaCon[]>([]);
   useEffect(() => {
     if (!email || con.length === 0) return;
@@ -151,7 +151,8 @@ export function TaiKhoan() {
           <p className="nho" style={{ margin: "8px 0 0" }}>{m && <a href={`/hoc-sinh/ho-so/?ma=${encodeURIComponent(m)}`}>Hồ sơ học tập</a>}{m && " · "}<Link to={`/ho-so/${c.id}`}>Báo cáo của cô</Link></p>
         </div>);
       })}<p className="rat-nho">Bấm "Mở phòng học" một lần trên iPad hoặc máy tính con hay học. Từ đó mọi bài con làm đều ghi vào hồ sơ của con.</p></div>)}
-      {!vai && con.length === 0 && <div className="the"><p>Thư này chưa được khai báo với trạm. Ba mẹ nhắn cô Ngọc để cô thêm thư vào danh sách lớp.</p><Link to="/ho-so-mau">Xem hồ sơ mẫu</Link></div>}
+      {loiDoc && !vai && con.length === 0 && <div className="the"><p>Mạng đang chập chờn nên trạm chưa đọc được danh sách lớp. Ba mẹ bấm tải lại giúp cô nhé.</p><button className="nut" type="button" onClick={() => location.reload()}>Tải lại trang</button></div>}
+      {!loiDoc && !vai && con.length === 0 && <div className="the"><p>Thư này chưa được khai báo với trạm. Ba mẹ nhắn cô Ngọc để cô thêm thư vào danh sách lớp.</p><Link to="/ho-so-mau">Xem hồ sơ mẫu</Link></div>}
     </div></main>
   );
 }

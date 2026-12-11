@@ -30,7 +30,9 @@
             var cu = ""; try { cu = localStorage.getItem("luyende-ma") || ""; } catch (e) {}
             if (/^[a-z0-9]{24,64}$/.test(cu)) { dat("ttd-ma", cu); dat("ttd-loai", "hoc"); }
           }
-          if (/(?:^|;\s*)ttd-loai=hoc(?:;|$)/.test(document.cookie) && location.pathname === "/" && (location.hash === "" || location.hash === "#")) location.replace(/localhost$/.test(location.hostname) ? "/phong-hoc/index.html" : "/phong-hoc/");
+          // Link đăng nhập trong thư (?token_hash=…&type=…, ?code=…) phải ở lại trang đăng nhập, kể cả trên máy học (sửa lỗi 12/12, review #3).
+          var laLinkThu = /[?&](token_hash|code|type|error|error_description)=/.test(location.search);
+          if (!laLinkThu && /(?:^|;\s*)ttd-loai=hoc(?:;|$)/.test(document.cookie) && location.pathname === "/" && (location.hash === "" || location.hash === "#")) location.replace(/localhost$/.test(location.hostname) ? "/phong-hoc/index.html" : "/phong-hoc/");
         } catch (e) {}
       })();
     </script>

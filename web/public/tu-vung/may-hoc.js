@@ -64,12 +64,24 @@
   var the = id + "~" + dau;
 
   var goc = window.fetch.bind(window), cho = {};
-  function vao(ma, coSo, khoa) {
-    if (!cho[ma]) cho[ma] = goc(coSo + "/rest/v1/rpc/ld_may_vao", {
+  // Sửa lỗi 12/12 (review #4): mạng chập hay máy chủ bận (429, 5xx) lúc cả lớp cùng bấm bắt đầu thì hỏi lại 2 lần (0,8 s, 2 s);
+  // vẫn hỏng thì KHÔNG nhớ lần hỏng, lời gọi làm bài sau sẽ hỏi lại, để máy không bị báo nhầm "tối đa 2 máy".
+  function hoiMay(ma, coSo, khoa, lan) {
+    return goc(coSo + "/rest/v1/rpc/ld_may_vao", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: khoa, "x-may-hoc": the },
       body: JSON.stringify({ p_ma: ma, p_may: id, p_dau: dau, p_mo_ta: moTa })
-    }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (kq) {
+    }).then(function (r) {
+      if (r.ok) return r.json().catch(function () { return { hong: true }; });
+      return r.status === 404 ? null : { hong: true };   // 404: máy chủ cũ chưa có ld_may_vao, đi tiếp như trước
+    }, function () { return { hong: true }; }).then(function (kq) {
+      if (kq && kq.hong && lan < 2) return new Promise(function (x) { setTimeout(x, lan ? 2000 : 800); }).then(function () { return hoiMay(ma, coSo, khoa, lan + 1); });
+      return kq;
+    });
+  }
+  function vao(ma, coSo, khoa) {
+    if (!cho[ma]) cho[ma] = hoiMay(ma, coSo, khoa, 0).then(function (kq) {
+      if (kq && kq.hong) { delete cho[ma]; return; }
       if (kq && kq.ok === false) { manCho(kq); return new Promise(function () {}); }   // dừng trang ở màn chờ
     });
     return cho[ma];

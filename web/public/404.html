@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trạm Tư Duy</title>
+<script>
+  // Sửa lỗi 12/12 (review #22): gõ thẳng tramtuduy.org/tuan, /dang-nhap, /ho-so-con… (thiếu dấu #) thì GitHub trả trang 404.
+  // Trang của web nằm sau dấu #, nên chuyển /tuan?x=1 thành /#/tuan?x=1. Đường dẫn tới tệp (có đuôi .png, .js…) thì không chuyển.
+  (function () {
+    var p = location.pathname.replace(/\/+$/, "");
+    if (p && !/\.[a-z0-9]{1,5}$/i.test(p)) location.replace("/#" + p + location.search);
+  })();
+</script>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #2B1C47; background: #FBF8F3; text-align: center; padding: 24px; box-sizing: border-box; }
+  a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: #2B1C47; color: #fff; text-decoration: none; font-weight: 600; margin-top: 12px; }
+</style>
+</head>
+<body>
+  <main>
+    <p>Trạm chưa tìm thấy trang này.</p>
+    <a href="/">Về trang Trạm Tư Duy</a>
+  </main>
+</body>
+</html>
