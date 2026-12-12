@@ -5,6 +5,7 @@
 // Dùng lại bí mật của thư báo yêu cầu tài khoản (đã đặt trong Supabase, không nằm trong kho):
 //   GMAIL_NGUOI_GUI   địa chỉ Gmail gửi thư (Gmail của cô Trang)
 //   GMAIL_MAT_KHAU    mật khẩu ứng dụng 16 chữ của Gmail ấy
+// Trần thư: 20 thư/giờ, 60 thư/24 giờ (trigger bao_loi_ngo), vì Gmail dùng chung với thư đăng nhập.
 //   THU_LOI_NGO_NHAN  (không bắt buộc) địa chỉ nhận, cách nhau bằng dấu phẩy; bỏ trống thì gửi về chính GMAIL_NGUOI_GUI
 import { createClient } from "npm:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6";
@@ -36,10 +37,19 @@ Deno.serve(async (req) => {
   // Giữ chỗ: chỉ lời ngỏ chưa báo mới được gửi, nên gọi lặp hay gọi bừa cũng không ra thư thừa.
   const { data: d, error } = await db.from("loi_ngo")
     .update({ thu_bao_luc: new Date().toISOString() })
-    .eq("id", id).is("thu_bao_luc", null)
+    .eq("id", id).is("thu_bao_luc", null).eq("thu_bao_bo_qua", false)
     .select("loai, ho_ten, dien_thoai, email, ten_con, lop_truong, loi_nhan, vai, to_chuc, tao_luc").maybeSingle();
   if (error) return tra(500, { ok: false, loi: "doc" });
   if (!d) return tra(200, { ok: true, daBao: true });
+
+  // Trần thư lần hai (trigger đã chặn trước): quá 20 thư trong 1 giờ thì không gửi, đánh dấu bỏ qua, không thử lại.
+  const motGio = new Date(Date.now() - 3600_000).toISOString();
+  const { count: daGui } = await db.from("loi_ngo").select("id", { count: "exact", head: true })
+    .gte("thu_bao_luc", motGio).eq("thu_bao_bo_qua", false).neq("id", id);
+  if ((daGui ?? 0) >= 20) {
+    await db.from("loi_ngo").update({ thu_bao_bo_qua: true }).eq("id", id);
+    return tra(200, { ok: true, boQua: true });
+  }
 
   // Ba mẹ gửi nhiều lần: báo cô số lần, để cô không gọi trùng.
   const { count } = await db.from("loi_ngo").select("id", { count: "exact", head: true }).eq("dien_thoai", d.dien_thoai);

@@ -95,5 +95,12 @@ await khach(); r = await goi("loi_ngo_gui", "danh_gia", "Mẹ Thư Báo", "09333
 kiem(r.kq?.ok === true, "máy thử không có pg_net: đăng ký vẫn ghi được", r);
 await khach(); let goiThu = null; try { await db.query(`select noi_bo.ln_goi_thu_bao(gen_random_uuid())`); goiThu = "goi_duoc"; } catch (e) { goiThu = String(e.message); } await db.exec("reset role");
 kiem(goiThu !== "goi_duoc", "khách không gọi được hàm gửi thư", goiThu);
+await goc(`insert into public.loi_ngo (loai, ho_ten, ten_con, dien_thoai, dong_y) select 'danh_gia', 'Máy Dồn Thư', 'Bé', '08' || lpad(g::text, 8, '0'), true from generate_series(1, 25) g`);
+const gioQ = await goc(`select count(*) filter (where not thu_bao_bo_qua)::int gui, count(*) filter (where thu_bao_bo_qua and thu_bao_luc is not null)::int bo from public.loi_ngo where tao_luc > now() - interval '1 hour'`);
+kiem(gioQ[0].gui === 20 && gioQ[0].bo >= 5, "trần 20 thư/giờ: phần vượt đánh dấu bỏ qua, không thử lại", gioQ);
+await goc(`update public.loi_ngo set tao_luc = now() - interval '3 hours'`);
+await goc(`insert into public.loi_ngo (loai, ho_ten, ten_con, dien_thoai, dong_y, tao_luc) select 'danh_gia', 'Máy Dồn Ngày', 'Bé', '07' || lpad(g::text, 8, '0'), true, now() - interval '2 hours' from generate_series(1, 60) g`);
+const ngayQ = await goc(`select count(*) filter (where not thu_bao_bo_qua)::int gui from public.loi_ngo where tao_luc > now() - interval '24 hours'`);
+kiem(ngayQ[0].gui === 60, "trần 60 thư/24 giờ", ngayQ);
 console.log(`\nKết quả: ${soDat} đạt, ${soLoi} sai`);
 process.exit(soLoi ? 1 : 0);
