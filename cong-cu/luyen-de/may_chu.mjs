@@ -56,12 +56,28 @@ if (fs.existsSync(temp)) for (const f of fs.readdirSync(temp).filter(f => /^dang
 //   TUAN1_LUI=n: coi như tuần 1 bắt đầu từ n ngày trước. DE_MO_SAU=ma:phut: đề ấy mở sau chừng ấy phút, đóng sau 120 phút nữa.
 //   Thêm bạn thường THU-01 (mã thu0hocsinh0000000000000001) và THU-CO (mã thu0cothu0000000000000000001, xem trước).
 if (process.env.SQL_THEM) for (const f of process.env.SQL_THEM.split(":")) { await db.exec(fs.readFileSync(path.join(temp, f), "utf8")); console.log("nạp " + f); }
+// Tầng 3 mới (cô Trang duyệt 06/12): T3_MOI=<thư mục đề, ví dụ “08 CHỜ ĐĂNG WEB/TUẦN 3”> nạp mọi tang3-*.json kèm đáp án và hình;
+//   giờ làm bài của lớp hết sau LOP_PHUT phút (mặc định 60). Thêm THU-02, THU-03 cùng lớp với THU-01 để thử “chờ cả lớp”.
+if (process.env.T3_MOI) {
+  const thu = path.isAbsolute(process.env.T3_MOI) ? process.env.T3_MOI : path.join(DA, process.env.T3_MOI);
+  for (const f of fs.readdirSync(thu).filter(f => /^tang3-tuan-[0-9]+-[a-z-]+-[0-9]+\.json$/.test(f))) {
+    const m = f.replace(/\.json$/, ""), d3 = doc(path.join(thu, f)), a3 = doc(path.join(thu, m + ".dapan.json"));
+    await db.query(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, noi_dung) values ($1, $2, 'tang3', 2, $3, now(), now() + interval '1 day', $4)`, [m, d3.tieuDe, Number(m.match(/tuan-([0-9]+)/)[1]), d3]);
+    await db.query(`insert into public.dap_an_de values ($1, $2)`, [m, a3]);
+    for (const q of d3.phan.flatMap(p => p.muc)) if (q.hinh && fs.existsSync(path.join(thu, q.hinh)))
+      await db.query(`insert into public.tep_de (ma_de, ten, loai, du_lieu) values ($1, $2, 'image/png', $3) on conflict do nothing`, [m, q.hinh, fs.readFileSync(path.join(thu, q.hinh))]);
+    await db.query(`update public.de_thi set lop_mo = now() - interval '10 minutes', lop_dong = now() + make_interval(mins => $2) where ma = $1`, [m, Number(process.env.LOP_PHUT || 60)]);
+    console.log("nạp Tầng 3 mới " + m);
+  }
+}
 if (process.env.TUAN1_LUI) await db.exec(`create or replace function noi_bo.ld_tuan_1() returns date language sql immutable set search_path = '' as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date - ${Number(process.env.TUAN1_LUI)} $$;
   update public.de_thi set tuan = tuan where loai = 'tang3';`);
 if (process.env.DE_MO_SAU) { const [m, p] = process.env.DE_MO_SAU.split(":"); await db.query(`update public.de_thi set mo = now() + make_interval(mins => $2), dong = now() + make_interval(mins => $2 + 120) where ma = $1`, [m, Number(p)]); }
 await db.exec(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-01', 'Nguyễn Thử Một', 'Một', 'lop5'), ('THU-CO', 'Cô Thử', 'Cô', 'lop5');
   insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0hocsinh0000000000000001' from public.hoc_sinh where ma_hs = 'THU-01';
   insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0cothu0000000000000000001' from public.hoc_sinh where ma_hs = 'THU-CO';`);
+if (process.env.T3_MOI) await db.exec(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-02', 'Trần Thử Hai', 'Hai', 'lop5'), ('THU-03', 'Lê Thử Ba', 'Ba', 'lop5');
+  insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0hocsinh000000000000000' || right(ma_hs, 1) from public.hoc_sinh where ma_hs in ('THU-02', 'THU-03');`);
 await db.exec(`insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0an0000000000000000000001' from public.hoc_sinh where ma_hs = 'MAU-02';
                insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0binh00000000000000000002' from public.hoc_sinh where ma_hs = 'MAU-03';
                set role anon;`);
@@ -75,7 +91,7 @@ if (process.env.THEO_DOI_MAU) await db.exec(`reset role;
          case when h.ma_hs = 'THU-TD1' then 2 else 4 end, case when g = 1 then 'phu_huynh' else 'hoc_sinh' end
   from public.hoc_sinh h, generate_series(0, 2) g where h.ma_hs like 'THU-TD%';
   set role anon;`);
-const KIEU = { p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int", p_phut: "numeric", p_chi_tiet: "jsonb", p_loi: "jsonb" };
+const KIEU = { p_cac: "jsonb", p_lan: "int", p_tu_nop: "boolean", p_chep: "boolean", p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int", p_phut: "numeric", p_chi_tiet: "jsonb", p_loi: "jsonb" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 let hang = Promise.resolve();
 http.createServer((q, a) => {
@@ -83,7 +99,7 @@ http.createServer((q, a) => {
   if (q.method === "OPTIONS") { a.writeHead(204, CORS); return a.end(); }
   if (q.method === "POST" && /^\/rest\/v1\/rpc\/(l[dn]|tn)_/.test(u)) {
     let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
-      const ham = u.slice(13).replace(/[^a-z_]/g, ""), d = JSON.parse(than || "{}"), ts = [], gt = [];
+      const ham = u.slice(13).replace(/[^a-z0-9_]/g, ""), d = JSON.parse(than || "{}"), ts = [], gt = [];
       for (const [k, v] of Object.entries(d)) { gt.push(typeof v === "object" && v !== null ? JSON.stringify(v) : v); ts.push(`${k.replace(/[^a-z_]/g, "")} => $${gt.length}::${KIEU[k] || "text"}`); }
       const laCo = /^(ld|tn)_co_/.test(ham);
       try {
@@ -97,6 +113,6 @@ http.createServer((q, a) => {
   if (u === "/cau-hinh.js") { a.writeHead(200, { "Content-Type": "text/javascript" }); return a.end(`var CAU_HINH = { supabase: "", khoaCongKhai: "thu" };`); }
   const tep = path.join(WEB, u === "/" ? "index.html" : u);
   if (!tep.startsWith(WEB) || !fs.existsSync(tep)) { a.writeHead(404); return a.end(); }
-  const KIEU_TEP = { html: "text/html; charset=utf-8", json: "application/json; charset=utf-8", js: "text/javascript", png: "image/png", mp3: "audio/mpeg", mp4: "video/mp4", wav: "audio/wav", m4a: "audio/mp4" };
+  const KIEU_TEP = { webp: "image/webp", html: "text/html; charset=utf-8", json: "application/json; charset=utf-8", js: "text/javascript", css: "text/css; charset=utf-8", png: "image/png", mp3: "audio/mpeg", mp4: "video/mp4", wav: "audio/wav", m4a: "audio/mp4" };
   a.writeHead(200, { "Content-Type": KIEU_TEP[tep.split(".").pop()] || "text/plain; charset=utf-8" }); a.end(fs.readFileSync(tep));
 }).listen(CONG, () => console.log("san sang " + CONG));

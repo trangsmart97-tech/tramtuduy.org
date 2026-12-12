@@ -23,6 +23,8 @@ grant usage on schema auth to anon, authenticated; grant execute on function aut
 grant usage on schema public to anon, authenticated;`);
 const mig = path.join(REPO, "supabase/migrations");
 for (const f of fs.readdirSync(mig).sort()) { await db.exec(fs.readFileSync(path.join(mig, f), "utf8")); console.log("nạp", f); }
+// Kho thật chỉ còn ln_nop 6 tham số (kiểm pg_proc 12/12); bản 4 tham số của 20261123000001 không còn, nên bỏ cho giống, tránh "ln_nop is not unique".
+await db.exec(`drop function if exists public.ln_nop(text, text, jsonb, int)`);
 await db.exec(`grant select, insert, update, delete on all tables in schema public to anon, authenticated;`);
 for (const f of ["01_danh_muc.sql", "02_hoc_sinh_mau.sql"]) await db.exec(fs.readFileSync(path.join(REPO, "supabase/seed", f), "utf8"));
 
@@ -202,7 +204,7 @@ kiem(Number(cauSau.diem) === 6 && cauSau.dung === null, "câu tự luận nhận
 await vaiCo("co.cham@vi-du.test");
 r = await goi("ld_co_tao_ma"); kiem(/giáo vụ/.test(r.loi || ""), "cô chấm bài không tạo được đường dẫn", r);
 await vaiCo("co.giaovu@vi-du.test");
-r = await goi("ld_co_cham", dongCham.id, 5, null); kiem(/chấm bài/.test(r.loi || ""), "cô giáo vụ không ghi được điểm", r);
+r = await goi("ld_co_cham", dongCham.id, 6, "Con viết đủ ý."); kiem(r.kq && r.kq.ok, "cô giáo vụ (cô Ngọc) cũng ghi được điểm (20261216000001)", r);
 r = await goi("ld_co_tao_ma");
 kiem(r.kq && r.kq.length === 6 && r.kq.every(h => /^[0-9a-z]{24,}$/.test(h.ma || "")), "tạo mã cho mọi bạn chưa có mã", r.kq && r.kq.map(h => h.ma));
 r = await goi("ld_co_tao_ma", hsAn, true);
@@ -398,8 +400,14 @@ console.log("10. Luyện nghe vào hồ sơ (QĐ-032)");
   kiem(bl.length === 1 && bl[0].do_tin_cay === 2 && bl[0].tuan === 1 && bl[0].du_nhan === 3 && /lần 1/.test(bl[0].ten_bai) && /Nghe 2 lần/.test(bl[0].ghi_chu),
     "hồ sơ có một bài nghe, độ tin cậy 2, tuần 1, ba câu đủ bốn nhãn", bl);
   kiem((await mot(`select count(*)::int n from public.cau_tra_loi c join public.bai_lam b on b.id=c.bai_lam_id where b.loai='nghe' and c.ma_cau='tn1' and c.dung=false`))[0].n === 1, "câu chọn sai ghi dung = false");
+  kiem(bl[0].thoi_gian_phut === null, "gọi 4 tham số (trang cũ): không ghi phút", bl[0].thoi_gian_phut);
   await vaiKhach();
-  for (let i = 2; i <= 10; i++) await goi("ln_nop", MA, "tuan-01-bai-1", { dt1: "two bottles of water", dt2: "at 3.30", tn1: 2 }, 3);
+  r = await goi("ln_nop", MA, "tuan-01-bai-1", { dt1: "two bottles of water", dt2: "at 3.30", tn1: 2 }, 2, 75);
+  kiem(r.kq && r.kq.lan === 2, "nộp kèm số phút (5 tham số): lần 2", r);
+  await vaiGoc();
+  kiem(Number((await mot(`select thoi_gian_phut from public.bai_lam where loai='nghe' and hoc_sinh_id=$1 and ten_bai like '%(lần 2)'`, [hsAn]))[0]?.thoi_gian_phut) === 60, "số phút ghi vào hồ sơ, giới hạn 60");
+  await vaiKhach();
+  for (let i = 3; i <= 10; i++) await goi("ln_nop", MA, "tuan-01-bai-1", { dt1: "two bottles of water", dt2: "at 3.30", tn1: 2 }, 3);
   r = await goi("ln_nop", MA, "tuan-01-bai-1", {}, 2); kiem(/10 lần/.test(r.loi || ""), "lần nộp thứ 11 trong 24 giờ bị chặn", r);
   r = await goi("ln_vao", MA); kiem(r.kq && r.kq.daLam["tuan-01-bai-1"].lan === 10 && r.kq.daLam["tuan-01-bai-1"].diemCao == 3, "trang chào báo 10 lần, điểm cao nhất 3", r);
   r = await goi("ln_cham", "tuan-01-bai-1", { x: "a".repeat(6000) }); kiem(/dài quá/.test(r.loi || ""), "bài làm quá dài bị chặn", r);
