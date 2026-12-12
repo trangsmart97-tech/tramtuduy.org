@@ -17,3 +17,7 @@ verify_jwt = false
 # Lối vào ba nhóm (cô Trang duyệt 09/12): trang gọi thẳng bằng khoá công khai; việc "moi" tự kiểm phiên của cô trong cơ sở dữ liệu.
 [functions.loi-vao]
 verify_jwt = false
+
+# Thư báo lời ngỏ (cô Trang 12/12): ba mẹ đăng ký đánh giá đầu vào thì thư về Gmail cô Trang; máy cơ sở dữ liệu gọi, không mang khoá đăng nhập.
+[functions.thu-bao-loi-ngo]
+verify_jwt = false

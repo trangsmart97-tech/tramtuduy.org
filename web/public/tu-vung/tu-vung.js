@@ -188,6 +188,7 @@
       S.tuanDl[t].muc.forEach(function (m) {
         if (S.ds[m.id]) return;
         if (t === cur && !S.khach && (m.ngay || 1) > (w === 0 ? 7 : w)) return;
+        if (S.khach && (t !== 1 || (m.ngay || 1) !== S.buoiKhach)) return;   // khách: đúng các từ của buổi đã chọn trong tuần 1
         ds.push(m.id);
       });
     });
@@ -211,9 +212,9 @@
     return c[0] || null;
   }
   function keHoach(ngan) {
-    var q = S.khach ? { den: [], soDen: 0, soMoi: 3 } : L.hangDoi(S.ds, S.ngay, function (id) { return S.muc[id]; }, ngan);
+    var q = S.khach ? { den: [], soDen: 0, soMoi: 5 } : L.hangDoi(S.ds, S.ngay, function (id) { return S.muc[id]; }, ngan);
     var den = q.den.filter(function (id) { return S.muc[id]; });
-    return { den: den, moi: tuMoi(S.khach ? 3 : q.soMoi) };
+    return { den: den, moi: tuMoi(S.khach ? 5 : q.soMoi) };
   }
   function taoBuoi(ngan) {
     var kh = keHoach(ngan), man = [];
@@ -229,14 +230,21 @@
     luuBuoi();
   }
 
+  // Khách học thử: năm buổi của tuần 1, chọn buổi nào cũng được (Phòng trải nghiệm, QĐ-081, 12/12)
+  function chonBuoiKhach() {
+    var s = '<div class="nho" style="margin-top:14px"><b>Năm buổi của tuần 1:</b></div><div class="hang-nut" style="margin-top:6px">';
+    for (var k = 1; k <= 5; k++) s += '<a class="nut' + (k === S.buoiKhach ? "" : " phu") + '" style="min-width:48px" href="?khach=1&amp;buoi=' + k + '"' + (k === S.buoiKhach ? ' aria-current="page"' : "") + ">Buổi " + k + "</a>";
+    return s + "</div>";
+  }
+
   // ===== khung trang =====
   function veThanh() {
     if (!S.trongBuoi) { THANH.hidden = true; TCC.hidden = false; return; }
     TCC.hidden = true; THANH.hidden = false;
     var cho = !S.khach && (S.matMang || conCho() && !navigator.onLine);
     THANH.innerHTML = '<button type="button" class="ve" data-h="ve" aria-label="Về màn Hôm nay (kết quả đã được giữ)">' + X_SVG + "</button><b>Từ vựng</b>" +
-      '<span class="nho">' + (S.khach ? "Bài mẫu" : "Tuần " + (S.tuan.tuan || 1) + " · " + nhanNgay(S.ngay)) + "</span>" +
-      '<div class="tro"><span class="cham' + (cho ? " cho" : "") + '"></span> ' + (S.khach ? "Bài mẫu không lưu kết quả" : cho ? "Đang chờ mạng, kết quả vẫn được giữ" : "Học được cả khi mất mạng") + "</div>";
+      '<span class="nho">' + (S.khach ? "Học thử · buổi " + S.buoiKhach + " tuần 1" : "Tuần " + (S.tuan.tuan || 1) + " · " + nhanNgay(S.ngay)) + "</span>" +
+      '<div class="tro"><span class="cham' + (cho ? " cho" : "") + '"></span> ' + (S.khach ? "Bài học thử không được lưu" : cho ? "Đang chờ mạng, kết quả vẫn được giữ" : "Học được cả khi mất mạng") + "</div>";
   }
   function tien() {
     var man = S.buoi.man, n = 0, nay = 0;
@@ -284,7 +292,7 @@
     } else {
       var kh = keHoach(false), soThu = S.thu.length, moiTen = kh.moi.map(function (id) { return S.muc[id].tu; });
       var nguon = {}; kh.moi.forEach(function (id) { var n = S.muc[id].nguonTen || ""; if (n) nguon[n] = 1; });
-      var chao = S.khach ? "Chào bạn! Đây là bài mẫu của phòng Từ vựng. Mình cùng khám phá " + moiTen.length + " từ mới trong một chuyến thám hiểm ngắn nhé!"
+      var chao = S.khach ? "Chào bạn! Tuần 1 có 5 buổi từ vựng, mở trọn cho bạn học thử. Đây là <b>buổi " + S.buoiKhach + "</b>: mình cùng khám phá " + moiTen.length + " từ mới nhé!"
         : moiTen.length ? "Chào " + ten + "! Hôm nay mình cùng khám phá <b>" + moiTen.length + " từ mới</b>" + (S.tuanDl[S.tuan.tuan] ? " về " + esc(S.tuanDl[S.tuan.tuan].chuDe) : "") +
           (kh.den.length ? ", và chào lại <b>" + kh.den.length + " người bạn chữ</b> cũ nhé!" : " nhé!")
         : "Chào " + ten + "! Hôm nay mình cùng chào lại <b>" + kh.den.length + " người bạn chữ</b> cũ" + (w === 6 ? " (thứ Bảy là ngày gặp lại bạn chữ cũ)" : "") + " nhé!";
@@ -300,10 +308,11 @@
       buoc += '<div class="buoc"><span class="so">' + (so++) + '</span><div><b>Câu của riêng bạn</b><div class="nho">' + (S.khach ? "viết một câu, Ong Vàng kiểm tra nhanh" : "tự tra thẻ từ, rồi gửi cô Nguyên đọc") + "</div></div></div>";
       var coViec = kh.moi.length || kh.den.length || soThu;
       var phut = Math.max(5, Math.round(kh.den.length * 0.5 + kh.moi.length * 2.6 + soThu * 2 + 3));
-      trai = loiKien(chao, H + "kien-chao.webp", 150) + (coViec ? '<div class="the" style="margin-top:20px"><h2>' + (S.khach ? "Bài mẫu · khoảng 8 phút" : "Chuyến thám hiểm hôm nay · khoảng " + phut + " phút") + "</h2>" + buoc +
-        '<div class="hang-nut"><button type="button" class="nut" data-h="bat-dau" data-enter>' + (S.khach ? "Bắt đầu bài mẫu" : "Bắt đầu thám hiểm") + "</button>" +
+      trai = loiKien(chao, H + "kien-chao.webp", 150) + (coViec ? '<div class="the" style="margin-top:20px"><h2>' + (S.khach ? "Buổi " + S.buoiKhach + " tuần 1 · khoảng " + phut + " phút" : "Chuyến thám hiểm hôm nay · khoảng " + phut + " phút") + "</h2>" + buoc +
+        (S.khach ? chonBuoiKhach() : "") +
+        '<div class="hang-nut"><button type="button" class="nut" data-h="bat-dau" data-enter>' + (S.khach ? "Bắt đầu buổi " + S.buoiKhach : "Bắt đầu thám hiểm") + "</button>" +
         (S.khach || phut <= 9 ? "" : '<button type="button" class="nut phu" data-h="ngan">Bài ngắn 8 phút</button>') + "</div>" +
-        '<div class="nho" style="margin-top:8px"><b>Kiên khuyến khích bạn học trọn bài này nhé!</b> ' + (S.khach ? "Về đích là bạn đã biết một buổi học từ vựng diễn ra thế nào." : kh.moi.length ? "Về đích là " + kh.moi.length + " người bạn chữ mới được ghi vào sổ của bạn." : "Về đích là mỗi người bạn chữ được hẹn ngày gặp lại.") + "</div>" +
+        '<div class="nho" style="margin-top:8px"><b>Kiên khuyến khích bạn học trọn bài này nhé!</b> ' + (S.khach ? "Về đích là bạn đã biết một buổi học từ vựng của Trạm diễn ra thế nào. Bài học thử không được lưu." : kh.moi.length ? "Về đích là " + kh.moi.length + " người bạn chữ mới được ghi vào sổ của bạn." : "Về đích là mỗi người bạn chữ được hẹn ngày gặp lại.") + "</div>" +
         phim("<kbd>Enter</kbd> để bắt đầu") + "</div>" : "");
     }
     // cột phải: Ong Vàng, tuần này, sổ từ
@@ -680,8 +689,10 @@
       '<div class="nho" style="margin-top:8px">Ô vàng là người bạn chữ mới hoặc vừa lên bậc hôm nay. Một từ vào “Tự dùng” khi cô Nguyên thấy bạn dùng đúng trong câu của mình, và bạn viết đúng chữ ở một ngày khác.</div>' +
       (dong4.length ? '<div class="loi-nho" style="background:var(--mint);color:var(--xanh)">“' + esc(dong4.map(function (id) { return S.muc[id].tu; }).join("”, “")) + "” vừa thành người bạn chữ bạn tự dùng được!</div>" : "") +
       '<h2 style="margin-top:22px">Hẹn gặp lại các bạn chữ</h2>' + (S.khach ? '<div class="nho">Khi học thật, Ong Vàng hẹn ngày gặp lại cho từng bạn chữ.</div>' : henGap()) +
-      '<div style="margin-top:14px">' + loiOng(S.khach ? "Bài mẫu xong rồi! Vào Phòng học để học thật cùng lớp nhé." : (b.cauGui ? "Ong Vàng đã mang câu mới của bạn đến cô Nguyên. " : "") + "Đến hẹn, mình sẽ nhắc bạn. Nghỉ ngơi thật vui nhé!") + "</div>" +
-      '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a>' + (S.khach ? '<a class="nut phu" href="/#/dang-nhap">Đăng nhập</a>' : "") + "</div></div>" +
+      '<div style="margin-top:14px">' + loiOng(S.khach ? (S.buoiKhach < 5 ? "Buổi " + S.buoiKhach + " xong rồi! Còn " + (5 - S.buoiKhach) + " buổi nữa của tuần 1, bạn học tiếp nhé." : "Bạn đã học trọn 5 buổi từ vựng của tuần 1. Giỏi quá!") : (b.cauGui ? "Ong Vàng đã mang câu mới của bạn đến cô Nguyên. " : "") + "Đến hẹn, mình sẽ nhắc bạn. Nghỉ ngơi thật vui nhé!") + "</div>" +
+      (S.khach ? '<div class="hang-nut">' + (S.buoiKhach < 5 ? '<a class="nut" href="?khach=1&amp;buoi=' + (S.buoiKhach + 1) + '">Sang buổi ' + (S.buoiKhach + 1) + "</a>" : "") +
+        '<a class="nut' + (S.buoiKhach < 5 ? " phu" : "") + '" href="/trai-nghiem/">Về Phòng trải nghiệm</a></div>' + chonBuoiKhach() + "</div>"
+        : '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a></div></div>') +
       '<div class="loi-kien" style="flex-direction:column;align-items:center"><div class="bong"><span class="ten-nv">Kiên</span>' + khen + '</div><img src="' + H + (giam ? "kien-khen-340.webp" : "kien-mung-canva.webp") + '" alt="Kiên nhảy mừng" style="width:220px"></div></div></div>';
     return s;
   }
@@ -783,6 +794,7 @@
   }
   function batDau() {
     S.ma = layMa(); S.khach = !S.ma || Q.has("khach"); S.ngay = homNayVN();
+    S.buoiKhach = Math.min(5, Math.max(1, parseInt(Q.get("buoi"), 10) || 1));
     var p;
     if (S.khach) { S.ngay = homNayVN(); p = Promise.resolve(); }
     else {

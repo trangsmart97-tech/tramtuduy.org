@@ -11,6 +11,7 @@ const BaoCaoTuan = lazy(() => import("./pages/BaoCaoTuan"));
 const NhanSuTrang = lazy(() => import("./pages/NhanSu"));
 const LuyenDe = lazy(() => import("./pages/LuyenDe"));
 const KhayTuVung = lazy(() => import("./pages/TuVung"));
+const TrangLoiNgo = lazy(() => import("./pages/LoiNgo"));
 const DangNhap = lazy(() => import("./pages/DangNhap").then((m) => ({ default: m.DangNhap })));
 const TaiKhoan = lazy(() => import("./pages/DangNhap").then((m) => ({ default: m.TaiKhoan })));
 const DaNho = lazy(() => import("./pages/LoiVao").then((m) => ({ default: m.DaNho })));
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/nhan-su" element={<NhanSuTrang />} />
           <Route path="/nhan-su/luyen-de" element={<LuyenDe />} />
           <Route path="/nhan-su/tu-vung" element={<KhayTuVung />} />
+          <Route path="/nhan-su/loi-ngo" element={<TrangLoiNgo />} />
           <Route path="/nhan-su/theo-doi-tuan" element={<BangTheoDoiTuan />} />
           <Route path="/tuan" element={<TrangTuanNay />} />
           <Route path="/dang-nhap" element={<DangNhap />} />

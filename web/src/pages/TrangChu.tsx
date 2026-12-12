@@ -24,7 +24,7 @@ export default function TrangChu() {
     kieuTcc.href = "/thanh-cong-cu/thanh-cong-cu.css";
     document.head.appendChild(kieuTcc);
     const tieuDeCu = document.title;
-    document.title = "Trạm Tư Duy · Xây nền trí tuệ";
+    document.title = "Trạm Tư Duy · Xây nền trí tuệ, mở tầm nhìn hệ thống";
     const don = ref.current ? chayTrangChu(ref.current) : () => {};
     return () => {
       don();

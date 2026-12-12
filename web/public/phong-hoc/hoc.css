@@ -388,3 +388,6 @@ html:not(.co-ong-bay):not(.giam-dong) .noron { opacity: 1; transform: none; }
   .hs-that .viec { padding-top: 18px; }
   .hs-that .viec h2 { margin-bottom: 12px; }
 }
+/* Kỹ năng của buổi trên thẻ phiếu (cô Trang 12/12): Tiếng Anh, Tiếng Việt mỗi buổi rèn một kỹ năng riêng */
+.tuan1__kn { display: block; font-size: 13px; font-weight: 600; color: var(--tim); }
+@media (max-width: 767px) { .tuan1__kn { font-size: 14px; } }

@@ -46,6 +46,10 @@
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var tuVung = d.tuVung || trangChu + "tu-vung/" + (thu ? "index.html" : "");
   var phongThi = d.phongThi || luyende + "phong-thi.html";
+  // Phòng trải nghiệm (QĐ-081, 12/12): Thử học tuần 1, Đăng ký đánh giá đầu vào (trang tĩnh trên tramtuduy.org).
+  // Hợp tác: cô Trang 12/12 bỏ trang riêng, đối tác nhắn thẳng Zalo cô Trang.
+  var duoi = thu ? "index.html" : "";
+  var traiNghiem = trangChu + "trai-nghiem/" + duoi, hopTac = ZALO, dangKyDg = trangChu + "dang-ky-danh-gia/" + duoi;
   var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/" + (thu ? "index.html" : ""); // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
   function doanPhong() {
@@ -113,7 +117,7 @@
   var PHONG = [
    { ma: "bai", ten: "Bài của bạn", hinh: "bai", href: luyende + (khach ? "?xem-mau=1" : ""),
      phu: khach ? "Xem một tuần mẫu: 8 phiếu, Tầng 3 mỗi môn" : "Việc tuần này: phiếu, Tầng 3, Cốt lõi",
-     nut: khach ? { ten: "Làm thử một phiếu", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
+     nut: khach ? { ten: "Làm thử Tầng 3", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
    { ma: "thi", ten: "Phòng thi", hinh: "thi", href: phongThi, phu: "Đề đầu vào, 5 Mốc, thi thử chặng 2", dong: deSapToi() },
    { ma: "ho-so", ten: "Hồ sơ học tập", hinh: "ho-so", href: hoSo, phu: khach ? "Xem hồ sơ mẫu của bạn An" : "Đã làm được gì, đang ở đâu, chỗ cần gỡ" }
   ];
@@ -145,7 +149,8 @@
     { ma: "tram", ten: "Trạm Tư Duy", cot: [
       { nhan: "Về Trạm Tư Duy", lien: [
         { ten: "Triết lý giáo dục", href: toi("ve-tram") },
-        { ten: "Hoạt động", href: toi("hoat-dong") } ] } ] },
+        { ten: "Hoạt động", href: toi("hoat-dong") },
+        { ten: "Hợp tác cùng Trạm Tư Duy", phu: "Mời anh chị kết nối với cô Trang qua Zalo 070 3091 449", href: hopTac, doiTac: true } ] } ] },
     { ma: "chuong-trinh", ten: "Chương trình", cot: [
       { nhan: "Bốn chương trình đào tạo nổi bật", lien: [
         { ten: "Toán Tư Duy", href: "https://toan.tramtuduy.org/" },
@@ -156,7 +161,9 @@
         { ten: "Cách học ở Trạm", href: toi("mot-tuan") } ] } ] },
     { ma: "tuyen-sinh", ten: "Tuyển sinh", cot: [
       { nhan: "Đang tuyển sinh", lien: [
-        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh } ] } ] },
+        { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh },
+        { ten: "Phòng trải nghiệm", phu: "Thử học trọn tuần 1 khoá Chinh phục lớp 6 chất lượng cao, miễn phí, không cần tài khoản", href: traiNghiem },
+        { ten: "Đăng ký đánh giá đầu vào", phu: "Cột mốc số 0: hiểu điểm xuất phát của con, đặt lịch cùng cô Trang", href: dangKyDg } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
     // Lối vào ba nhóm (09/12): Đăng nhập là một lối đơn, chỉ máy khách thấy. Nút vàng cuối thanh đổi theo máy.
     { ma: "dang-nhap-don", ten: khach ? "Đăng nhập" : may === "bame" ? "Trang ba mẹ" : "", href: khach ? dangNhap : trangChu + "#/tai-khoan" },   // ba mẹ: mã QR, máy học của con
@@ -165,6 +172,49 @@
 
   // Máy học (09/12): Phòng học đứng đầu danh mục; mở danh mục trên điện thoại thì chỉ Phòng học mở sẵn, hai nhóm cho khách gập lại.
   if (may === "hoc") MUC.sort(function (x, y) { return (y.ma === "phong-hoc") - (x.ma === "phong-hoc"); });
+
+  // ===== Dải "Học thử tuần 1" (Phòng trải nghiệm, QĐ-081, 12/12) =====
+  // Chỉ máy khách thấy, ngay dưới thanh, ở sáu chặng của tuần 1. Nói nhẹ rằng bài làm thử không được lưu, chặng này là chặng mấy,
+  // chặng kế tiếp; chặng cuối mở hai lối: Đăng ký đánh giá đầu vào, Hợp tác. Ghi dấu chặng đã ghé vào cookie ttd-thu-da
+  // (chỉ là dấu đường đi trên máy này, để trang Thử học tuần 1 đánh ✓; không gửi đi đâu).
+  var CHANG = [
+   { ten: "Phòng học", href: phongHoc + (phongHoc.indexOf("?") < 0 ? "?" : "&") + "mau=1" },
+   { ten: "Luyện nghe", href: luyennghe },
+   { ten: "Từ vựng", href: tuVung + (tuVung.indexOf("?") < 0 ? "?" : "&") + "khach=1" },
+   { ten: "Luyện đề", href: luyende + "?xem-mau=1" },
+   { ten: "Tầng 3", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" },
+   { ten: "Hồ sơ học tập", href: hoSo }
+  ];
+  function changNay() {
+   var h = location.hostname, p = location.pathname;
+   if (/^luyennghe\./.test(h)) return 2;
+   if (/^luyende\./.test(h)) return /tang3\.html$/.test(p) ? 5 : 4;
+   if (/\/phong-hoc\//.test(p)) return 1;
+   if (/\/tu-vung\//.test(p)) return 3;
+   if (/\/hoc-sinh\/ho-so\//.test(p)) return 6;
+   return 0;
+  }
+  function daiThu() {
+   var k = khach ? changNay() : 0;
+   if (!k) return function () {};
+   try {
+    var cu = (docCookie("ttd-thu-da") || "").split(".").filter(function (x) { return /^[1-6]$/.test(x); });
+    if (cu.indexOf(String(k)) < 0) cu.push(String(k));
+    document.cookie = "ttd-thu-da=" + cu.sort().join(".") + "; path=/; max-age=2592000; SameSite=Lax" +
+      (/(^|\.)tramtuduy\.org$/.test(location.hostname) ? "; Secure; domain=.tramtuduy.org" : "");
+   } catch (loi) { /* trình duyệt chặn cookie: bỏ qua */ }
+   var ke = CHANG[k], nut = k < 6
+     ? '<a class="tcc-thu__ke" href="' + e(ke.href) + '">Chặng ' + (k + 1) + ': ' + e(ke.ten) + ' <span aria-hidden="true">→</span></a>'
+     : '<a class="tcc-thu__ke" href="' + e(dangKyDg) + '">Đăng ký đánh giá đầu vào</a><a class="tcc-thu__phu" href="' + e(hopTac) + '" rel="noopener" data-loi-moi="doi-tac">Hợp tác: Zalo cô Trang</a>';
+   var dai = document.createElement("aside");
+   dai.className = "tcc-thu"; dai.setAttribute("aria-label", "Học thử tuần 1");
+   dai.innerHTML = '<div class="tcc-thu__hang">' +
+     '<a class="tcc-thu__ban-do" href="' + e(traiNghiem) + '" title="Về Phòng trải nghiệm"><span class="tcc-thu__so">Chặng ' + k + '/6</span><b>' + e(CHANG[k - 1].ten) + '</b></a>' +
+     '<p class="tcc-thu__loi">' + (k < 6 ? "Bạn đang học thử tuần 1 khoá Chinh phục lớp 6. Bài làm thử không được lưu, bạn cứ làm thoải mái." : "Chặng cuối rồi! Bạn chọn lối đi tiếp nhé.") + '</p>' +
+     '<div class="tcc-thu__nut">' + nut + '</div></div>';
+   dau.parentNode.insertBefore(dai, dau.nextSibling);
+   return function () { if (dai.parentNode) dai.parentNode.removeChild(dai); };
+  }
 
   function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   // Phòng học thành nút có ▾ (giữ dáng nút viền và chú ong). Điện thoại: nút trên thanh mở tấm Phòng học riêng.
@@ -188,7 +238,7 @@
     m.cot.forEach(function (c) {
       html += '<div class="tcc__cot"><p class="tcc__nhan">' + e(c.nhan) + '</p><ul>';
       c.lien.forEach(function (l) {
-        html += '<li><a class="tcc__lien" href="' + e(l.href) + '"' + (l.ngoai ? ' rel="noopener"' : "") + '><span class="tcc__lien-ten">' + e(l.ten) + '</span>' +
+        html += '<li><a class="tcc__lien" href="' + e(l.href) + '"' + (l.ngoai ? ' rel="noopener"' : "") + (l.doiTac ? ' data-loi-moi="doi-tac"' : "") + '><span class="tcc__lien-ten">' + e(l.ten) + '</span>' +
           (l.phu ? '<span class="tcc__phu">' + e(l.phu) + '</span>' : "") + '</a></li>';
       });
       html += '</ul></div>';
@@ -199,6 +249,7 @@
     '<button type="button" class="tcc__mo" aria-expanded="false" aria-controls="tcc-ds" aria-label="Mở danh mục"><i></i><i></i></button>' +
     '</nav><div class="tcc__nen" aria-hidden="true"></div>';
   dau.innerHTML = html;
+  don.push(daiThu());
   // logo .webp nhẹ; nơi nào chưa có tệp .webp thì lùi về logo .png cũ (08/12)
   var anhLogo = dau.querySelector(".tcc__logo img");
   if (anhLogo) anhLogo.addEventListener("error", function lui() { anhLogo.removeEventListener("error", lui); anhLogo.src = hinh + "logo-tram-tu-duy-ngang.png"; });
@@ -377,27 +428,39 @@
  if (!window.__tccLoiMoi) {
   window.__tccLoiMoi = true;
   var ZALO_CO = "https://zalo.me/0703091449", hop = null;
-  var moLoiMoi = function () {
+  // Hai lời mời: ba mẹ (mặc định) và đối tác (liên kết có data-loi-moi="doi-tac"; lời cô Trang 12/12).
+  var LOI = {
+   ba_me: { nho: "Trạm Tư Duy · Cô Trang", ten: "Kính mời ba mẹ trò chuyện cùng cô Trang", doan: [
+    "Mỗi bạn nhỏ có một điểm xuất phát và một nhịp học riêng. Trước khi chọn lớp, cô Trang mong được lắng nghe ba mẹ kể về con: con đang học thế nào, con thích điều gì và điều gì đang làm con băn khoăn.",
+    "Từ đó cô sẽ tư vấn cặn kẽ một lộ trình phù hợp riêng cho con. Buổi trò chuyện hoàn toàn nhẹ nhàng, ba mẹ không cần chuẩn bị gì trước."] },
+   doi_tac: { nho: "Trạm Tư Duy · Hợp tác &amp; Đầu tư", ten: "Kính mời anh chị trao đổi cùng cô Trang", doan: [
+    "Mỗi sự đồng hành bền vững đều bắt đầu từ sự đồng điệu về tầm nhìn giáo dục. Trước khi đi vào những kế hoạch cụ thể, Trạm Tư Duy mong được lắng nghe góc nhìn của anh chị và chia sẻ rõ hơn về triết lý thực học, lộ trình học liệu cũng như định hướng phát triển của Trạm trong giai đoạn tới.",
+    "Từ đó, hai bên có thể cùng tìm ra điểm chạm phù hợp nhất để chung tay kiến tạo giá trị lâu dài cho học sinh Việt Nam."] } };
+  var hopCua = {};
+  var moLoiMoi = function (loai) {
+   loai = loai === "doi_tac" ? "doi_tac" : "ba_me";
+   hop = hopCua[loai];
    if (!hop) {
-    hop = document.createElement("dialog");
+    var L = LOI[loai];
+    hop = hopCua[loai] = document.createElement("dialog");
     hop.className = "tcc-moi";
-    hop.setAttribute("aria-labelledby", "tcc-moi-ten");
+    hop.setAttribute("aria-labelledby", "tcc-moi-ten-" + loai);
     hop.innerHTML =
      '<form method="dialog" class="tcc-moi__khung">' +
      '<button class="tcc-moi__dong" value="dong" aria-label="Đóng">×</button>' +
-     '<p class="tcc-moi__nho">Trạm Tư Duy · Cô Trang</p>' +
-     '<h2 id="tcc-moi-ten" class="tcc-moi__ten">Kính mời ba mẹ trò chuyện cùng cô Trang</h2>' +
-     '<p>Mỗi bạn nhỏ có một điểm xuất phát và một nhịp học riêng. Trước khi chọn lớp, cô Trang mong được lắng nghe ba mẹ kể về con: con đang học thế nào, con thích điều gì và điều gì đang làm con băn khoăn.</p>' +
-     '<p>Từ đó cô sẽ tư vấn cặn kẽ một lộ trình phù hợp riêng cho con. Buổi trò chuyện hoàn toàn nhẹ nhàng, ba mẹ không cần chuẩn bị gì trước.</p>' +
+     '<p class="tcc-moi__nho">' + L.nho + '</p>' +
+     '<h2 id="tcc-moi-ten-' + loai + '" class="tcc-moi__ten">' + L.ten + '</h2>' +
+     L.doan.map(function (d) { return "<p>" + d + "</p>"; }).join("") +
      '<p class="tcc-moi__kenh">Zalo của cô Trang: <b>070 3091 449</b></p>' +
      '<div class="tcc-moi__nut">' +
      '<a class="tcc-moi__chinh" href="' + ZALO_CO + '" target="_blank" rel="noopener" data-tcc-moi-di>Nhắn Zalo cho cô Trang</a>' +
      '<button class="tcc-moi__phu" value="dong">Để sau</button>' +
      '</div></form>';
     document.body.appendChild(hop);
-    hop.addEventListener("click", function (ev) {
-     if (ev.target === hop) hop.close();                                    // chạm ra ngoài khung thì đóng
-     if (ev.target.closest && ev.target.closest("[data-tcc-moi-di]")) setTimeout(function () { hop.close(); }, 300);
+    var h = hop;
+    h.addEventListener("click", function (ev) {
+     if (ev.target === h) h.close();                                    // chạm ra ngoài khung thì đóng
+     if (ev.target.closest && ev.target.closest("[data-tcc-moi-di]")) setTimeout(function () { h.close(); }, 300);
     });
    }
    if (hop.showModal) hop.showModal(); else location.href = ZALO_CO;      // trình duyệt quá cũ: đi thẳng Zalo
@@ -408,7 +471,7 @@
    var a = ev.target && ev.target.closest && ev.target.closest('a[href^="https://zalo.me/0703091449"]');
    if (!a || a.hasAttribute("data-tcc-moi-di")) return;
    ev.preventDefault();
-   moLoiMoi();
+   moLoiMoi(a.getAttribute("data-loi-moi") === "doi-tac" ? "doi_tac" : "ba_me");
   }, true);
  }
  // Trang React tự gọi dung() (thẻ script có data-thanh-cong-cu-js) để còn dọn khi rời trang
