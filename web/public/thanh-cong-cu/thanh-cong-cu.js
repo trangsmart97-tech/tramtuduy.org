@@ -467,9 +467,11 @@
   };
   window.TramLoiMoiZalo = moLoiMoi;
   document.addEventListener("click", function (ev) {
-   if (!window.__tccKhach || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
    var a = ev.target && ev.target.closest && ev.target.closest('a[href^="https://zalo.me/0703091449"]');
    if (!a || a.hasAttribute("data-tcc-moi-di")) return;
+   // Lối đối tác luôn hiện lời mời (cô Trang 12/12: máy của cô bấm thử cũng phải thấy); lối ba mẹ chỉ hiện cho khách mới.
+   if (!window.__tccKhach && a.getAttribute("data-loi-moi") !== "doi-tac") return;
    ev.preventDefault();
    moLoiMoi(a.getAttribute("data-loi-moi") === "doi-tac" ? "doi_tac" : "ba_me");
   }, true);
