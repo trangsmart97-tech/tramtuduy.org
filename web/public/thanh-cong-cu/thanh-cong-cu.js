@@ -150,7 +150,7 @@
       { nhan: "Về Trạm Tư Duy", lien: [
         { ten: "Triết lý giáo dục", href: toi("ve-tram") },
         { ten: "Hoạt động", href: toi("hoat-dong") },
-        { ten: "Hợp tác cùng Trạm Tư Duy", phu: "Mời anh chị kết nối với cô Trang qua Zalo 070 3091 449", href: hopTac } ] } ] },
+        { ten: "Hợp tác cùng Trạm Tư Duy", phu: "Mời anh chị kết nối với cô Trang qua Zalo 070 3091 449", href: hopTac, doiTac: true } ] } ] },
     { ma: "chuong-trinh", ten: "Chương trình", cot: [
       { nhan: "Bốn chương trình đào tạo nổi bật", lien: [
         { ten: "Toán Tư Duy", href: "https://toan.tramtuduy.org/" },
@@ -205,7 +205,7 @@
    } catch (loi) { /* trình duyệt chặn cookie: bỏ qua */ }
    var ke = CHANG[k], nut = k < 6
      ? '<a class="tcc-thu__ke" href="' + e(ke.href) + '">Chặng ' + (k + 1) + ': ' + e(ke.ten) + ' <span aria-hidden="true">→</span></a>'
-     : '<a class="tcc-thu__ke" href="' + e(dangKyDg) + '">Đăng ký đánh giá đầu vào</a><a class="tcc-thu__phu" href="' + e(hopTac) + '" rel="noopener">Hợp tác: Zalo cô Trang</a>';
+     : '<a class="tcc-thu__ke" href="' + e(dangKyDg) + '">Đăng ký đánh giá đầu vào</a><a class="tcc-thu__phu" href="' + e(hopTac) + '" rel="noopener" data-loi-moi="doi-tac">Hợp tác: Zalo cô Trang</a>';
    var dai = document.createElement("aside");
    dai.className = "tcc-thu"; dai.setAttribute("aria-label", "Học thử tuần 1");
    dai.innerHTML = '<div class="tcc-thu__hang">' +
@@ -238,7 +238,7 @@
     m.cot.forEach(function (c) {
       html += '<div class="tcc__cot"><p class="tcc__nhan">' + e(c.nhan) + '</p><ul>';
       c.lien.forEach(function (l) {
-        html += '<li><a class="tcc__lien" href="' + e(l.href) + '"' + (l.ngoai ? ' rel="noopener"' : "") + '><span class="tcc__lien-ten">' + e(l.ten) + '</span>' +
+        html += '<li><a class="tcc__lien" href="' + e(l.href) + '"' + (l.ngoai ? ' rel="noopener"' : "") + (l.doiTac ? ' data-loi-moi="doi-tac"' : "") + '><span class="tcc__lien-ten">' + e(l.ten) + '</span>' +
           (l.phu ? '<span class="tcc__phu">' + e(l.phu) + '</span>' : "") + '</a></li>';
       });
       html += '</ul></div>';
@@ -428,27 +428,39 @@
  if (!window.__tccLoiMoi) {
   window.__tccLoiMoi = true;
   var ZALO_CO = "https://zalo.me/0703091449", hop = null;
-  var moLoiMoi = function () {
+  // Hai lời mời: ba mẹ (mặc định) và đối tác (liên kết có data-loi-moi="doi-tac"; lời cô Trang 12/12).
+  var LOI = {
+   ba_me: { nho: "Trạm Tư Duy · Cô Trang", ten: "Kính mời ba mẹ trò chuyện cùng cô Trang", doan: [
+    "Mỗi bạn nhỏ có một điểm xuất phát và một nhịp học riêng. Trước khi chọn lớp, cô Trang mong được lắng nghe ba mẹ kể về con: con đang học thế nào, con thích điều gì và điều gì đang làm con băn khoăn.",
+    "Từ đó cô sẽ tư vấn cặn kẽ một lộ trình phù hợp riêng cho con. Buổi trò chuyện hoàn toàn nhẹ nhàng, ba mẹ không cần chuẩn bị gì trước."] },
+   doi_tac: { nho: "Trạm Tư Duy · Hợp tác &amp; Đầu tư", ten: "Kính mời anh chị trao đổi cùng cô Trang", doan: [
+    "Mỗi sự đồng hành bền vững đều bắt đầu từ sự đồng điệu về tầm nhìn giáo dục. Trước khi đi vào những kế hoạch cụ thể, Trạm Tư Duy mong được lắng nghe góc nhìn của anh chị và chia sẻ rõ hơn về triết lý thực học, lộ trình học liệu cũng như định hướng phát triển của Trạm trong giai đoạn tới.",
+    "Từ đó, hai bên có thể cùng tìm ra điểm chạm phù hợp nhất để chung tay kiến tạo giá trị lâu dài cho học sinh Việt Nam."] } };
+  var hopCua = {};
+  var moLoiMoi = function (loai) {
+   loai = loai === "doi_tac" ? "doi_tac" : "ba_me";
+   hop = hopCua[loai];
    if (!hop) {
-    hop = document.createElement("dialog");
+    var L = LOI[loai];
+    hop = hopCua[loai] = document.createElement("dialog");
     hop.className = "tcc-moi";
-    hop.setAttribute("aria-labelledby", "tcc-moi-ten");
+    hop.setAttribute("aria-labelledby", "tcc-moi-ten-" + loai);
     hop.innerHTML =
      '<form method="dialog" class="tcc-moi__khung">' +
      '<button class="tcc-moi__dong" value="dong" aria-label="Đóng">×</button>' +
-     '<p class="tcc-moi__nho">Trạm Tư Duy · Cô Trang</p>' +
-     '<h2 id="tcc-moi-ten" class="tcc-moi__ten">Kính mời ba mẹ trò chuyện cùng cô Trang</h2>' +
-     '<p>Mỗi bạn nhỏ có một điểm xuất phát và một nhịp học riêng. Trước khi chọn lớp, cô Trang mong được lắng nghe ba mẹ kể về con: con đang học thế nào, con thích điều gì và điều gì đang làm con băn khoăn.</p>' +
-     '<p>Từ đó cô sẽ tư vấn cặn kẽ một lộ trình phù hợp riêng cho con. Buổi trò chuyện hoàn toàn nhẹ nhàng, ba mẹ không cần chuẩn bị gì trước.</p>' +
+     '<p class="tcc-moi__nho">' + L.nho + '</p>' +
+     '<h2 id="tcc-moi-ten-' + loai + '" class="tcc-moi__ten">' + L.ten + '</h2>' +
+     L.doan.map(function (d) { return "<p>" + d + "</p>"; }).join("") +
      '<p class="tcc-moi__kenh">Zalo của cô Trang: <b>070 3091 449</b></p>' +
      '<div class="tcc-moi__nut">' +
      '<a class="tcc-moi__chinh" href="' + ZALO_CO + '" target="_blank" rel="noopener" data-tcc-moi-di>Nhắn Zalo cho cô Trang</a>' +
      '<button class="tcc-moi__phu" value="dong">Để sau</button>' +
      '</div></form>';
     document.body.appendChild(hop);
-    hop.addEventListener("click", function (ev) {
-     if (ev.target === hop) hop.close();                                    // chạm ra ngoài khung thì đóng
-     if (ev.target.closest && ev.target.closest("[data-tcc-moi-di]")) setTimeout(function () { hop.close(); }, 300);
+    var h = hop;
+    h.addEventListener("click", function (ev) {
+     if (ev.target === h) h.close();                                    // chạm ra ngoài khung thì đóng
+     if (ev.target.closest && ev.target.closest("[data-tcc-moi-di]")) setTimeout(function () { h.close(); }, 300);
     });
    }
    if (hop.showModal) hop.showModal(); else location.href = ZALO_CO;      // trình duyệt quá cũ: đi thẳng Zalo
@@ -459,7 +471,7 @@
    var a = ev.target && ev.target.closest && ev.target.closest('a[href^="https://zalo.me/0703091449"]');
    if (!a || a.hasAttribute("data-tcc-moi-di")) return;
    ev.preventDefault();
-   moLoiMoi();
+   moLoiMoi(a.getAttribute("data-loi-moi") === "doi-tac" ? "doi_tac" : "ba_me");
   }, true);
  }
  // Trang React tự gọi dung() (thẻ script có data-thanh-cong-cu-js) để còn dọn khi rời trang
