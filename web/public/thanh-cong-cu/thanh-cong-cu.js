@@ -116,7 +116,7 @@
   var PHONG = [
    { ma: "bai", ten: "Bài của bạn", hinh: "bai", href: luyende + (khach ? "?xem-mau=1" : ""),
      phu: khach ? "Xem một tuần mẫu: 8 phiếu, Tầng 3 mỗi môn" : "Việc tuần này: phiếu, Tầng 3, Cốt lõi",
-     nut: khach ? { ten: "Làm thử một phiếu", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
+     nut: khach ? { ten: "Làm thử Tầng 3", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
    { ma: "thi", ten: "Phòng thi", hinh: "thi", href: phongThi, phu: "Đề đầu vào, 5 Mốc, thi thử chặng 2", dong: deSapToi() },
    { ma: "ho-so", ten: "Hồ sơ học tập", hinh: "ho-so", href: hoSo, phu: khach ? "Xem hồ sơ mẫu của bạn An" : "Đã làm được gì, đang ở đâu, chỗ cần gỡ" }
   ];
