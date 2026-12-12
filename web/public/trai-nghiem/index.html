@@ -9,10 +9,14 @@
 <meta property="og:description" content="Thử học trọn tuần 1 như một học sinh Trạm Tư Duy: miễn phí, không cần tài khoản.">
 <meta property="og:image" content="https://tramtuduy.org/trang-chu/hinh/kien-vay-tay.png">
 <link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,400;1,9..144,500&display=swap">
 <link rel="stylesheet" href="/trai-nghiem/trai-nghiem.css">
 <link rel="stylesheet" href="/thanh-cong-cu/thanh-cong-cu.css">
 </head>
-<body>
+<body class="pt-dem">
+<canvas class="bui-sao" aria-hidden="true"></canvas>
 <a class="bo-qua" href="#noi-dung">Bỏ qua, tới nội dung chính</a>
 <header class="tcc" data-thanh-cong-cu data-dang-o="trai-nghiem"></header>
 <script src="/thanh-cong-cu/thanh-cong-cu.js"></script>
@@ -20,14 +24,14 @@
 <main id="noi-dung">
   <!-- 1. Mở đầu -->
   <section class="mo" aria-labelledby="mo-tieu-de">
+    <canvas class="bui-sao bui-sao--mo" aria-hidden="true"></canvas>
     <div class="khung mo__hang">
       <div>
         <p class="mo__nhan">Phòng trải nghiệm · Khoá Chinh phục lớp 6 chất lượng cao</p>
-        <h1 id="mo-tieu-de">Thử học tuần 1 của khoá Chinh phục lớp 6 chất lượng cao.</h1>
-        <p class="mo__phu">Trạm Tư Duy có nhiều khoá học; Phòng trải nghiệm này là tuần học đầu tiên của <b>khoá Chinh phục lớp 6 chất lượng cao</b>, mở trọn cho bạn: sáu chặng, đúng những gì các bạn học sinh của Trạm làm mỗi ngày. Bạn đi lần lượt, hoặc chọn chặng mình muốn xem trước.</p>
+        <h1 id="mo-tieu-de">Thử học tuần 1 của khoá <em>Chinh phục lớp 6</em> chất lượng cao.</h1>
         <div class="mo__nut">
-          <a class="nut nut--chinh nut--lon" id="nut-di" href="/phong-hoc/?mau=1">Bắt đầu chặng 1 →</a>
-          <a class="lien" href="#chang">Xem cả sáu chặng</a>
+          <a class="nut nut--chinh nut--lon" id="nut-di" href="/phong-hoc/?mau=1">Vào chặng 1 →</a>
+          <a class="lien" href="#chang">Xem cả 6 chặng</a>
         </div>
         <ul class="cam-ket" aria-label="Điều bạn cần biết">
           <li>Miễn phí trọn tuần 1</li>
@@ -46,6 +50,7 @@
 
   <!-- 2. Sáu chặng -->
   <section class="chang" id="chang" aria-labelledby="chang-tieu-de">
+    <canvas class="bui-sao bui-sao--chang" aria-hidden="true"></canvas>
     <div class="khung">
       <div class="chang__dau hien">
         <p class="nhan">Sáu chặng của tuần 1</p>
@@ -53,8 +58,11 @@
         <p>Mỗi chặng có một việc chính. Dòng màu nâu là điều ba mẹ nên để ý khi con thử.</p>
         <p class="tien-do" id="tien-do" hidden></p>
       </div>
+      <div class="san">
+      <div class="san-khau" id="san-khau" hidden></div>
       <ol class="duong-di">
         <li class="cd hien" data-chang="1">
+          <img class="cd__anh" src="/trai-nghiem/hinh-chang/chang-1.webp" alt="Ảnh chụp trang Phòng học" width="960" height="674" loading="lazy">
           <span class="cd__so" aria-hidden="true">1</span>
           <div class="cd__than">
             <img src="/trang-chu/hinh/icon-phong/tram.webp" alt="" width="64" height="64" loading="lazy">
@@ -67,6 +75,7 @@
           <a class="nut nut--vien" href="/phong-hoc/?mau=1">Vào Phòng học <span class="an">chặng 1</span></a>
         </li>
         <li class="cd hien" data-chang="2">
+          <img class="cd__anh" src="/trai-nghiem/hinh-chang/chang-2.webp" alt="Ảnh chụp trang Luyện nghe" width="960" height="674" loading="lazy">
           <span class="cd__so" aria-hidden="true">2</span>
           <div class="cd__than">
             <img src="/trang-chu/hinh/icon-phong/nghe.webp" alt="" width="64" height="64" loading="lazy">
@@ -79,6 +88,7 @@
           <a class="nut nut--vien" href="https://luyennghe.tramtuduy.org/">Vào Luyện nghe <span class="an">chặng 2</span></a>
         </li>
         <li class="cd hien" data-chang="3">
+          <img class="cd__anh" src="/trai-nghiem/hinh-chang/chang-3.webp" alt="Ảnh chụp trang Từ vựng" width="960" height="674" loading="lazy">
           <span class="cd__so" aria-hidden="true">3</span>
           <div class="cd__than">
             <img src="/trang-chu/hinh/icon-phong/tu-vung.webp" alt="" width="64" height="64" loading="lazy">
@@ -91,6 +101,7 @@
           <a class="nut nut--vien" href="/tu-vung/?khach=1">Vào Từ vựng <span class="an">chặng 3</span></a>
         </li>
         <li class="cd hien" data-chang="4">
+          <img class="cd__anh" src="/trai-nghiem/hinh-chang/chang-4.webp" alt="Ảnh chụp trang Bài của bạn" width="960" height="674" loading="lazy">
           <span class="cd__so" aria-hidden="true">4</span>
           <div class="cd__than">
             <img src="/trang-chu/hinh/icon-phong/bai.webp" alt="" width="64" height="64" loading="lazy">
@@ -103,6 +114,7 @@
           <a class="nut nut--vien" href="https://luyende.tramtuduy.org/?xem-mau=1">Vào Luyện đề <span class="an">chặng 4</span></a>
         </li>
         <li class="cd hien" data-chang="5">
+          <img class="cd__anh" src="/trai-nghiem/hinh-chang/chang-5.webp" alt="Ảnh chụp trang Tầng 3" width="960" height="674" loading="lazy">
           <span class="cd__so" aria-hidden="true">5</span>
           <div class="cd__than">
             <img src="/trang-chu/hinh/icon-phong/thi.webp" alt="" width="64" height="64" loading="lazy">
@@ -115,6 +127,7 @@
           <a class="nut nut--vien" href="https://luyende.tramtuduy.org/tang3.html?de=tang3-tuan-1-toan-1&amp;khach=1">Vào Tầng 3 <span class="an">chặng 5</span></a>
         </li>
         <li class="cd hien" data-chang="6">
+          <img class="cd__anh" src="/trai-nghiem/hinh-chang/chang-6.webp" alt="Ảnh chụp trang Hồ sơ học tập" width="960" height="674" loading="lazy">
           <span class="cd__so" aria-hidden="true">6</span>
           <div class="cd__than">
             <img src="/trang-chu/hinh/icon-phong/ho-so.webp" alt="" width="64" height="64" loading="lazy">
@@ -127,6 +140,7 @@
           <a class="nut nut--vien" href="/hoc-sinh/ho-so/hanh-trinh/">Vào Hồ sơ <span class="an">chặng 6</span></a>
         </li>
       </ol>
+      </div>
     </div>
   </section>
 
