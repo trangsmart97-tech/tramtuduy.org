@@ -135,9 +135,23 @@
   function noi(chu) { bao.textContent = chu; bao.hidden = false; bao.focus(); }
   don.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var f = new FormData(don), than = { p_loai: don.getAttribute("data-loai"), p_nguon: don.getAttribute("data-nguon") };
+    // Nguồn: vào từ Phòng trải nghiệm hay mở thẳng (tổng duyệt S7 12/12).
+    var tuPhong = /\/trai-nghiem\//.test(document.referrer || "");
+    var f = new FormData(don), than = { p_loai: don.getAttribute("data-loai"), p_nguon: tuPhong ? don.getAttribute("data-nguon") : "truc-tiep" };
     f.forEach(function (gt, ten) { if (ten.indexOf("p_") === 0) than[ten] = String(gt); });
     than.p_dong_y = !!don.querySelector('[name="p_dong_y"]:checked');
+    // Kiểm trên máy trước khi gửi (form có novalidate nên trình duyệt không tự chặn).
+    var thieu = null;
+    Array.prototype.forEach.call(don.querySelectorAll("[required]"), function (o) {
+      if (thieu) return;
+      if (o.type === "checkbox" ? !o.checked : !String(o.value).trim()) thieu = o;
+    });
+    if (thieu) {
+      noi(thieu.type === "checkbox" ? "Anh chị đánh dấu ô đồng ý giúp Trạm nhé." : "Anh chị điền giúp ô “" + ((don.querySelector('label[for="' + thieu.id + '"]') || {}).textContent || "còn trống").trim() + "” nhé.");
+      return;
+    }
+    var so = String(than.p_dien_thoai || "").replace(/[^0-9]/g, "").replace(/^84(?=[0-9]{9}$)/, "0");
+    if (than.p_dien_thoai !== undefined && !/^0[0-9]{9}$/.test(so)) { noi("Số điện thoại cần đủ 10 chữ số, bắt đầu bằng 0, ví dụ 0901 234 567."); return; }
     var nut = don.querySelector('button[type="submit"]'); var chu = nut.textContent;
     nut.disabled = true; nut.textContent = "Đang gửi…"; bao.hidden = true;
     fetch(SUPABASE + "/rest/v1/rpc/loi_ngo_gui", { method: "POST", body: JSON.stringify(than),
@@ -149,7 +163,9 @@
       })
       .catch(function (l) {
         nut.disabled = false; nut.textContent = chu;
-        noi(l.message && !/fetch|network/i.test(l.message) ? l.message : "Chưa gửi được vì mạng chập chờn. Anh chị kiểm tra wifi rồi bấm gửi lại nhé.");
+        // Chỉ hiện lời của chính Trạm (tiếng Việt, có dấu); lỗi máy chủ thì nói bằng lời dễ hiểu kèm Zalo (tổng duyệt S7 12/12).
+        var loiTram = l.message && /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(l.message) && l.message.length < 160;
+        noi(loiTram ? l.message : "Trạm chưa nhận được lời nhắn vì đường truyền đang trục trặc. Anh chị thử lại sau ít phút, hoặc nhắn Zalo cô Trang 070 3091 449 nhé.");
       });
   });
 })();
