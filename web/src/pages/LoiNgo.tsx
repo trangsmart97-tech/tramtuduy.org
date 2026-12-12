@@ -1,6 +1,7 @@
 // Bàn làm việc: lời ngỏ khách gửi từ Phòng trải nghiệm (QĐ-081, 12/12/2026).
-// Hai loại: "Đăng ký đánh giá đầu vào" (tramtuduy.org/dang-ky-danh-gia/) và "Hợp tác" (tramtuduy.org/hop-tac/).
-// Mọi cô xem (loi_ngo_co_ds); cô Ngọc (giáo vụ) hoặc cô quản trị đổi trạng thái (loi_ngo_co_sua). Khách không đọc được bảng này.
+// "Đăng ký đánh giá đầu vào" (tramtuduy.org/dang-ky-danh-gia/); "Hợp tác" còn trong bảng cho lời ngỏ cũ (trang /hop-tac/ bỏ 12/12, đối tác nhắn Zalo cô Trang).
+// Cô Trang 12/12: hẹn tư vấn và hợp tác do cô Trang làm việc trực tiếp trước, xong mới chuyển cô Ngọc (giáo vụ học tập).
+// Mọi cô xem (loi_ngo_co_ds); cô Trang (quản trị) hoặc cô Ngọc (giáo vụ) đổi trạng thái (loi_ngo_co_sua). Khách không đọc được bảng này.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { sb } from "../lib/supabase";
@@ -12,7 +13,8 @@ type LoiNgo = { id: string; loai: "danh_gia" | "hop_tac"; hoTen: string; vai: st
 const LOAI: Record<string, string> = { danh_gia: "Đánh giá đầu vào", hop_tac: "Hợp tác" };
 const VAI: Record<string, string> = { nha_dau_tu: "Nhà đầu tư", trung_tam: "Trung tâm giáo dục", phu_huynh: "Phụ huynh", khac: "Khác" };
 const HUONG: Record<string, string> = { gop_von: "Góp vốn mở rộng", mo_hinh: "Dùng mô hình cho trung tâm", chua_ro: "Chưa rõ, muốn trò chuyện" };
-const TRANG_THAI: Record<string, string> = { moi: "Mới", da_lien_he: "Đã liên hệ", xong: "Xong", huy: "Huỷ" };
+// Cùng bốn trạng thái trong cơ sở dữ liệu, gọi theo thứ tự việc của cô Trang 12/12.
+const TRANG_THAI: Record<string, string> = { moi: "Mới, chờ cô Trang", da_lien_he: "Cô Trang đã hẹn tư vấn", xong: "Đã chuyển cô Ngọc", huy: "Huỷ" };
 const gio = (s: string) => new Date(s).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 const soDep = (z: string) => z.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3");
 
@@ -31,7 +33,7 @@ export default function TrangLoiNgo() {
 
   async function doi(x: LoiNgo, trangThai: string) {
     const { error } = await sb.rpc("loi_ngo_co_sua", { p_id: x.id, p_trang_thai: trangThai, p_ghi_chu: x.ghiChu });
-    setTin(error ? (/permission denied/i.test(error.message) ? "Chỉ cô Ngọc (giáo vụ) đổi được trạng thái." : error.message) : `Đã ghi: ${x.hoTen} · ${TRANG_THAI[trangThai]}.`);
+    setTin(error ? (/permission denied/i.test(error.message) ? "Chỉ cô Trang hoặc cô Ngọc (giáo vụ) đổi được trạng thái." : error.message) : `Đã ghi: ${x.hoTen} · ${TRANG_THAI[trangThai]}.`);
     if (!error) tai();
   }
 
@@ -46,7 +48,7 @@ export default function TrangLoiNgo() {
       <section className="ho-so-dau"><div className="khung">
         <p className="nho" style={{ margin: 0 }}><Link to="/nhan-su">← Bàn làm việc của cô</Link></p>
         <h1 style={{ margin: "6px 0 4px" }}>Lời ngỏ từ khách</h1>
-        <p className="nho" style={{ margin: 0 }}>Ba mẹ đăng ký đánh giá đầu vào, nhà đầu tư và trung tâm gửi lời ngỏ hợp tác. {moi} lời ngỏ mới chưa liên hệ.</p>
+        <p className="nho" style={{ margin: 0 }}>Ba mẹ đăng ký đánh giá đầu vào. Cô Trang liên hệ và hẹn tư vấn trước, xong mới chuyển cô Ngọc (giáo vụ học tập). {moi} lời ngỏ mới chờ cô Trang.</p>
         <div className="the-vai" role="tablist">
           {(["tat_ca", "danh_gia", "hop_tac"] as const).map((k) => (
             <button key={k} role="tab" aria-selected={loc === k} className={loc === k ? "dang" : ""} onClick={() => setLoc(k)}>

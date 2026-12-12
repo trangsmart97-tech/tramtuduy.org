@@ -85,5 +85,15 @@ kiem(r.kq?.ok === true && await soDong() === 3, "quá 3 lần một giờ cho m�
 await goc(`insert into public.loi_ngo (loai, ho_ten, vai, huong, dien_thoai, dong_y) select 'hop_tac', 'Máy Dồn', 'khac', 'chua_ro', '09' || lpad(g::text, 8, '0'), true from generate_series(1, 200) g`);
 await khach(); r = await goi("loi_ngo_gui", "hop_tac", "Ba Thật", "0987654321", true, "khac", "chua_ro"); await db.exec("reset role");
 kiem(/nhiều lời ngỏ/.test(r.loi || ""), "quá 200 lời ngỏ trong 10 phút: tạm ngừng", r);
+console.log("7. Thư báo lời ngỏ (cô Trang 12/12): trigger có, thư hỏng không làm hỏng lời ngỏ, khách không gọi được hàm gửi");
+await goc(`delete from public.loi_ngo where ho_ten = 'Máy Dồn'`);
+const tg = await goc(`select count(*)::int n from pg_trigger where tgname = 'bao_loi_ngo' and tgrelid = 'public.loi_ngo'::regclass`);
+kiem(tg[0].n === 1, "có trigger bao_loi_ngo trên loi_ngo", tg);
+const cot = await goc(`select count(*)::int n from information_schema.columns where table_schema='public' and table_name='loi_ngo' and column_name='thu_bao_luc'`);
+kiem(cot[0].n === 1, "có cột thu_bao_luc", cot);
+await khach(); r = await goi("loi_ngo_gui", "danh_gia", "Mẹ Thư Báo", "0933333333", true, null, null, null, null, "Bé Thư"); await db.exec("reset role");
+kiem(r.kq?.ok === true, "máy thử không có pg_net: đăng ký vẫn ghi được", r);
+await khach(); let goiThu = null; try { await db.query(`select noi_bo.ln_goi_thu_bao(gen_random_uuid())`); goiThu = "goi_duoc"; } catch (e) { goiThu = String(e.message); } await db.exec("reset role");
+kiem(goiThu !== "goi_duoc", "khách không gọi được hàm gửi thư", goiThu);
 console.log(`\nKết quả: ${soDat} đạt, ${soLoi} sai`);
 process.exit(soLoi ? 1 : 0);

@@ -46,9 +46,10 @@
   var luyennghe = d.luyennghe || "https://luyennghe.tramtuduy.org/";
   var tuVung = d.tuVung || trangChu + "tu-vung/" + (thu ? "index.html" : "");
   var phongThi = d.phongThi || luyende + "phong-thi.html";
-  // Phòng trải nghiệm (QĐ-081, 12/12): Thử học tuần 1, Hợp tác, Đăng ký đánh giá đầu vào (trang tĩnh trên tramtuduy.org)
+  // Phòng trải nghiệm (QĐ-081, 12/12): Thử học tuần 1, Đăng ký đánh giá đầu vào (trang tĩnh trên tramtuduy.org).
+  // Hợp tác: cô Trang 12/12 bỏ trang riêng, đối tác nhắn thẳng Zalo cô Trang.
   var duoi = thu ? "index.html" : "";
-  var traiNghiem = trangChu + "trai-nghiem/" + duoi, hopTac = trangChu + "hop-tac/" + duoi, dangKyDg = trangChu + "dang-ky-danh-gia/" + duoi;
+  var traiNghiem = trangChu + "trai-nghiem/" + duoi, hopTac = ZALO, dangKyDg = trangChu + "dang-ky-danh-gia/" + duoi;
   var hoSo = d.hoSo || trangChu + "hoc-sinh/ho-so/hanh-trinh/" + (thu ? "index.html" : ""); // Hành trình (hướng A, cô Trang 08/12); hồ sơ bản 2 là "Ba mẹ xem"
   // Ô đang ở: lấy data-phong; không có thì đoán theo tên trang luyende (khỏi sửa từng trang của phiên khác)
   function doanPhong() {
@@ -149,7 +150,7 @@
       { nhan: "Về Trạm Tư Duy", lien: [
         { ten: "Triết lý giáo dục", href: toi("ve-tram") },
         { ten: "Hoạt động", href: toi("hoat-dong") },
-        { ten: "Hợp tác cùng Trạm Tư Duy", phu: "Góp vốn mở rộng, hoặc dùng mô hình cho trung tâm", href: hopTac } ] } ] },
+        { ten: "Hợp tác cùng Trạm Tư Duy", phu: "Mời anh chị kết nối với cô Trang qua Zalo 070 3091 449", href: hopTac } ] } ] },
     { ma: "chuong-trinh", ten: "Chương trình", cot: [
       { nhan: "Bốn chương trình đào tạo nổi bật", lien: [
         { ten: "Toán Tư Duy", href: "https://toan.tramtuduy.org/" },
@@ -161,8 +162,8 @@
     { ma: "tuyen-sinh", ten: "Tuyển sinh", cot: [
       { nhan: "Đang tuyển sinh", lien: [
         { ten: "Chinh phục lớp 6 chất lượng cao", phu: "Khoá 2026–2027 · hành trình và cách học", href: tuyenSinh },
-        { ten: "Phòng trải nghiệm", phu: "Thử học trọn tuần 1 như một học sinh của Trạm, không cần tài khoản", href: traiNghiem },
-        { ten: "Đăng ký đánh giá đầu vào", phu: "Đo điểm xuất phát của con, không tính thắng thua", href: dangKyDg } ] } ] },
+        { ten: "Phòng trải nghiệm", phu: "Thử học trọn tuần 1 khoá Chinh phục lớp 6 chất lượng cao, miễn phí, không cần tài khoản", href: traiNghiem },
+        { ten: "Đăng ký đánh giá đầu vào", phu: "Cột mốc số 0: hiểu điểm xuất phát của con, đặt lịch cùng cô Trang", href: dangKyDg } ] } ] },
     { ma: "phong-hoc", ten: "Phòng học", href: phongHoc },
     // Lối vào ba nhóm (09/12): Đăng nhập là một lối đơn, chỉ máy khách thấy. Nút vàng cuối thanh đổi theo máy.
     { ma: "dang-nhap-don", ten: khach ? "Đăng nhập" : may === "bame" ? "Trang ba mẹ" : "", href: khach ? dangNhap : trangChu + "#/tai-khoan" },   // ba mẹ: mã QR, máy học của con
@@ -204,12 +205,12 @@
    } catch (loi) { /* trình duyệt chặn cookie: bỏ qua */ }
    var ke = CHANG[k], nut = k < 6
      ? '<a class="tcc-thu__ke" href="' + e(ke.href) + '">Chặng ' + (k + 1) + ': ' + e(ke.ten) + ' <span aria-hidden="true">→</span></a>'
-     : '<a class="tcc-thu__ke" href="' + e(dangKyDg) + '">Đăng ký đánh giá đầu vào</a><a class="tcc-thu__phu" href="' + e(hopTac) + '">Hợp tác cùng Trạm</a>';
+     : '<a class="tcc-thu__ke" href="' + e(dangKyDg) + '">Đăng ký đánh giá đầu vào</a><a class="tcc-thu__phu" href="' + e(hopTac) + '" rel="noopener">Hợp tác: Zalo cô Trang</a>';
    var dai = document.createElement("aside");
    dai.className = "tcc-thu"; dai.setAttribute("aria-label", "Học thử tuần 1");
    dai.innerHTML = '<div class="tcc-thu__hang">' +
      '<a class="tcc-thu__ban-do" href="' + e(traiNghiem) + '" title="Về Phòng trải nghiệm"><span class="tcc-thu__so">Chặng ' + k + '/6</span><b>' + e(CHANG[k - 1].ten) + '</b></a>' +
-     '<p class="tcc-thu__loi">' + (k < 6 ? "Bạn đang học thử tuần 1. Bài làm thử không được lưu, bạn cứ làm thoải mái." : "Chặng cuối rồi! Bạn chọn lối đi tiếp nhé.") + '</p>' +
+     '<p class="tcc-thu__loi">' + (k < 6 ? "Bạn đang học thử tuần 1 khoá Chinh phục lớp 6. Bài làm thử không được lưu, bạn cứ làm thoải mái." : "Chặng cuối rồi! Bạn chọn lối đi tiếp nhé.") + '</p>' +
      '<div class="tcc-thu__nut">' + nut + '</div></div>';
    dau.parentNode.insertBefore(dai, dau.nextSibling);
    return function () { if (dai.parentNode) dai.parentNode.removeChild(dai); };

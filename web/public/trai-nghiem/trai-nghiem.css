@@ -106,6 +106,7 @@ p { margin: 0; }
 .loi h3 { font-size: 26px; }
 .loi p { color: var(--chu-phu); font-size: 17px; flex: 1; }
 .loi .nut { align-self: flex-start; margin-top: 6px; }
+.loi p.loi__lien { flex: 0 0 auto; color: var(--tim); font-size: 16px; }
 .hai-loi__zalo { margin-top: 26px; font-size: 16px; color: var(--chu-phu); }
 .hai-loi__zalo a { font-weight: 600; }
 
