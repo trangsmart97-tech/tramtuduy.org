@@ -24,7 +24,7 @@
     function tao() {
       var r = sang && !manHinh ? cv.parentNode.getBoundingClientRect() : { width: innerWidth, height: innerHeight };
       W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.round(Math.min(sang ? 90 : 150, W * H / (manHinh ? 10000 : sang ? 5000 : 9000))); sao = [];
+      var n = Math.round(Math.min(sang ? 45 : 150, W * H / (sang ? 10000 : 9000))); sao = [];
       for (var i = 0; i < n; i++) {
         var sau = Math.random();
         sao.push({ x: Math.random() * W, y: Math.random() * H, r: (sang ? 1 : .35) + sau * (sang ? 2.2 : 1.25), a: (sang ? .45 : .18) + sau * (sang ? .45 : .55), sau: sau,
