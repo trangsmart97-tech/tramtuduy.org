@@ -98,11 +98,11 @@ export function TrangTuanNay() {
   const [tt, setTt] = useState<TrangThai | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const tai = () => goi<TrangThai>("tn_vao", { p_ma: ma }).then(setTt).catch((e) => setLoi(e.message));
-  useEffect(() => { if (/^[a-z0-9]{24,64}$/.test(ma)) tai(); else setLoi("Máy này chưa nhớ mã của bạn. Bạn mở đường dẫn riêng cô gửi cho gia đình một lần trên máy này nhé."); }, [ma]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (/^[a-z0-9]{24,64}$/.test(ma)) tai(); else setLoi("Trang chưa nhận ra bạn trên máy này. Bạn đăng nhập bằng tài khoản của bạn nhé."); }, [ma]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main><section className="phan"><div className="khung" style={{ maxWidth: 760 }}>
       <h1 style={{ fontSize: 28, marginBottom: 4 }}>Tuần này của bạn</h1>
-      {loi && <p>{loi}</p>}
+      {loi && <p>{loi}{!/^[a-z0-9]{24,64}$/.test(ma) && <> <a href="#/dang-nhap">Đăng nhập</a></>}</p>}
       {!loi && !tt && <p className="nho">Đang mở…</p>}
       {tt && <>
         <p className="nho" style={{ marginTop: 0 }}>Chào bạn {tt.ten}.</p>

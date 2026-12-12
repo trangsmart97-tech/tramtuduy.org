@@ -69,7 +69,7 @@
 
   // Lịch tuần "Một tuần, 8 phiếu": máy học thấy bài thật (có lưu), giấu bản làm thử tới khi kho trả lời (cô duyệt 09/12).
   html.classList.add("mot-tuan-cho"); window.MotTuanCho = true;
-  var dan = $(".mot-tuan__dan"); if (dan) dan.textContent = "Mỗi buổi học có một phiếu: một điều cốt lõi, một bài làm nhỏ. Phiếu mở đúng giờ buổi học; lần đầu bạn làm được ghi vào hồ sơ, làm xong có dấu ✓ và làm lại bao nhiêu lần cũng được.";
+  var dan = $(".mot-tuan__dan"); if (dan) dan.textContent = "Mỗi buổi học có một phiếu in trên giấy: bạn học trên lớp, phần ở nhà làm trên giấy. Trên web bạn làm Tầng 3 của phiếu, mở đúng giờ buổi học; lần đầu bạn làm được ghi vào hồ sơ, làm xong có dấu ✓ và làm lại bao nhiêu lần cũng được.";
   var giai = $(".mot-tuan__giai"); if (giai) giai.textContent = "Phiếu viền vàng là đang mở; phiếu có ổ khoá mở đúng giờ buổi học của nó.";
   var vaoT1 = $(".mot-tuan__dau .nut"); if (vaoT1) { vaoT1.textContent = "Mở Bài của bạn →"; vaoT1.href = LD; }
 
@@ -117,8 +117,8 @@
     t.setAttribute("data-loi", vien ? "{ten} ơi, ghé đây trước nhé, Kiên chờ bạn!" : "{ten} ơi, phiếu hôm nay đang chờ. Bấm Bắt đầu nào!");
   }
   if (truocTuan1) {
-    datThe1("Tuần 1 mở thứ Hai 14/12", "Phiếu đầu tiên mở đúng giờ buổi học. Từ giờ tới hôm ấy, bạn xem trước 8 phiếu của tuần 1 nhé.",
-      "Xem 8 phiếu của tuần 1", "Xem tuần 1", "#mot-tuan", true);
+    datThe1("Tuần 1 mở thứ Hai 14/12", "Phiếu học in trên giấy, học trên lớp. Tầng 3 của phiếu đầu tiên mở đúng giờ buổi học thứ Hai.",
+      "Xem lịch 8 buổi của tuần 1", "Xem tuần 1", "#mot-tuan", true);
     var h0 = the[0] && $("img", the[0]); if (h0) h0.src = "hinh/icon-tranh/luyen-de.webp";
   }
   // Ngày Đề đầu vào (thứ Tư 09/12, 19:45): thẻ đầu tiên đổi thành lối vào phòng thi, có đếm ngược (cô Trang 09/12).
@@ -179,9 +179,9 @@
     var g = chua[0], hinh = the[0] && $("img", the[0]);
     if (g) {
       datThe1((g.mon || "Phiếu") + " · Tầng 3, phiếu " + g.so + " tuần " + g.tuan,
-        g.trongGio ? "Đang trong giờ học · khoảng 25 phút" : g.dangLam ? "Bài đã lưu đúng chỗ bạn dừng · khoảng 25 phút" : "Khoảng 25 phút · lần đầu làm được ghi vào hồ sơ của bạn",
+        g.trongGio ? "Đang trong giờ học · làm Tầng 3 cùng cả lớp" : g.dangLam ? "Tầng 3 đã lưu đúng chỗ bạn dừng" : "Lần đầu làm Tầng 3 được ghi vào hồ sơ của bạn",
         "Mở tới " + han(g.mo) + (chua.length > 1 ? " · còn " + (chua.length - 1) + " phiếu đang mở khác" : ""),
-        g.dangLam ? "Làm tiếp phiếu" : "Làm phiếu hôm nay", lienKet(g.ma), false, true);
+        g.dangLam ? "Làm tiếp Tầng 3" : "Làm Tầng 3 hôm nay", lienKet(g.ma), false, true);
       if (hinh) hinh.src = "hinh/icon-tranh/" + (g.mon === "Toán" ? "toan" : "luyen-de") + ".webp";
       return;
     }
@@ -192,8 +192,8 @@
     }
     if (k) {
       var m = new Date(k.mo), g2 = ("0" + m.getHours()).slice(-2) + ":" + ("0" + m.getMinutes()).slice(-2);
-      datThe1("Phiếu kế tiếp · " + k.mon + " phiếu " + k.so + " tuần " + k.tuan,
-        P.some(function (p) { return p.soLan > 0; }) ? "Bạn đã làm hết phiếu đang mở. Trong lúc chờ, làm lại một phiếu cũ để chắc hơn nhé." : "Phiếu mở đúng giờ buổi học, bạn làm cùng cả lớp.",
+      datThe1("Tầng 3 kế tiếp · " + k.mon + " phiếu " + k.so + " tuần " + k.tuan,
+        P.some(function (p) { return p.soLan > 0; }) ? "Bạn đã làm hết Tầng 3 đang mở. Trong lúc chờ, làm lại Tầng 3 của một phiếu cũ để chắc hơn nhé." : "Tầng 3 mở đúng giờ buổi học, bạn làm cùng cả lớp.",
         "Mở " + THU[m.getDay()].toLowerCase() + " " + dd(m) + " lúc " + g2, "Xem tuần này", "#mot-tuan", true);
       if (hinh) hinh.src = "hinh/icon-tranh/luyen-de.webp";
     }
