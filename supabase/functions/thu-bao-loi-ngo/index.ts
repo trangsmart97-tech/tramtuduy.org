@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   if ((count ?? 0) > 1) dong.push(["Lưu ý", `số này đã gửi ${count} lần`]);
   dong.push(["Gửi lúc", gio]);
   const tieuDe = danhGia ? "Ba mẹ vừa đăng ký đánh giá đầu vào" : "Có lời ngỏ hợp tác mới";
-  const viec = "Cô Trang liên hệ ba mẹ để hẹn tư vấn. Làm việc xong, cô đánh dấu ở Bàn làm việc rồi chuyển cô Ngọc (giáo vụ học tập).";
+  const viec = "Cô Trang liên hệ ba mẹ để hẹn tư vấn. Làm việc xong, cô chuyển cô Ngọc (giáo vụ học tập) đánh dấu ở Bàn làm việc.";
 
   const chu = [
     `${tieuDe}.`, "",
