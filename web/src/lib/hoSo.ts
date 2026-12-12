@@ -22,7 +22,7 @@ export const LOAI_LOI: Record<string, { ten: string; giai_thich: string }> = {
   het_gio: { ten: "Hết giờ", giai_thich: "Con dừng lại quá lâu và không kịp làm." },
 };
 export const LOAI_BAI: Record<string, string> = {
-  dau_vao: "Bài thi đầu vào", moc: "Bài kiểm tra Mốc", thuc_chien: "Thực chiến Chủ nhật", de: "Đề thi", tang3: "Tầng 3 của phiếu",
+  dau_vao: "Bài thi đầu vào", moc: "Bài kiểm tra Mốc", de: "Đề thi", tang3: "Tầng 3 của phiếu",
   nghe: "Bài nghe", tu_kiem: "Tự kiểm CỐT LÕI tuần", lab: "Phòng thí nghiệm", bai_viet: "Bài viết đoạn", loi_giai: "Lời giải Toán", de_giay: "Đề giấy",
 };
 export const DO_TIN_CAY: Record<number, string> = { 1: "Có giám sát trên lớp", 2: "Tầng 3 làm trên web", 3: "Cô chấm theo barem", 4: "Con tự đánh giá" };
@@ -125,7 +125,8 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
   const [chuDe, kyNang, baiLam, chuyenCan, coach, baoCao] = await Promise.all([
     layHet<ChuDe>(() => sb.from("chu_de").select("*").order("tuan").order("ma")),
     layHet<KyNang>(() => sb.from("ky_nang").select("*").order("ma")),
-    layHet<BaiLam>(() => sb.from("bai_lam").select("*").eq("hoc_sinh_id", hsId).order("ngay")),
+    // Chưa có phiếu Thực chiến (cô Trang chốt 12/12: Chủ nhật học Khoa học phần 2 và nhìn lại tuần): bỏ hẳn bài loại này, kể cả dữ liệu mẫu.
+    layHet<BaiLam>(() => sb.from("bai_lam").select("*").eq("hoc_sinh_id", hsId).neq("loai", "thuc_chien").order("ngay")),
     layHet<ChuyenCan>(() => sb.from("chuyen_can").select("*").eq("hoc_sinh_id", hsId).order("ngay")),
     layHet<GhiChuCoach>(() => sb.from("ghi_chu_coach").select("*").eq("hoc_sinh_id", hsId).order("ngay", { ascending: false })),
     layHet<BaoCao>(() => sb.from("bao_cao_tuan").select("*").eq("hoc_sinh_id", hsId).order("tuan", { ascending: false })),

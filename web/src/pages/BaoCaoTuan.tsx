@@ -21,7 +21,6 @@ export default function BaoCaoTuan() {
   const nhom = gomTheo(cs, (c) => c.nhom_mon);
   const dongNhom = NHOM_MON.map((n) => ({ n, g: nhom.get(n) })).filter((x) => x.g);
   const xep = [...dongNhom].sort((a, b) => b.g!.dung / b.g!.n - a.g!.dung / a.g!.n);
-  const tc = bais.find((b) => b.loai === "thuc_chien");
   const loi = gomTheo(cs.filter((c) => c.loai_loi), (c) => c.loai_loi);
   const loiNhieu = [...loi].sort((a, b) => b[1].n - a[1].n)[0];
   const ct = chamTay.filter((c) => ids.has(c.bai_lam_id));
@@ -55,7 +54,7 @@ export default function BaoCaoTuan() {
       <section className="phan"><div className="khung hai-cot">
         <div className="the" style={{ borderLeft: "4px solid var(--tt-vung)", borderRadius: "0 14px 14px 0" }}>
           <div className="so-tt rat-nho" style={{ fontWeight: 700, color: "var(--tt-vung)" }}>ĐIỀU CON LÀM TỐT</div>
-          <p style={{ margin: "6px 0 0" }}>{xep[0] ? <>Tuần này con mạnh nhất ở <strong>{xep[0].n}</strong>: đúng {xep[0].g!.dung} trên {xep[0].g!.n} câu.</> : "Tuần này chưa có bài có đáp án sẵn."}{tc ? <> Bài Thực chiến Chủ nhật con đạt <strong>{+(tc.diem ?? 0)} trên {+(tc.diem_toi_da ?? 0)} điểm</strong>.</> : null}</p>
+          <p style={{ margin: "6px 0 0" }}>{xep[0] ? <>Tuần này con mạnh nhất ở <strong>{xep[0].n}</strong>: đúng {xep[0].g!.dung} trên {xep[0].g!.n} câu.</> : "Tuần này chưa có bài có đáp án sẵn."}</p>
         </div>
         <div className="the" style={{ borderLeft: "4px solid var(--dat)", borderRadius: "0 14px 14px 0" }}>
           <div className="rat-nho" style={{ fontWeight: 700, color: "var(--dat)" }}>VIỆC CON LÀM TIẾP</div>

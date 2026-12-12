@@ -59,10 +59,10 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const dongNhom = NHOM_MON.map((n) => { const g = theoNhom.get(n) ?? { n: 0, dung: 0, giay: [] }; return { ten: n, gt: phanTram(g.dung, g.n), n: g.n, dung: g.dung }; });
   const tongDung = cauXep.filter((c) => c.dung).length;
 
-  const diemBai = baiLam.filter((b) => ["dau_vao", "thuc_chien", "moc", "de"].includes(b.loai) && b.diem_toi_da).map((b) => {
+  const diemBai = baiLam.filter((b) => ["dau_vao", "moc", "de"].includes(b.loai) && b.diem_toi_da).map((b) => {
     const cs = cau.filter((c) => c.bai_lam_id === b.id);
     const sai = cs.filter((c) => c.dung === false).length;
-    return { nhan: b.loai === "thuc_chien" ? `Thực chiến ${b.tuan}` : b.loai === "dau_vao" ? "Đầu vào" : (b.ten_bai ?? "").replace("Bài kiểm tra ", ""), ngay: ngayVN(b.ngay), gt: Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)), chu: `${+(b.diem ?? 0)} trên ${+(b.diem_toi_da ?? 0)}`, loai: b.loai, chiTiet: `${cs.length} câu, sai ${sai} câu` };
+    return { nhan: b.loai === "dau_vao" ? "Đầu vào" : (b.ten_bai ?? "").replace("Bài kiểm tra ", ""), ngay: ngayVN(b.ngay), gt: Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)), chu: `${+(b.diem ?? 0)} trên ${+(b.diem_toi_da ?? 0)}`, loai: b.loai, chiTiet: `${cs.length} câu, sai ${sai} câu` };
   });
   const moc = baiLam.filter((b) => b.loai === "moc");
 

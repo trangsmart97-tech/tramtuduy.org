@@ -47,7 +47,8 @@ export function ThanhDich({ dong, dich }: { dong: { ten: string; gt: number; n: 
 // gt: vị trí trên trục (điểm quy về thang 100, không in ra); chu: số hiện cho người xem, "x trên y" (QĐ-082).
 export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: number; chu: string; loai: string; chiTiet: string }[] }) {
   const { hien, an, lop } = useGoiY();
-  const W = 680, H = 260, trai = 40, phai = 16, tren = 16, duoi = 46;
+  // Rộng theo số bài: ít bài thì vừa màn điện thoại, không phải cuộn ngang mới thấy điểm cuối.
+  const W = Math.min(680, Math.max(330, 110 * diem.length + 110)), H = 260, trai = 44, phai = 44, tren = 16, duoi = 46;
   if (!diem.length) return <p className="nho">Chưa có bài có giám sát.</p>;
   const x = (i: number) => trai + (diem.length === 1 ? 0.5 : i / (diem.length - 1)) * (W - trai - phai);
   const y = (v: number) => tren + (1 - v / 100) * (H - tren - duoi);
@@ -64,17 +65,13 @@ export function DuongDiem({ diem }: { diem: { nhan: string; ngay: string; gt: nu
         {diem.map((d, i) => (
           <g key={i} tabIndex={0} onMouseMove={(e) => hien(e, <><b>{d.nhan}</b> · {d.ngay}<br />{d.chu} điểm<br />{d.chiTiet}</>)} onMouseLeave={an} onFocus={(e) => hien(e, <><b>{d.nhan}</b>: {d.chu} điểm</>)} onBlur={an}>
             <rect x={x(i) - 16} y={tren} width={32} height={H - tren - duoi} fill="transparent" />
-            {d.loai === "thuc_chien" ? (
-              <circle cx={x(i)} cy={y(d.gt)} r={5} fill="#2B1C47" stroke="#fff" strokeWidth={2} />
-            ) : (
-              <rect x={x(i) - 7} y={y(d.gt) - 7} width={14} height={14} rx={2} fill="#7a4e32" stroke="#fff" strokeWidth={2} transform={`rotate(45 ${x(i)} ${y(d.gt)})`} />
-            )}
+            <rect x={x(i) - 7} y={y(d.gt) - 7} width={14} height={14} rx={2} fill="#7a4e32" stroke="#fff" strokeWidth={2} transform={`rotate(45 ${x(i)} ${y(d.gt)})`} />
             <text x={x(i)} y={y(d.gt) - 12} fontSize="14" fill="#1f1b2b" fontWeight={700} textAnchor="middle">{d.chu}</text>
-            <text x={x(i)} y={H - duoi + 18} fontSize="14" fill="#4a4458" textAnchor="middle">{d.nhan.replace("Thực chiến ", "TC ")}</text>
+            <text x={x(i)} y={H - duoi + 18} fontSize="14" fill="#4a4458" textAnchor="middle">{d.nhan}</text>
           </g>
         ))}
       </svg></div>
-      <div className="chu-giai"><span><i style={{ background: "#2B1C47", borderRadius: 6 }} />Thực chiến Chủ nhật</span><span><i style={{ background: "#7a4e32" }} />Bài đầu vào và bài Mốc</span><span><i style={{ background: "transparent", borderTop: "2px dashed #d9c6b6", borderRadius: 0, height: 0 }} />Mức tốt: 8 phần 10 số điểm</span></div>
+      <div className="chu-giai"><span><i style={{ background: "#7a4e32" }} />Bài đầu vào và bài Mốc</span><span><i style={{ background: "transparent", borderTop: "2px dashed #d9c6b6", borderRadius: 0, height: 0 }} />Mức tốt: 8 phần 10 số điểm</span></div>
       {lop}
     </figure>
   );
