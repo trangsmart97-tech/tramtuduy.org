@@ -35,6 +35,9 @@ Chạy trong thư mục `cong-tramtuduy`, lần lượt:
    `bash cong-cu/ho-so/may-chu/dat-khoa.sh`
 2. Đẩy Edge Function: `supabase functions deploy doi-chieu-ho-so --project-ref pqildzyhzpudfkjinhyx --no-verify-jwt --use-api`
 3. Áp migration (bật pg_cron, tạo bảng, hẹn giờ): `supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f supabase/migrations/20261220100001_doi_chieu_may_chu.sql`
+   Kho thật chưa cài pg_cron (kiểm 13/12): migration tự chạy `create extension if not exists pg_cron`. Nếu bước này báo lỗi quyền
+   hay không có hàm `cron.schedule`, cô bật tay: Supabase Dashboard → Database → Extensions → tìm `pg_cron` → bật, rồi chạy lại bước 3
+   (chạy lại an toàn: hẹn giờ cùng tên được thay, không nhân đôi).
 4. Gọi thử một lần: `printf "select noi_bo.doi_chieu_goi();" > /tmp/g.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/g.sql && rm /tmp/g.sql`
 
 Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
