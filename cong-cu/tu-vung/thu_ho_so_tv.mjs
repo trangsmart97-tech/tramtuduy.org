@@ -233,6 +233,16 @@ phai("Tệp kiểm sau khi áp: cấu trúc đủ, " + em.length + " em lệch b
     await sql(`alter table public.tv_hs_tu enable trigger user`);
   } else phai("Có từ để thử lệch", false, "không có");
 }
+// k. chi_tiet.lan quá lớn (gửi tay 1e12) không làm hỏng tv_ghi, kể cả các lần sau; tệp kiểm không in mã học sinh
+{
+  const st = { id: "borrow", bac: 1, hen: "2026-12-15", kc: 1, ct: { ...L.moi("borrow").ct, lan: 1e12 } };
+  let l1 = null, l2 = null, r2;
+  try { await goi("tv_ghi", { p_ma: MA2, p_tu: [st] }); } catch (e) { l1 = e.message; }
+  try { r2 = await goi("tv_ghi", { p_ma: MA2, p_tu: [{ ...st, ct: { ...st.ct, lan: 2 } }] }); } catch (e) { l2 = e.message; }
+  phai("lan = 1e12 không làm hỏng tv_ghi (lần sau vẫn chạy, bỏ qua trạng thái cũ)", !l1 && !l2 && r2 && r2.ok && r2.boQuaCu === 1, JSON.stringify({ l1, l2, r2 }));
+  const ks2 = await sql(fs.readFileSync(path.join(DAY, "kiem_sau_ap_tv_ho_so.sql"), "utf8").replace(/;\s*$/, ""));
+  phai("Tệp kiểm không in mã, tên học sinh", !/THU-0|Nguyễn|Trần|thu0hocsinh/.test(JSON.stringify(ks2)) && ks2.every(x => !("ma_hs" in x)), JSON.stringify(ks2).slice(0, 200));
+}
 const ra = process.argv[2];
 if (ra) {
   fs.mkdirSync(ra, { recursive: true });

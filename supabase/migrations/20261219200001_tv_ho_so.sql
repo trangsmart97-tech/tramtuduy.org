@@ -62,10 +62,10 @@ drop trigger if exists tv_hs_tu_bac on public.tv_hs_tu;
 create trigger tv_hs_tu_bac after insert or update of bac on public.tv_hs_tu
   for each row execute function noi_bo.tv_ghi_bac();
 
--- Số nguyên trong chi_tiet (lan), chữ lạ thì 0
+-- Số nguyên trong chi_tiet (lan), kẹp trong 0..999999 (số quá lớn không làm hỏng lần ghi), chữ lạ thì 0
 create or replace function noi_bo.tv_so(p jsonb) returns int
 language sql immutable set search_path = '' as $$
-  select case when jsonb_typeof(p) = 'number' then (p #>> '{}')::numeric::int
+  select case when jsonb_typeof(p) = 'number' then least(greatest((p #>> '{}')::numeric, 0), 999999)::int
               when p #>> '{}' ~ '^[0-9]{1,6}$' then (p #>> '{}')::int else 0 end
 $$;
 
