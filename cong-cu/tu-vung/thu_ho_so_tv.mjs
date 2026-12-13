@@ -210,6 +210,10 @@ await db.exec(fs.readFileSync(path.join(MIG, tep.find(f => f.startsWith(MOI))), 
 const n2 = (await sql(`select count(*)::int n from tv_bac`))[0].n;
 phai("Chạy lại migration không ghi đôi (" + n1 + " → " + n2 + ")", n1 === n2, n1 + " → " + n2);
 
+// i. tệp kiểm sau khi áp (cô chạy trên kho thật) cũng cho kết quả đạt trên máy thử
+const ks = await sql(fs.readFileSync(path.join(DAY, "kiem_sau_ap_tv_ho_so.sql"), "utf8").replace(/;\s*$/, ""));
+const ct = ks.find(x => x.muc === "cau_truc"), em = ks.filter(x => x.muc === "tung_em");
+phai("Tệp kiểm sau khi áp: cấu trúc đủ, " + em.length + " em lệch bậc 0", ct.co_bang_tv_bac && ct.co_trigger && ct.co_ham_tv_ho_so && em.length > 0 && em.every(x => Number(x.lech_bac) === 0 && Number(x.so_tu_kho) === Number(x.so_tu_nhat_ky)), JSON.stringify(ks));
 const ra = process.argv[2];
 if (ra) {
   fs.mkdirSync(ra, { recursive: true });
