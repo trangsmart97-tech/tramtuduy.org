@@ -7,6 +7,7 @@ import {
 } from "../lib/hoSo";
 import { useNguoiDung } from "../lib/nguoiDung";
 import { BangXemThu } from "../components/Khung";
+import { NGAY_HOC, type NgayHoc } from "../lib/lichBuoi";
 import { NutXemNhuHocSinh } from "./LuyenDe";
 
 type DuLieuLop = { hs: HocSinh[]; bai: BaiLam[]; cau: Cau[]; cham: ChamTay[]; cc: ChuyenCan[]; coach: GhiChuCoach[]; bc: BaoCao[]; chuDe: ChuDe[]; doiNgu: NhanSu[] };
@@ -173,23 +174,104 @@ function ChamBai({ d }: { d: DuLieuLop }) {
   );
 }
 
+// Điểm danh một chạm (G7, cô Trang duyệt 13/12, QĐ-102). Mỗi bạn mỗi ngày học một dòng chuyen_can (khoá hoc_sinh_id, ngay,
+// migration 20261220100002). Bấm ô: Chưa ghi → Có mặt → Vắng → Chưa ghi. Ngày chưa tới thì chưa ghi được.
+// Ghi được: cô Ngọc (giáo vụ) và cô Trang (quản trị), như quyền của bảng. Ngày học lấy từ lịch khung (lib/lichBuoi.ts).
+const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const thuNgay = (n: string) => `${THU[new Date(n + "T00:00:00Z").getUTCDay()]} ${ngayVN(n).slice(0, 5)}`;
+const tenTuan = (t: number | string) => (typeof t === "number" ? `Tuần ${t}` : t);
+
 function GiaoVu({ d }: { d: DuLieuLop }) {
-  const cuoi = d.cc.reduce((m, c) => (c.ngay > m ? c.ngay : m), "");
-  const tu = new Date(Date.parse(cuoi) - 6 * 86400000).toISOString().slice(0, 10);
-  const ngay = [...new Set(d.cc.filter((c) => c.ngay >= tu).map((c) => c.ngay))].sort();
+  const { vai } = useNguoiDung();
+  const sua = !!vai && (vai.vai === "giao_vu" || vai.quan_tri);
+  const [cc, setCc] = useState<ChuyenCan[]>(d.cc);
+  const [dang, setDang] = useState<Set<string>>(new Set());
+  const [loi, setLoi] = useState<string | null>(null);
+  const nay = homNayVN();
+  // Cô đăng nhập: các bạn thật đang học (không tính học sinh mẫu, tài khoản thử THU-…). Xem thử: học sinh mẫu.
+  const lop = vai ? d.hs.filter((h) => !h.la_mau && !h.ma_hs.startsWith("THU-") && (h as HocSinh & { dang_hoc?: boolean }).dang_hoc !== false) : d.hs;
+  const cacTuan = [...new Set(NGAY_HOC.map((n) => n.tuan))];
+  const tuanNay = (NGAY_HOC.find((n) => n.ngay >= nay) ?? NGAY_HOC[NGAY_HOC.length - 1]).tuan;
+  const [tuan, setTuan] = useState<number | string>(tuanNay);
+  const ngay = NGAY_HOC.filter((n) => n.tuan === tuan);
+  const tim = (hs: string, n: string) => cc.find((c) => c.hoc_sinh_id === hs && c.ngay === n);
+  const khoa = (hs: string, n: string) => hs + "|" + n;
+
+  async function ghi(ds: { hs: string; n: NgayHoc }[], coMat: boolean | null) {
+    const ks = ds.map((x) => khoa(x.hs, x.n.ngay));
+    setDang((s) => new Set([...s, ...ks])); setLoi(null);
+    try {
+      if (coMat === null) {
+        for (const x of ds) { const { error } = await sb.from("chuyen_can").delete().eq("hoc_sinh_id", x.hs).eq("ngay", x.n.ngay); if (error) throw error; }
+        setCc((cu) => cu.filter((c) => !ks.includes(khoa(c.hoc_sinh_id, c.ngay))));
+      } else {
+        const { data, error } = await sb.from("chuyen_can")
+          .upsert(ds.map((x) => ({ hoc_sinh_id: x.hs, ngay: x.n.ngay, buoi: x.n.buoi, co_mat: coMat })), { onConflict: "hoc_sinh_id,ngay" }).select();
+        if (error) throw error;
+        setCc((cu) => [...cu.filter((c) => !ks.includes(khoa(c.hoc_sinh_id, c.ngay))), ...((data ?? []) as ChuyenCan[])]);
+      }
+    } catch (e) {
+      setLoi("Chưa ghi được, cô bấm lại giúp em nhé. (" + String((e as Error).message ?? e) + ")");
+    } finally {
+      setDang((s) => { const m = new Set(s); ks.forEach((k) => m.delete(k)); return m; });
+    }
+  }
+  const bam = (hs: string, n: NgayHoc) => { const c = tim(hs, n.ngay); ghi([{ hs, n }], !c ? true : c.co_mat ? false : null); };
+  const caLop = (n: NgayHoc) => ghi(lop.filter((h) => !tim(h.id, n.ngay)).map((h) => ({ hs: h.id, n })), true);
+
+  // Bảng chuyên cần cả khoá: buổi đã ghi, có mặt, vắng buổi nào; ngày học đã qua mà chưa ghi.
+  const daQua = NGAY_HOC.filter((n) => n.ngay <= nay);
   const KY: Record<number, string> = { 1: "Ít", 2: "Vừa", 3: "Tích cực" };
+  const o = { minWidth: 92, minHeight: 44, borderRadius: 10, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", padding: "6px 10px" } as const;
   return (
+    <>
     <section className="phan"><div className="khung">
-      <div className="tieu"><h2>Chuyên cần và tương tác tuần gần nhất</h2><span className="nguon">Cô Ngọc ghi nhận sau mỗi buổi</span></div>
+      <div className="tieu"><h2>Điểm danh</h2><span className="nguon">{sua ? "Bấm ô: Có mặt → Vắng → bỏ ghi" : "Cô Ngọc ghi sau mỗi buổi"}</span></div>
+      <div className="the-vai" role="tablist" style={{ marginTop: 4 }}>
+        {cacTuan.map((t) => <button key={String(t)} role="tab" aria-selected={t === tuan} className={t === tuan ? "dang" : ""} onClick={() => setTuan(t)}>{tenTuan(t)}</button>)}
+      </div>
+      {loi && <p className="nho" role="alert" style={{ color: "var(--tt-luyen)", fontWeight: 600 }}>{loi}</p>}
       <div className="bang-bao"><table>
-        <thead><tr><th>Học sinh</th>{ngay.map((n) => <th key={n} className="so">{ngayVN(n).slice(0, 5)}</th>)}<th>Ghi chú</th></tr></thead>
-        <tbody>{d.hs.map((h) => {
-          const r = d.cc.filter((c) => c.hoc_sinh_id === h.id && c.ngay >= tu);
-          return (<tr key={h.id}><td><strong>{h.ho_ten}</strong></td>{ngay.map((n) => { const c = r.find((x) => x.ngay === n); return <td key={n} className="so" style={{ color: !c?.co_mat ? "var(--tt-on)" : c.tuong_tac === 1 ? "var(--tt-luyen)" : undefined }}>{!c ? "" : !c.co_mat ? "Vắng" : KY[c.tuong_tac ?? 2]}</td>; })}<td className="nho">{r.filter((c) => c.ghi_chu).map((c) => c.ghi_chu).slice(-1)[0] ?? ""}</td></tr>);
+        <thead><tr><th>Học sinh</th>{ngay.map((n) => {
+          const con = lop.filter((h) => !tim(h.id, n.ngay)).length;
+          return <th key={n.ngay} className="so"><div>{thuNgay(n.ngay)}</div><div className="rat-nho" style={{ fontWeight: 400 }}>{n.buoi} · {n.gio}</div>
+            {sua && n.ngay <= nay && con > 0 && <button className="nut-bang" onClick={() => caLop(n)}>Cả lớp có mặt</button>}</th>;
+        })}</tr></thead>
+        <tbody>{lop.map((h) => (
+          <tr key={h.id}><td><strong>{h.ten_goi || h.ho_ten}</strong><div className="rat-nho">{h.ho_ten}</div></td>
+            {ngay.map((n) => {
+              const c = tim(h.id, n.ngay), toi = n.ngay > nay, k = khoa(h.id, n.ngay);
+              const chu = !c ? (toi ? "—" : "Chưa ghi") : c.co_mat ? "Có mặt" : "Vắng";
+              const mau = !c ? { background: "#fff", color: "var(--chu-phu)", border: "1.5px dashed var(--vien-dam)" }
+                : c.co_mat ? { background: "var(--tt-vung)", color: "#fff", border: "1.5px solid var(--tt-vung)" }
+                : { background: "#fff", color: "var(--tt-luyen)", border: "1.5px solid var(--tt-luyen)" };
+              return <td key={n.ngay} className="so">{sua && !toi
+                ? <button style={{ ...o, ...mau, opacity: dang.has(k) ? 0.5 : 1 }} disabled={dang.has(k)} onClick={() => bam(h.id, n)}
+                    aria-label={`${h.ho_ten}, ${thuNgay(n.ngay)}: ${chu}`}>{chu}</button>
+                : <span className={c ? "" : "rat-nho"} style={{ fontWeight: c ? 600 : 400, color: c && !c.co_mat ? "var(--tt-luyen)" : undefined }}>{chu}</span>}
+                {c?.co_mat && c.tuong_tac ? <div className="rat-nho">{KY[c.tuong_tac]}</div> : null}</td>;
+            })}</tr>
+        ))}</tbody>
+      </table></div>
+      {!sua && vai && <p className="rat-nho" style={{ marginTop: 8 }}>Cô Ngọc (giáo vụ) và cô Trang ghi điểm danh; các cô khác xem.</p>}
+    </div></section>
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Chuyên cần cả khoá</h2><span className="nguon">Từ bảng điểm danh, {daQua.length} ngày học đã qua</span></div>
+      <div className="bang-bao"><table>
+        <thead><tr><th>Học sinh</th><th className="so">Có mặt</th><th>Vắng buổi nào</th><th className="so">Ngày đã qua chưa ghi</th></tr></thead>
+        <tbody>{lop.map((h) => {
+          const r = cc.filter((c) => c.hoc_sinh_id === h.id);
+          const vang = r.filter((c) => !c.co_mat).sort((a, b) => a.ngay.localeCompare(b.ngay));
+          const chuaGhi = daQua.filter((n) => !r.some((c) => c.ngay === n.ngay)).length;
+          return <tr key={h.id}><td><strong>{h.ten_goi || h.ho_ten}</strong></td>
+            <td className="so">{r.length ? `${r.filter((c) => c.co_mat).length} trên ${r.length} buổi` : "–"}</td>
+            <td className="nho">{vang.length ? vang.map((c) => `${thuNgay(c.ngay)}${c.buoi ? ` (${c.buoi})` : ""}`).join("; ") : "Không vắng buổi nào"}</td>
+            <td className="so">{chuaGhi || "–"}</td></tr>;
         })}</tbody>
       </table></div>
-      <p className="rat-nho" style={{ marginTop: 8 }}>Mức tương tác: Ít, Vừa, Tích cực. Cô Ngọc cũng quản lý danh sách lớp và thư của phụ huynh.</p>
+      <p className="rat-nho" style={{ marginTop: 8 }}>Bạn ghi vắng ngày nào thì phòng Tầng 3 hôm ấy không chờ bạn khi mở Soi lại cho cả lớp. Kế hoạch tuần đọc bảng này để biết em vắng buổi nào.</p>
     </div></section>
+    </>
   );
 }
 
