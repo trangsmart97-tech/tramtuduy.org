@@ -25,13 +25,18 @@ insert into public.nhan_su (email, ho_ten, vai, quan_tri) values ('trang@thu','C
 const A = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-A','Bạn A','A','lop5') returning id`))[0].id;
 const B = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-B','Bạn B','B','lop5') returning id`))[0].id;
 await q(`insert into public.gia_dinh (email, hoc_sinh_id, quan_he) values ('bame.a@thu', $1, 'Mẹ')`, [A]);
-// Dòng trùng có sẵn trước migration (như dữ liệu cũ không có khoá): migration giữ một dòng.
+// Dòng trùng có sẵn trước migration (như dữ liệu cũ không có khoá): migration dừng, không tự xoá; cô xoá tay rồi chạy lại.
 await q(`insert into public.chuyen_can (hoc_sinh_id, ngay, co_mat) values ($1,'2026-12-14',true),($1,'2026-12-14',false)`, [B]);
 
 console.log("1. Migration");
+let dung = null;
+try { await db.exec(fs.readFileSync(path.join(mig, MOI), "utf8")); } catch (e) { dung = e.message; }
+kiem(/1 nhóm trùng/.test(dung || "") && (await q(`select count(*)::int n from public.chuyen_can where hoc_sinh_id = $1`, [B]))[0].n === 2,
+  "có dòng trùng: migration dừng, báo số nhóm, không xoá dòng nào", dung);
+await q(`delete from public.chuyen_can where hoc_sinh_id = $1 and co_mat = false`, [B]);
 await db.exec(fs.readFileSync(path.join(mig, MOI), "utf8"));
 await db.exec(fs.readFileSync(path.join(mig, MOI), "utf8"));
-kiem((await q(`select count(*)::int n from public.chuyen_can where hoc_sinh_id = $1`, [B]))[0].n === 1, "dòng trùng cũ còn một dòng; chạy lại được", null);
+kiem((await q(`select count(*)::int n from public.chuyen_can where hoc_sinh_id = $1`, [B]))[0].n === 1, "xoá tay dòng thừa rồi chạy lại được, chạy lần nữa vẫn được", null);
 const idx = (await q(`select indexdef from pg_indexes where tablename = 'chuyen_can'`)).map((r) => r.indexdef).join(" | ");
 kiem(/UNIQUE INDEX chuyen_can_hs_ngay/.test(idx) && !/chuyen_can_hoc_sinh_id_ngay_idx/.test(idx), "khoá duy nhất (hoc_sinh_id, ngay), bỏ chỉ mục cũ", idx);
 const la = async (email) => { await db.exec(`reset role; set request.jwt.claims = '${JSON.stringify(email ? { email } : {})}'; set role ${email ? "authenticated" : "anon"};`); };
