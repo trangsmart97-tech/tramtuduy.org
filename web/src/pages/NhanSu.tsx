@@ -76,16 +76,22 @@ function useTongHop(d: DuLieuLop) {
   return useMemo(() => {
     const baiById = new Map(d.bai.map((b) => [b.id, b]));
     return d.hs.map((h) => {
-      const bai = d.bai.filter((b) => b.hoc_sinh_id === h.id);
+      // QĐ-092 (13/12): "Thực chiến" là tinh thần của khoá, không phải loại bài; bỏ bài loại thuc_chien như hồ sơ (hoSo.ts).
+      const bai = d.bai.filter((b) => b.hoc_sinh_id === h.id && b.loai !== "thuc_chien");
       const ids = new Set(bai.map((b) => b.id));
       // Như hồ sơ ba mẹ (HoSo.tsx): câu Luyện nghe không vào môn, chủ đề; lần làm lại bài nghe đã thấy đáp án (review 12/12 #20).
       const cau = d.cau.filter((c) => ids.has(c.bai_lam_id) && baiById.get(c.bai_lam_id)?.loai !== "nghe");
       const xep = cau.filter((c) => (baiById.get(c.bai_lam_id)?.do_tin_cay ?? 4) <= 2);
-      const tc = bai.filter((b) => b.loai === "thuc_chien").sort((a, b) => a.ngay.localeCompare(b.ngay)).map((b) => Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)));
+      // Tầng 3 theo tuần: cộng điểm lần đầu của mọi phiếu trong tuần (diem là lần đầu).
+      const t3 = new Map<number, { diem: number; toiDa: number }>();
+      for (const b of bai) if (b.loai === "tang3" && b.tuan != null && b.diem != null && b.diem_toi_da) {
+        const g = t3.get(b.tuan) ?? { diem: 0, toiDa: 0 }; g.diem += b.diem; g.toiDa += b.diem_toi_da; t3.set(b.tuan, g);
+      }
+      const tc = [...t3].sort((a, b) => a[0] - b[0]).map(([tuan, g]) => ({ tuan, p: Math.round((100 * g.diem) / g.toiDa) }));
       const moc = bai.find((b) => b.loai === "moc");
       const nhom = gomTheo(xep, (c) => c.nhom_mon);
       const kq = tinhChuDe(d.chuDe, bai, cau, h.la_mau ? NGAY_XET_MAU : homNayVN());
-      const giam2 = tc.length >= 3 && tc[tc.length - 1] < tc[tc.length - 2] && tc[tc.length - 2] < tc[tc.length - 3];
+      const giam2 = tc.length >= 3 && tc[tc.length - 1].p < tc[tc.length - 2].p && tc[tc.length - 2].p < tc[tc.length - 3].p;
       return { h, tc, moc: moc ? Math.round((100 * (moc.diem ?? 0)) / (moc.diem_toi_da ?? 1)) : null, nhom, vung: kq.filter((k) => k.tt === "vung").length, giam2, cau: xep };
     });
   }, [d]);
@@ -102,22 +108,22 @@ function TongQuan({ d }: { d: DuLieuLop }) {
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Cả lớp</h2><span className="nguon">{d.hs.length} bạn · {choDuyet.length} báo cáo tuần chờ cô duyệt</span></div>
         <div className="bang-bao"><table>
-          <thead><tr><th>Học sinh</th>{NHOM_MON.map((n) => <th key={n} className="so">{n}</th>)}<th className="so">Mốc 1</th><th>Thực chiến các tuần</th><th className="so">Trạm vững</th><th>Báo cáo</th></tr></thead>
+          <thead><tr><th>Học sinh</th>{NHOM_MON.map((n) => <th key={n} className="so">{n}</th>)}<th className="so">Mốc 1</th><th>Tầng 3 các tuần</th><th className="so">Trạm vững</th><th>Báo cáo</th></tr></thead>
           <tbody>{th.map((t) => {
             const nhap = choDuyet.find((b) => b.hoc_sinh_id === t.h.id);
             return (
               <tr key={t.h.id}>
-                <td><Link to={`/ho-so/${t.h.id}`}><strong>{t.h.ho_ten}</strong></Link>{t.giam2 && <div className="rat-nho" style={{ color: "var(--tt-on)" }}>↓ Thực chiến giảm hai lần liền</div>}</td>
+                <td><Link to={`/ho-so/${t.h.id}`}><strong>{t.h.ho_ten}</strong></Link>{t.giam2 && <div className="rat-nho" style={{ color: "var(--tt-on)" }}>↓ Tầng 3 giảm hai tuần liền</div>}</td>
                 {NHOM_MON.map((n) => { const g = t.nhom.get(n); const p = g ? phanTram(g.dung, g.n) : 0; return <td key={n} className="so" style={{ color: p < 70 ? "var(--tt-on)" : undefined, fontWeight: p < 70 ? 700 : 400 }}>{p}%</td>; })}
                 <td className="so">{t.moc ?? "–"}</td>
-                <td className="nho">{t.tc.join(" · ")}</td>
+                <td className="nho">{t.tc.map((g) => `T${g.tuan}: ${g.p}`).join(" · ")}</td>
                 <td className="so">{t.vung}</td>
                 <td>{nhap ? <Link to={`/ho-so/${t.h.id}/bao-cao/${nhap.tuan}`}>Duyệt tuần {nhap.tuan}</Link> : <span className="rat-nho">Đã gửi</span>}</td>
               </tr>
             );
           })}</tbody>
         </table></div>
-        <p className="rat-nho" style={{ marginTop: 8 }}>Số in đỏ: dưới 70%. Theo khung, nhóm môn cả lớp dưới 70% được tăng phần ở câu Khởi động, Thực chiến và phần ở nhà của chu kỳ sau.</p>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Số in đỏ: dưới 70%. Theo khung, nhóm môn cả lớp dưới 70% được tăng phần ở câu Khởi động, Tầng 3 và phần ở nhà của chu kỳ sau. Tầng 3 các tuần: điểm lần đầu của các phiếu trong tuần, tính trên thang 100.</p>
       </div></section>
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Trạm cả lớp còn yếu</h2><span className="nguon">Đưa vào câu Khởi động hai tuần tới và tuần tổng ôn</span></div>
@@ -192,7 +198,7 @@ function Coach({ d }: { d: DuLieuLop }) {
   const tu = new Date(Date.parse(cuoi) - 6 * 86400000).toISOString().slice(0, 10);
   const canhBao = th.map((t) => {
     const ly: string[] = [];
-    if (t.giam2) ly.push(`Điểm Thực chiến giảm hai lần liền: ${t.tc.slice(-3).join(", ")}`);
+    if (t.giam2) ly.push(`Điểm Tầng 3 giảm hai tuần liền: ${t.tc.slice(-3).map((g) => `tuần ${g.tuan}: ${g.p}`).join(", ")}`);
     const cc = d.cc.filter((c) => c.hoc_sinh_id === t.h.id && c.ngay >= tu);
     const it = cc.filter((c) => c.tuong_tac === 1).length; const vang = cc.filter((c) => !c.co_mat).length;
     if (it >= 2) ly.push(`Tương tác mức “Ít” ở ${it} buổi trong tuần`);

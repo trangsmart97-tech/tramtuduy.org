@@ -203,8 +203,8 @@ for h in HS:
     h["_tc"] = tc_diem
     # Ghi chú coach
     if h["sut"]:
-        coach_rows.append((uid(hid, "coach", 1), hid, dt.date(2027, 1, 24), "Điểm Thực chiến giảm hai tuần liền; cô Ngọc ghi nhận con mệt cuối buổi tối.",
-                           "Gọi phụ huynh trao đổi giờ ngủ; tạm giảm phần ở nhà còn 25 phút trong một tuần; theo dõi lại sau Thực chiến tuần 7.", True))
+        coach_rows.append((uid(hid, "coach", 1), hid, dt.date(2027, 1, 24), "Điểm Tầng 3 giảm hai tuần liền; cô Ngọc ghi nhận con mệt cuối buổi tối.",
+                           "Gọi phụ huynh trao đổi giờ ngủ; tạm giảm phần ở nhà còn 25 phút trong một tuần; theo dõi lại sau Tầng 3 tuần 7.", True))
     if h["ma"] == "MAU-01":
         coach_rows.append((uid(hid, "coach", 2), hid, dt.date(2027, 1, 10), "Sau Mốc 1: con mất điểm Toán chủ yếu vì tính sai, không phải vì chưa hiểu.",
                            "Tập thói quen soát bài ba phút cuối; mỗi bài Toán ghi một dòng “Con kiểm tra lại bằng cách…”.", True))
