@@ -5,7 +5,7 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 import { SQL_PHONG_THI, soPhongThi } from "../ho-so/tinh-phong-thi.mjs";
 const KHO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const MOI = ["20261221000001_g12_phong_thi_diem_kt.sql", "20261221000002_diem_kt_tuan_1.sql", "20261221000003_g10_lam_lai_ho_so.sql", "20261221000004_diem_kt_tuan_2.sql"];
+const MOI = ["20261221000001_g12_phong_thi_diem_kt.sql", "20261221000002_diem_kt_tuan_1.sql", "20261221000003_g10_lam_lai_ho_so.sql", "20261221000004_diem_kt_tuan_2.sql", "20261221000006_diem_kt_tuan_3.sql"];
 const db = new PGlite({ extensions: { pgcrypto } });
 let hong = 0, dat = 0;
 const kiem = (dk, ten, chi) => { if (dk) { dat++; console.log("  ĐẠT:", ten); } else { hong++; console.log("  HỎNG:", ten, JSON.stringify(chi)); } };
@@ -226,6 +226,37 @@ console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp �
   const tt = b2 && Object.fromEntries(b2.diem.map((d) => [d.ma, d.tt]));
   kiem(tt && tt["DL02.1"] === "dang" && b2.diem.find((d) => d.ma === "DL02.1").nheTay === true && tt["DL02.2"] === "can" && tt["DL01.3"] === "dang",
     "Dũng sai cả t5, t6: DL02.1 (nhẹ tay) là Đang nắm, không vào Cần gỡ; DL02.2 sai hết vẫn Cần gỡ", tt);
+  }
+}
+
+console.log("14. Tuần 3 (đề soạn lại giữ mã, đổi câu): 000006 chạy trước lần đăng bản mới thì không gắn; sau khi đăng thì gắn");
+{
+  const G3 = [process.env.THU_DE_TUAN_3, ...["..", "../..", "../../.."].map((x) => path.join(KHO, x, "11 TRUYỀN THÔNG/THIẾT KẾ LẠI WEBSITE/LUYEN DE HOC SINH/do-phu-tang3/soan-lai/tuan-3"))]
+    .find((x) => x && fs.existsSync(path.join(x, "tang3-tuan-3-toan-2.dapan.json")));
+  if (!G3) console.log("  BỎ QUA mục 14: không thấy tệp đề tuần 3 (đặt THU_DE_TUAN_3=<thư mục soan-lai/tuan-3>).");
+  else {
+    const T3 = "tang3-tuan-3-toan-2", M6 = fs.readFileSync(path.join(mig, "20261221000006_diem_kt_tuan_3.sql"), "utf8");
+    const moi = JSON.parse(fs.readFileSync(path.join(G3, T3 + ".dapan.json"), "utf8")), moiDe = JSON.parse(fs.readFileSync(path.join(G3, T3 + ".json"), "utf8"));
+    // Bản cũ trên kho: thêm câu t3c10, đáp án câu đầu khác.
+    const cu = JSON.parse(JSON.stringify(moi.cau)); for (const c of Object.values(cu)) delete c.diemKT;
+    cu.t3c10 = { loai: "chon", dung: 0, diem: 1 }; const k0 = Object.keys(moi.cau)[0]; cu[k0] = { ...cu[k0], dung: 99, dapAn: ["sai"] };
+    await taoDe(T3, "tang3", { phan: [] }, { cau: cu });
+    await db.exec(M6);
+    const sau1 = (await q(`select d.noi_dung ? 'diemKT' co, (select count(*)::int from jsonb_each(a.noi_dung->'cau') t where t.value ? 'diemKT') n
+      from public.de_thi d join public.dap_an_de a on a.ma_de = d.ma where d.ma = $1`, [T3]))[0];
+    kiem(!sau1.co && sau1.n === 0, "trước lần đăng bản mới (đề cũ 10 câu): không gắn điểm nào", sau1);
+    // Đăng bản mới từ tệp chưa mang diemKT (giả lập), rồi chạy lại 000006.
+    const moiKhong = JSON.parse(JSON.stringify(moi.cau)); for (const c of Object.values(moiKhong)) delete c.diemKT;
+    const deKhong = { ...moiDe }; delete deKhong.diemKT; delete deKhong.ma; delete deKhong.tieuDe; delete deKhong.dongDe;
+    await q(`update public.de_thi set noi_dung = $2 where ma = $1`, [T3, deKhong]);
+    await q(`update public.dap_an_de set noi_dung = $2 where ma_de = $1`, [T3, { cau: moiKhong }]);
+    await db.exec(M6); await db.exec(M6);
+    const sau2 = (await q(`select jsonb_array_length(d.noi_dung->'diemKT') dm, (select count(*)::int from jsonb_each(a.noi_dung->'cau') t where t.value ? 'diemKT') n,
+      (select count(*)::int from jsonb_each(a.noi_dung->'cau')) tong from public.de_thi d join public.dap_an_de a on a.ma_de = d.ma where d.ma = $1`, [T3]))[0];
+    kiem(sau2.dm === moiDe.diemKT.length && sau2.n === sau2.tong && sau2.tong === 9, "sau khi đăng bản mới (9 câu): gắn đủ danh mục và mọi câu", sau2);
+    const daMoi = (await q(`select noi_dung d from public.dap_an_de where ma_de = $1`, [T3]))[0].d;
+    kiem(Object.entries(moi.cau).every(([k, c]) => JSON.stringify(daMoi.cau[k].diemKT) === JSON.stringify(c.diemKT) && daMoi.cau[k].dung === c.dung),
+      "mã điểm từng câu đúng như tệp soạn lại; đáp án giữ nguyên", null);
   }
 }
 

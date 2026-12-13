@@ -51,6 +51,8 @@ Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
 - Tuần đã đăng chưa có diemKT: `python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tuan-n.json> <tệp .sql> [--nhe MA]` sinh migration chỉ thêm khoá.
   Điểm đọc nhẹ tay (`nheTay`, ví dụ DL02.1 tuần 2): đăng lại đề bằng dang_de ghi đè cả đáp án, nên chạy migration tuần SAU lần đăng lại
   cuối cùng, hoặc để `"nheTay": true` sẵn trong danhMuc của tệp nguồn.
+  Đề soạn lại giữ mã mà đổi câu (tuần 3): thêm `--khop <thư mục soan-lai/tuan-n>`; migration chỉ gắn vào đề có đáp án khớp bản mới từng câu,
+  nên chạy trước lần đăng thì không gắn nhầm (`20261221000006_diem_kt_tuan_3.sql`; tệp đề tuần 3 đã mang sẵn diemKT, migration là dự phòng).
 - Thử: `node cong-cu/luyen-de/thu_g12.mjs` (PGlite).
 
 ## Ảnh chụp tiến trình (G11, QĐ-097; chạy trên máy chủ, QĐ-099)
