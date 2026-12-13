@@ -65,6 +65,36 @@ const ls = (p) => { try { return fs.readdirSync(path.join(DU_AN, p)).filter((f) 
 const L = [];
 const t0 = new Date();
 L.push(`# BẢNG SỰ THẬT — ${homNay.split("-").reverse().join("/")} (chạy lúc ${gio(t0)})`);
+// Dòng đầu: lần đối chiếu hồ sơ gần nhất (G5, QĐ-099). Máy chủ chạy mỗi giờ (bảng noi_bo.doi_chieu_lan); máy cô ghi
+// "DOI CHIEU GAN NHAT.md" mỗi lần chạy hay kéo bản máy chủ về. Lấy lần mới hơn; quá 26 giờ thì điều phối báo cô.
+{
+  const ds = [];   // [{ms, nguon, chu}]
+  const co = sql(`select to_regclass('noi_bo.doi_chieu_lan') is not null as co`);
+  if (co && co[0] && co[0].co === true) {
+    const r = sql(`select extract(epoch from luc) * 1000 as ms, so_hs, so_lech from noi_bo.doi_chieu_lan
+      where nguon = 'may_chu' and loi is null order by luc desc limit 1`);
+    if (r && r[0]) ds.push({ ms: Number(r[0].ms), nguon: "máy chủ, mỗi giờ; nguồn: Supabase noi_bo.doi_chieu_lan",
+      chu: `${r[0].so_hs} học sinh, ${Number(r[0].so_lech) === 0 ? "khớp 100%" : r[0].so_lech + " chỗ lệch"}` });
+  }
+  const BST = "00 ĐIỀU PHỐI/BẢNG SỰ THẬT";
+  try {
+    const t = fs.readFileSync(path.join(DU_AN, BST, "DOI CHIEU GAN NHAT.md"), "utf8");
+    const m = /luc=(\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(t), k = /: ([^.]*(khớp 100%|chỗ lệch))/.exec(t);
+    if (m) ds.push({ ms: Date.parse(`${m[1]}T${m[2]}:00+07:00`), nguon: `máy cô; nguồn: ${BST}/DOI CHIEU GAN NHAT.md`, chu: k ? k[1] : "" });
+  } catch { /* chưa có tệp */ }
+  const cu = (ls(BST) || []).filter((f) => /^DOI CHIEU HO SO \d{4}-\d\d-\d\d\.md$/.test(f)).sort().pop();
+  if (cu && !ds.some((d) => d.nguon.startsWith("máy cô"))) {
+    const t = fs.readFileSync(path.join(DU_AN, BST, cu), "utf8"), g = /Giờ kiểm: (\d\d:\d\d)/.exec(t), k = /\*\*(\d+ học sinh, [^*]+)\*\*/.exec(t);
+    if (g) ds.push({ ms: Date.parse(`${cu.slice(16, 26)}T${g[1]}:00+07:00`), nguon: `máy cô; nguồn: ${BST}/${cu}`, chu: k ? k[1] : "" });
+  }
+  const moi = ds.sort((a, b) => b.ms - a.ms)[0];
+  if (!moi) L.push(`**Đối chiếu gần nhất: chưa thấy lần nào. Điều phối báo cô.** [${gio(t0)}]`);
+  else {
+    const gioTruoc = (t0 - moi.ms) / 3600e3;
+    L.push(`Đối chiếu gần nhất lúc ${ngayGio(new Date(moi.ms))} (${moi.nguon}): ${moi.chu}.` +
+      (gioTruoc > 26 ? ` **Đã quá 26 giờ (${Math.floor(gioTruoc)} giờ) chưa đối chiếu: điều phối báo cô.**` : "") + ` [${gio(t0)}]`);
+  }
+}
 L.push(`Tạo bằng \`cong-tramtuduy/cong-cu/bang-su-that/tao.mjs\`, chỉ đọc. Giờ Việt Nam. [giờ] = lúc kiểm nguồn đó.`);
 
 // 1. Học sinh và tài khoản

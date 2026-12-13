@@ -1,16 +1,38 @@
 # Công cụ hồ sơ
 
-`doi-chieu.mjs`: đối chiếu mọi số trên hồ sơ học tập (hàm `ld_ho_so`, `ld_dau_vao`) với bảng bài làm thật
-(`bai_lam`, `cau_tra_loi`, `cham_tay`, `dap_an_de`, `ld_bac_chu_de`). Chỉ đọc. QĐ-082 điều 5.
+Đối chiếu mọi số trên hồ sơ học tập với bảng bài làm thật (QĐ-082 điều 5). Chỉ đọc.
 
-- `node cong-cu/ho-so/doi-chieu.mjs`: đối chiếu hồ sơ trên web thật (gọi hàm như trang web gọi).
-- `node cong-cu/ho-so/doi-chieu.mjs --ban-moi`: chạy thử bản hàm trong migration mới nhất của hồ sơ (`20261219000002`) trước khi áp.
-- Bài viết và kỹ năng viết (G9): `tinh-viet.mjs` tính lại `baiViet`, `kyNangViet` từ `viet_bai`, `viet_muc`, `cham_tay`, `luot_thi`
-  (chỉ bài cô Trang đã duyệt) rồi so. Kho chưa có Sổ kỹ năng viết, hoặc hàm đang chạy chưa trả hai khối này, thì báo cáo ghi chú và bỏ qua phần này.
-  Thử trên PGlite: `node cong-cu/luyen-de/thu_ho_so_ky_nang_viet.mjs .`
-- Kết quả ghi vào `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md`; lệch thì thoát mã 1.
-- Cần: Supabase CLI đã đăng nhập trên máy cô (`supabase db query --read-only`), Node 18+.
+**Một bản mã, hai nơi chạy (G5, QĐ-099):** phần tính và so ở `supabase/functions/_shared/ho-so/doi-chieu-loi.mjs`
+(cùng `tinh-viet.mjs`, `tinh-tu-vung.mjs` trong thư mục đó; `cong-cu/ho-so/tinh-*.mjs` chỉ là tệp chuyển tiếp).
+- **Máy chủ, mỗi giờ:** pg_cron (phút 5) → `noi_bo.doi_chieu_goi()` → Edge Function `doi-chieu-ho-so` → một dòng trong
+  `noi_bo.doi_chieu_lan` (báo cáo + tóm tắt, không có mã học sinh, giữ 30 ngày). Máy cô tắt vẫn chạy.
+- **Máy cô:** `doi-chieu.mjs` (đọc bằng Supabase CLI, giao dịch chỉ đọc).
 
-Hẹn giờ 23:00 mỗi đêm trên máy cô (máy cần bật):
-`~/Library/LaunchAgents/org.tramtuduy.doi-chieu-ho-so.plist` chạy `~/.local/bin/doi-chieu-ho-so.sh`, nhật ký ở
-`~/Library/Logs/doi-chieu-ho-so.log`. Tắt: `launchctl bootout gui/$(id -u)/org.tramtuduy.doi-chieu-ho-so`.
+Phần so: bậc chủ đề, kỹ năng, từng chủ đề, bài Tầng 3 trong 7 ngày, chỗ cần gỡ, Đề đầu vào, bài gốc, bài viết và kỹ năng viết (G9),
+Từ vựng (G3); G4: bậc năm việc nghe (so `ln_doi_tai`), thẻ Mốc và thi thử (so `ld_moc`). Cốt lõi (G2) do phiên Hồ sơ B thêm.
+Phần "Cần cô để ý" (không tính là lệch): câu chờ cô chấm quá 2 ngày, bài viết chờ chấm hay duyệt kỹ năng quá 2 ngày,
+lượt làm bài bắt đầu quá 3 giờ mà chưa nộp.
+
+## Chạy trên máy cô
+- `node cong-cu/ho-so/doi-chieu.mjs`: đối chiếu ngay trên máy cô.
+- `node cong-cu/ho-so/doi-chieu.mjs --tu-dong`: lấy bản máy chủ nếu chạy trong 2 giờ qua; không thì tự đối chiếu.
+- `node cong-cu/ho-so/doi-chieu.mjs --ban-moi`: chạy thử bản hàm trong migration mới nhất của hồ sơ trước khi áp.
+- Thêm `--khong-ghi` để chỉ in ra màn hình.
+- Kết quả: `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md` và `DOI CHIEU GAN NHAT.md` (một dòng);
+  Bảng sự thật (`cong-cu/bang-su-that/tao.mjs`) ghi ở dòng đầu "Đối chiếu gần nhất lúc…", quá 26 giờ thì điều phối báo cô.
+- Hẹn giờ: `may-co/doi-chieu-ho-so.sh` (chép vào `~/.local/bin/`) và `may-co/org.tramtuduy.doi-chieu-ho-so.plist`
+  (chép vào `~/Library/LaunchAgents/`): 23:00 mỗi đêm và mỗi lần mở máy. Nhật ký `~/Library/Logs/doi-chieu-ho-so.log`.
+  Tắt: `launchctl bootout gui/$(id -u)/org.tramtuduy.doi-chieu-ho-so`.
+- Thử trên PGlite: `cd cong-cu/luyen-de && node thu_doi_chieu_may_chu.mjs ../..` (G4, G5) và `node thu_ho_so_ky_nang_viet.mjs ../..` (G9).
+
+## Máy chủ: việc cô làm một lần (sau khi Review mã 2 đẩy nhánh lên main)
+Chạy trong thư mục `cong-tramtuduy`, lần lượt:
+1. Đặt bí mật (máy tự sinh, không hiện ra màn hình, cùng một giá trị vào hai nơi):
+   `K=$(openssl rand -hex 32) && supabase secrets set --project-ref pqildzyhzpudfkjinhyx DOI_CHIEU_KHOA=$K && printf "select vault.create_secret('%s', 'doi_chieu_khoa');" $K > /tmp/k.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/k.sql >/dev/null && rm /tmp/k.sql && unset K && echo "Đã đặt bí mật"`
+2. Đẩy Edge Function: `supabase functions deploy doi-chieu-ho-so --project-ref pqildzyhzpudfkjinhyx --no-verify-jwt --use-api`
+3. Áp migration (bật pg_cron, tạo bảng, hẹn giờ): `supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f supabase/migrations/20261220100001_doi_chieu_may_chu.sql`
+4. Gọi thử một lần: `printf "select noi_bo.doi_chieu_goi();" > /tmp/g.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/g.sql && rm /tmp/g.sql`
+
+Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
+`printf "select luc, so_hs, so_lech, so_de_y, loi from noi_bo.doi_chieu_lan order by luc desc limit 1; select jobname, schedule, active from cron.job;" > /tmp/x.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --read-only -f /tmp/x.sql && rm /tmp/x.sql`
+→ một dòng mới, `loi` trống, `so_hs` = 9; hẹn giờ `doi-chieu-ho-so` `5 * * * *` `true`.

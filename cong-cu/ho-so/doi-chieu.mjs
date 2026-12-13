@@ -1,24 +1,26 @@
 #!/usr/bin/env node
-// Đối chiếu hồ sơ học tập với bảng bài làm thật trên Supabase (QĐ-082 điều 5, cô Trang 11/12/2026).
+// Đối chiếu hồ sơ học tập với bảng bài làm thật trên Supabase (QĐ-082 điều 5, cô Trang 11/12/2026), bản chạy trên máy cô.
 //
-// Mỗi số trên hồ sơ (trang Ba mẹ xem và Hành trình) đọc từ hàm public.ld_ho_so (cùng ld_dau_vao cho Đề đầu vào).
-// Công cụ này tính lại từng số thẳng từ các bảng gốc (bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de)
-// bằng mã JavaScript riêng, không dùng hàm ld_*, rồi so từng số. Bài viết và kỹ năng viết (G9): tinh-viet.mjs. Từ vựng (G3, tv_ho_so): tinh-tu-vung.mjs. Chỉ đọc: mọi câu SQL chạy trong giao dịch chỉ đọc.
+// Phần tính và so nằm ở supabase/functions/_shared/ho-so/doi-chieu-loi.mjs, dùng chung với Edge Function doi-chieu-ho-so
+// (pg_cron gọi mỗi giờ, máy cô tắt vẫn chạy; G5, QĐ-099). Công cụ này chỉ lo phần của máy cô:
+// đọc kho bằng Supabase CLI (giao dịch chỉ đọc), gọi hàm hồ sơ như trang web gọi, ghi báo cáo vào BẢNG SỰ THẬT.
 //
-// Chạy:  node cong-cu/ho-so/doi-chieu.mjs              (đối chiếu hàm đang chạy trên web thật)
+// Chạy:  node cong-cu/ho-so/doi-chieu.mjs              (đối chiếu hàm đang chạy trên web thật, ngay trên máy cô)
+//        node cong-cu/ho-so/doi-chieu.mjs --tu-dong    (hẹn giờ và khi mở máy: lấy bản máy chủ vừa chạy nếu còn mới
+//                                                       trong 2 giờ; máy chủ chưa chạy hay đã cũ thì tự đối chiếu trên máy cô)
 //        node cong-cu/ho-so/doi-chieu.mjs --ban-moi    (đối chiếu bản hàm trong migration mới nhất của hồ sơ, chưa áp)
 //        thêm --khong-ghi để chỉ in ra màn hình.
-// Kết quả: 00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md (mỗi lần chạy ghi đè bản của ngày đó).
+// Kết quả: 00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md (mỗi lần chạy ghi đè bản của ngày đó)
+//          và 00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU GAN NHAT.md (một dòng: lần đối chiếu gần nhất, Bảng sự thật đọc dòng này).
 // Mã học sinh (đường dẫn riêng) chỉ dùng để gọi hồ sơ như trang web gọi (Supabase của Trạm), không in, không ghi ra tệp.
-// Hẹn giờ: 23:00 mỗi đêm (launchd, xem cong-cu/ho-so/README.md).
+// Hẹn giờ: launchd 23:00 mỗi đêm và mỗi lần mở máy (xem cong-cu/ho-so/README.md).
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
-import { SQL_VIET, tinhViet, soViet } from "./tinh-viet.mjs";
-import { SQL_TU_VUNG, soTuVung } from "./tinh-tu-vung.mjs";
+import { chayDoiChieu, baoCao, gioVN } from "../../supabase/functions/_shared/ho-so/doi-chieu-loi.mjs";
 
 const DU_AN = "pqildzyhzpudfkjinhyx";
 const DAY = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +30,7 @@ const TEN_MIG = "20261219000002_ho_so_ky_nang_viet.sql";
 const MIGRATION = join(KHO, "supabase/migrations", TEN_MIG);
 const args = new Set(process.argv.slice(2));
 const BAN_MOI = args.has("--ban-moi");
+const MOI_TRONG_GIO = 2;   // --tu-dong: bản máy chủ chạy trong 2 giờ qua thì dùng luôn
 
 function timThuMucGoc() {
   // Thư mục "DỰ ÁN TÀI LIỆU LUYỆN THI TRẦN ĐẠI NGHĨA": đi lên tới khi gặp "00 ĐIỀU PHỐI".
@@ -36,7 +39,7 @@ function timThuMucGoc() {
   throw new Error("Không tìm thấy thư mục 00 ĐIỀU PHỐI phía trên " + KHO);
 }
 
-function chayDoc(sql) {
+export function chayDoc(sql) {
   const tm = mkdtempSync(join(tmpdir(), "doi-chieu-"));
   const f = join(tm, "q.sql");
   writeFileSync(f, sql);
@@ -48,7 +51,7 @@ function chayDoc(sql) {
     // Chạy từ hẹn giờ: in ra một mảng JSON. Chạy trong phiên Claude: in {"rows": [...]} hoặc {"error": ...}.
     const i = ra.search(/[[{]/);
     if (i < 0) throw new Error("supabase db query không trả dữ liệu: " + ra.slice(0, 300));
-    const j = JSON.parse(ra.slice(i));
+    const j = JSON.parse(ra.slice(i, ra.lastIndexOf(ra[i] === "[" ? "]" : "}") + 1));
     if (Array.isArray(j)) return j;
     if (j.error) throw new Error(j.error.message);
     return j.rows;
@@ -84,27 +87,6 @@ export function bieuThucBanMoi() {
   return "(" + b + ")";
 }
 
-const sqlChinh = (CO_VIET, CO_TV = false) => `
-with ds as (
-  select distinct on (hs.id) hs.*, m.ma from public.hoc_sinh hs join public.ma_thi m on m.hoc_sinh_id = hs.id
-  where not hs.la_mau and hs.dang_hoc order by hs.id, m.ma
-)
-select hs.ma_hs, hs.ho_ten, hs.ma,
-  ${BAN_MOI ? bieuThucBanMoi() : "null"} as hoso,
-  (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'loai', b.loai, 'ma_bai', b.ma_bai, 'ten', b.ten_bai, 'ngay', b.ngay, 'luc', b.tao_luc,
-     'cau', (select coalesce(jsonb_agg(jsonb_build_object('ma', c.ma_cau, 'mon', c.nhom_mon, 'cd', c.ma_chu_de, 'kn', c.ma_ky_nang,
-               'dung', c.dung, 'chac', c.chac, 'diem', c.diem, 'toi', c.diem_toi_da,
-               'kieu', d.noi_dung->'cau'->c.ma_cau->>'loai',
-               'tay', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.ma_cau = c.ma_cau),
-               'cho', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.ma_cau = c.ma_cau and t.diem is null))), '[]')
-             from public.cau_tra_loi c left join public.dap_an_de d on d.ma_de = b.ma_bai where c.bai_lam_id = b.id))), '[]')
-   from public.bai_lam b where b.hoc_sinh_id = hs.id) as goc,
-  (select coalesce(jsonb_object_agg(x.ma_chu_de, x.bac), '{}') from public.ld_bac_chu_de x where x.hoc_sinh_id = hs.id) as bac_goc,
-  ${CO_VIET ? SQL_VIET("hs.id") : "null"} as viet,
-  ${CO_TV ? SQL_TU_VUNG("hs.id") : "null"} as tv_goc,
-  to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') as luc_kiem
-from ds hs order by hs.ma_hs`;
-
 // Gọi hồ sơ đúng như trang web gọi: hàm RPC qua khoá công khai (publishable) của trang luyende.
 let CH = null;
 async function cauHinh() {
@@ -123,162 +105,47 @@ async function goiRpc(ham, ma) {
   return j;
 }
 
-// ---------- Tính lại từ bảng gốc ----------
-const LOAI_TINH = ["tang3", "moc", "thuc_chien", "dau_vao"], LOAI_HOC = ["tang3", "moc", "thuc_chien"];
-// Đúng/sai sau khi cô chấm (cùng luật với trang kết quả Đề đầu vào, Mốc).
-function dungSauCham(c) {
-  if (c.dung !== null && c.dung !== undefined) return c.dung;
-  if (c.tay > 0 && c.cho === 0 && !["viet", "tuluan"].includes(c.kieu || "")) return Number(c.diem ?? 0) >= Number(c.toi ?? 0);
-  return null;
-}
-const tenGon = (t) => String(t ?? "").replace(/^Tầng 3 THỬ \(kiểm định\): /, "").replace(/, Tầng 3:.*$/, "");
-const so = (ma) => { const m = /(\d+)$/.exec(ma); return m ? +m[1] : null; };
-function ngayVN(d = new Date()) { return new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10); }
-const truNgay = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") - n * 864e5).toISOString().slice(0, 10);
-
-function tinhLai(r) {
-  const nay = ngayVN();
-  const cau = [];
-  for (const b of r.goc) for (const c of b.cau) cau.push({ ...c, dung: dungSauCham(c), bai: b.id, loai: b.loai, ten: b.ten, ngay: b.ngay, luc: b.luc });
-  const tinh = cau.filter((c) => LOAI_TINH.includes(c.loai) && c.dung !== null);
-  const hoc = new Set(cau.filter((c) => LOAI_HOC.includes(c.loai) && c.cd).map((c) => c.cd));
-  const bac = Object.fromEntries(Object.entries(r.bac_goc).filter(([k]) => hoc.has(k)));
-  const dem = (ds) => [ds.filter((c) => c.dung).length, ds.length];
-  const nhom = (ds, f) => { const m = new Map(); for (const c of ds) { const k = f(c); if (k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(c); } return m; };
-  const kyNang = Object.fromEntries([...nhom(tinh, (c) => c.kn)].map(([k, ds]) => [k, dem(ds)]));
-  const cdBai = {};
-  for (const [cd, ds] of nhom(tinh, (c) => c.cd)) {
-    cdBai[cd] = [...nhom(ds, (c) => c.bai)].map(([id, x]) => ({ id: id.slice(0, 8), ten: tenGon(x[0].ten), ngay: x[0].ngay, luc: x[0].luc, so: dem(x) }))
-      .sort((a, b) => (a.ngay + a.luc).localeCompare(b.ngay + b.luc));
-  }
-  const baiTuan = [...nhom(tinh.filter((c) => c.loai === "tang3" && c.ngay > truNgay(nay, 7)), (c) => c.bai)]
-    .map(([id, x]) => ({ id: id.slice(0, 8), ten: tenGon(x[0].ten), so: dem(x) }));
-  const nghen = {};
-  for (const [cd, ds] of nhom(tinh.filter((c) => hoc.has(c.cd)), (c) => c.cd)) {
-    const moi = ds.reduce((a, c) => ((c.ngay + c.luc) > (a.ngay + a.luc) ? c : a));
-    const x = ds.filter((c) => c.bai === moi.bai);
-    const [d, t] = dem(x), cs = x.filter((c) => !c.dung && c.chac === "chac").length;
-    if (cs >= 2 || (t >= 3 && d * 3 <= t)) nghen[cd] = { loai: cs >= 2 ? "cs" : "kt", dung: d, tong: t, id: moi.bai.slice(0, 8) };
-  }
-  const baiGoc = r.goc.filter((b) => [...LOAI_TINH, "nghe"].includes(b.loai))
-    .map((b) => ({ id: b.id.slice(0, 8), loai: b.loai, ten: tenGon(b.ten), soCau: b.cau.length, dung: b.cau.map((c) => [c.ma, dungSauCham(c)]) }));
-  const dvBai = r.goc.filter((b) => b.loai === "dau_vao").sort((a, b) => b.luc.localeCompare(a.luc))[0];
-  const dauVao = dvBai ? Object.fromEntries([...nhom(dvBai.cau.map((c) => ({ ...c, dung: dungSauCham(c) })).filter((c) => c.dung !== null), (c) => c.mon)].map(([m, ds]) => [m, dem(ds)])) : null;
-  return { hoc, bac, kyNang, cdBai, baiTuan, nghen, baiGoc, dauVao, soCau: cau.length };
-}
-
-// ---------- So từng số ----------
-function doiChieu(r) {
-  const k = tinhLai(r), h = r.hoso || {}, lech = [], ghi = (cho, web, that) => lech.push({ cho, web, that });
-  const s = (x) => JSON.stringify(x);
-  // Bậc chủ đề
-  const bWeb = h.bac || {};
-  for (const cd of new Set([...Object.keys(bWeb), ...Object.keys(k.bac)])) {
-    if (!(cd in k.bac)) ghi(`Bậc chủ đề ${cd}`, `bậc ${bWeb[cd]}`, k.hoc.has(cd) ? "không có dòng bậc" : "chưa có bài học nào của chủ đề này (chỉ có Đề đầu vào)");
-    else if (!(cd in bWeb)) ghi(`Bậc chủ đề ${cd}`, "không hiện", `bậc ${k.bac[cd]}`);
-    else if (bWeb[cd] !== k.bac[cd]) ghi(`Bậc chủ đề ${cd}`, `bậc ${bWeb[cd]}`, `bậc ${k.bac[cd]}`);
-  }
-  for (const cd of k.hoc) if (!(cd in r.bac_goc)) ghi(`Bậc chủ đề ${cd}`, "—", "đã có bài học mà bảng ld_bac_chu_de chưa có dòng");
-  // Kỹ năng
-  const kWeb = h.kyNang || {};
-  for (const kn of new Set([...Object.keys(kWeb), ...Object.keys(k.kyNang)]))
-    if (s(kWeb[kn] ?? null) !== s(k.kyNang[kn] ?? null)) ghi(`Kỹ năng ${kn}`, kWeb[kn] ? `${kWeb[kn][0]} trên ${kWeb[kn][1]} câu` : "không hiện", k.kyNang[kn] ? `${k.kyNang[kn][0]} trên ${k.kyNang[kn][1]} câu` : "không có câu");
-  // Từng chủ đề, từng bài
-  const cWeb = h.cdBai || {};
-  for (const cd of new Set([...Object.keys(cWeb), ...Object.keys(k.cdBai)])) {
-    const a = (cWeb[cd] || []).map((x) => `${x[0]}: ${x[2]} trên ${x[3]}`), b = (k.cdBai[cd] || []).map((x) => `${x.ten}: ${x.so[0]} trên ${x.so[1]}`);
-    if (s(a) !== s(b)) ghi(`Các lần gặp chủ đề ${cd}`, a.join("; ") || "không hiện", b.join("; ") || "không có câu");
-  }
-  // Bài tuần này
-  const tWeb = (h.baiTuan || []).map((x) => `${x.ten}: ${x.dung} trên ${x.tong}`).sort(), tThat = k.baiTuan.map((x) => `${x.ten}: ${x.so[0]} trên ${x.so[1]}`).sort();
-  if (s(tWeb) !== s(tThat)) ghi("Bài Tầng 3 trong 7 ngày", tWeb.join("; ") || "không có", tThat.join("; ") || "không có");
-  // Chỗ cần gỡ
-  const nWeb = h.nghen || {};
-  for (const cd of new Set([...Object.keys(nWeb), ...Object.keys(k.nghen)])) {
-    const a = nWeb[cd] ? `${nWeb[cd].loai} ${nWeb[cd].dung} trên ${nWeb[cd].tong}` : "không", b = k.nghen[cd] ? `${k.nghen[cd].loai} ${k.nghen[cd].dung} trên ${k.nghen[cd].tong}` : "không";
-    if (a !== b) ghi(`Chỗ cần gỡ ${cd}`, a, b);
-  }
-  // Đề đầu vào theo môn
-  const dWeb = r.dv && r.dv.mon ? Object.fromEntries(r.dv.mon.map((m) => [m.mon, [m.dung, m.tong]])) : null;
-  if (s(dWeb && Object.keys(dWeb).sort().map((m) => [m, dWeb[m]])) !== s(k.dauVao && Object.keys(k.dauVao).sort().map((m) => [m, k.dauVao[m]])))
-    ghi("Đề đầu vào theo môn", s(dWeb), s(k.dauVao));
-  // Bài gốc (bấm vào số để xem): đủ bài, đủ câu, đúng từng câu
-  let coGoc = Array.isArray(h.baiGoc);
-  if (coGoc) {
-    const gWeb = new Map(h.baiGoc.map((b) => [b.id, b]));
-    for (const b of k.baiGoc) {
-      const w = gWeb.get(b.id);
-      if (!w) { ghi(`Bài gốc ${b.ten}`, "không có", `${b.soCau} câu`); continue; }
-      const dw = Object.fromEntries(w.cau.map((c) => [c[0], c[2]]));
-      const sai = b.dung.filter(([ma, d]) => (dw[ma] ?? null) !== d).map(([ma]) => ma);
-      if (w.cau.length !== b.soCau || sai.length) ghi(`Bài gốc ${b.ten}`, `${w.cau.length} câu`, `${b.soCau} câu${sai.length ? "; lệch đúng/sai ở " + sai.join(", ") : ""}`);
-      gWeb.delete(b.id);
-    }
-    for (const w of gWeb.values()) ghi(`Bài gốc ${w.ten}`, `${w.cau.length} câu`, "không có trong bảng bài làm");
-    // Số trên hồ sơ phải bằng đúng số câu khi bấm vào xem (tính lại từ chính baiGoc của trang).
-    const cauWeb = h.baiGoc.filter((b) => LOAI_TINH.includes(b.loai)).flatMap((b) => b.cau.filter((c) => c[2] !== null).map((c) => ({ d: c[2], cd: c[3], kn: c[4] })));
-    for (const [kn, v] of Object.entries(kWeb)) {
-      const x = cauWeb.filter((c) => c.kn === kn);
-      if (x.length !== v[1] || x.filter((c) => c.d).length !== v[0]) ghi(`Bấm vào kỹ năng ${kn}`, `${v[0]} trên ${v[1]}`, `bài gốc cho ${x.filter((c) => c.d).length} trên ${x.length}`);
-    }
-  }
-  // Bài viết và kỹ năng viết (G9): tính lại từ viet_bai, viet_muc, cham_tay, luot_thi; chỉ bài cô Trang đã duyệt.
-  const coViet = !!(r.viet && h.baiViet && h.kyNangViet);
-  if (coViet) lech.push(...soViet(h, tinhViet(r.viet)));
-  // Từ vựng (G3): khối tv_ho_so so với tv_hs_tu, tv_buoi.
-  const coTv = !!(r.tv && r.tv_goc);
-  if (coTv) lech.push(...soTuVung(r.tv, r.tv_goc));
-  return { lech, k, coGoc, coViet, coTv };
-}
-
-// ---------- Chạy ----------
-// Bài thử PGlite đặt DOI_CHIEU_CHI_NHAP=1 rồi chỉ nhập bieuThucBanMoi, không chạy phần dưới. Gọi bình thường (hẹn giờ 23:00) thì chạy.
-if (!process.env.DOI_CHIEU_CHI_NHAP) {
-// Sổ kỹ năng viết (20261219000001) chưa áp trên kho thì bỏ qua phần bài viết, không làm hỏng cả lần đối chiếu.
-const CO_VIET = chayDoc("select to_regclass('public.viet_muc') is not null and to_regclass('public.viet_bai') is not null as co")[0]?.co === true;
-// Khối Từ vựng của hồ sơ (20261219200001) chưa áp thì bỏ qua phần từ vựng.
-const CO_TV = chayDoc("select to_regprocedure('public.tv_ho_so(text,date)') is not null as co")[0]?.co === true;
-const rows = chayDoc(sqlChinh(CO_VIET, CO_TV));
-const XUAT = process.env.DOI_CHIEU_XUAT;   // chỉ để thử trang: ghi gói số của từng bạn ra tệp JSON (không có mã)
-for (const r of rows) {
-  if (!BAN_MOI) r.hoso = await goiRpc("ld_ho_so", r.ma);
-  r.dv = await goiRpc("ld_dau_vao", r.ma);
-  if (CO_TV) r.tv = await goiRpc("tv_ho_so", r.ma);
-  if (XUAT) { r.moc = await goiRpc("ld_moc", r.ma); r.nghe = await goiRpc("ln_doi_tai", r.ma).catch(() => null); }
-  delete r.ma;   // không giữ mã sau khi gọi xong
-}
-if (XUAT) writeFileSync(XUAT, JSON.stringify(rows.map(({ ma_hs, hoso, dv, moc, nghe }) => ({ ma_hs, hoso, dv, moc, nghe }))));
-const lucKiem = rows[0]?.luc_kiem ?? ngayVN();
-const kq = rows.map((r) => ({ r, ...doiChieu(r) }));
-const tongLech = kq.reduce((s, x) => s + x.lech.length, 0);
-const dong = [];
-dong.push(`# Đối chiếu hồ sơ với bảng bài làm thật · ${lucKiem.slice(8, 10)}/${lucKiem.slice(5, 7)}/${lucKiem.slice(0, 4)}`);
-dong.push("");
-dong.push(`- Giờ kiểm: ${lucKiem.slice(11)} (giờ Việt Nam), ${BAN_MOI ? `bản hàm mới trong migration ${TEN_MIG.slice(0, 14)} (chưa áp, chạy thử chỉ đọc)` : "hàm public.ld_ho_so đang chạy trên web thật"}.`);
-dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de${CO_VIET ? ", luot_thi, viet_bai, viet_muc, viet_ky_nang" : ""}${CO_TV ? ", tv_hs_tu, tv_buoi (so với hàm tv_ho_so)" : ""} (đọc trong giao dịch chỉ đọc). Công cụ: \`cong-tramtuduy/cong-cu/ho-so/doi-chieu.mjs\`.`);
-dong.push(`- Kết quả: **${kq.length} học sinh, ${tongLech === 0 ? "khớp 100%" : tongLech + " chỗ lệch"}**.`);
-dong.push("");
-dong.push("| Học sinh | Bài | Câu | Chủ đề đã học | Chỗ lệch |");
-dong.push("|---|---|---|---|---|");
-for (const x of kq) dong.push(`| ${x.r.ho_ten} (${x.r.ma_hs}) | ${x.r.goc.length} | ${x.k.soCau} | ${x.k.hoc.size} | ${x.lech.length || "khớp"} |`);
-for (const x of kq.filter((x) => x.lech.length)) {
-  dong.push("", `## ${x.r.ho_ten} (${x.r.ma_hs})`, "", "| Chỗ | Hồ sơ ghi | Bảng bài làm thật |", "|---|---|---|");
-  const gom = new Map();
-  for (const l of x.lech) { const key = l.web + "|" + l.that; if (!gom.has(key)) gom.set(key, []); gom.get(key).push(l.cho); }
-  for (const [key, cho] of gom) { const [w, t] = key.split("|"); dong.push(`| ${cho.length > 3 ? cho.slice(0, 3).join(", ") + ` và ${cho.length - 3} chỗ cùng kiểu` : cho.join(", ")} | ${w} | ${t} |`); }
-}
-if (!CO_TV) dong.push("", "Ghi chú: kho chưa có khối Từ vựng của hồ sơ (migration 20261219200001), nên chưa kiểm phần từ vựng.");
-if (!CO_VIET) dong.push("", "Ghi chú: kho chưa có Sổ kỹ năng viết (migration 20261219000001), nên chưa kiểm phần bài viết và kỹ năng viết.");
-else if (kq.some((x) => !x.coViet)) dong.push("", "Ghi chú: hàm hồ sơ đang chạy chưa trả baiViet, kyNangViet, nên chưa kiểm phần bài viết. Phần này kiểm được khi migration 20261219000002 đã áp.");
-if (kq.some((x) => !x.coGoc)) dong.push("", "Ghi chú: hàm đang chạy chưa trả bài gốc (baiGoc), nên chưa kiểm được phần bấm vào số để xem bài gốc. Phần này kiểm được khi migration 20261218120001 đã áp.");
-const md = dong.join("\n") + "\n";
-console.log(md);
-if (!args.has("--khong-ghi")) {
+// Ghi báo cáo + dòng "Đối chiếu gần nhất" vào BẢNG SỰ THẬT.
+function ghiTep(md, lucKiem, nguon, soLech, soHs) {
   const thuMuc = join(timThuMucGoc(), "00 ĐIỀU PHỐI", "BẢNG SỰ THẬT");
   mkdirSync(thuMuc, { recursive: true });
   const tep = join(thuMuc, `DOI CHIEU HO SO ${lucKiem.slice(0, 10)}${BAN_MOI ? " (ban moi)" : ""}.md`);
   writeFileSync(tep, md);
   console.log("Đã ghi: " + tep);
+  if (BAN_MOI) return;
+  const gio = `${lucKiem.slice(11, 16)} ${lucKiem.slice(8, 10)}/${lucKiem.slice(5, 7)}/${lucKiem.slice(0, 4)}`;
+  writeFileSync(join(thuMuc, "DOI CHIEU GAN NHAT.md"),
+    `Đối chiếu gần nhất lúc ${gio} (${nguon}): ${soHs} học sinh, ${soLech === 0 ? "khớp 100%" : soLech + " chỗ lệch"}. ` +
+    `Báo cáo: DOI CHIEU HO SO ${lucKiem.slice(0, 10)}.md. Quá 26 giờ chưa có lần mới thì điều phối báo cô.\n` +
+    `<!-- luc=${lucKiem} nguon=${nguon} -->\n`);
 }
-process.exitCode = tongLech ? 1 : 0;
+
+// --tu-dong: lấy bản máy chủ nếu còn mới. Kho chưa có bảng noi_bo.doi_chieu_lan (migration G5 chưa áp) thì trả null.
+function banMayChu() {
+  const co = chayDoc("select to_regclass('noi_bo.doi_chieu_lan') is not null as co")[0]?.co === true;
+  if (!co) return null;
+  const r = chayDoc(`select to_char(luc at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') luc_kiem, so_hs, so_lech, bao_cao, loi,
+      extract(epoch from now() - luc) / 3600 as gio_truoc
+    from noi_bo.doi_chieu_lan where nguon = 'may_chu' order by luc desc limit 1`)[0];
+  return r && !r.loi && r.bao_cao && Number(r.gio_truoc) <= MOI_TRONG_GIO ? r : null;
+}
+
+// Bài thử PGlite đặt DOI_CHIEU_CHI_NHAP=1 rồi chỉ nhập các hàm, không chạy phần dưới. Gọi bình thường thì chạy.
+if (!process.env.DOI_CHIEU_CHI_NHAP) {
+  const tuDong = args.has("--tu-dong") && !BAN_MOI;
+  const mc = tuDong ? banMayChu() : null;
+  if (mc) {
+    console.log(mc.bao_cao);
+    if (!args.has("--khong-ghi")) ghiTep(mc.bao_cao, mc.luc_kiem, "máy chủ", Number(mc.so_lech), Number(mc.so_hs));
+    process.exitCode = Number(mc.so_lech) ? 1 : 0;
+  } else {
+    const XUAT = process.env.DOI_CHIEU_XUAT;   // chỉ để thử trang: ghi gói số của từng bạn ra tệp JSON (không có mã)
+    const kqChay = await chayDoiChieu({ docSql: chayDoc, goiRpc, banMoi: BAN_MOI ? bieuThucBanMoi() : null, giuThem: !!XUAT });
+    if (XUAT) writeFileSync(XUAT, JSON.stringify(kqChay.rows.map(({ ma_hs, hoso, dv, moc, nghe }) => ({ ma_hs, hoso, dv, moc, nghe }))));
+    const md = baoCao(kqChay, { nguon: "máy cô", tenMig: TEN_MIG });
+    console.log(md);
+    if (!args.has("--khong-ghi")) ghiTep(md, kqChay.lucKiem, "máy cô", kqChay.tongLech, kqChay.kq.length);
+    if (tuDong) console.log(`(Bản máy chủ chưa có hoặc cũ hơn ${MOI_TRONG_GIO} giờ, đã đối chiếu trên máy cô lúc ${gioVN()}.)`);
+    process.exitCode = kqChay.tongLech ? 1 : 0;
+  }
 }
