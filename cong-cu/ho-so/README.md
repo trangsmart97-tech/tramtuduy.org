@@ -10,6 +10,9 @@
   Thử trên PGlite: `node cong-cu/luyen-de/thu_ho_so_ky_nang_viet.mjs .`
 - Cốt lõi (G2): `tinh-cot-loi.mjs` tính lại khối `cotLoi` (bài tu_kiem mã `cot-loi-tuan-<n>-<môn>`, lần đầu là số đo, lần mới nhất từ
   `bai_lam.cac_lan`) rồi so. Hàm đang chạy chưa có khối này thì báo cáo ghi chú và bỏ qua. Thử trên PGlite: `node cong-cu/luyen-de/thu_ho_so_cot_loi.mjs .`
+- Khối nghe (câu 5–6, G8): `tinh-nghe.mjs` tính lại `sanSang`, `soDuHaiLuot`, `chac`, `tuiTu` của `ln_doi_tai` và bài đã nghe của `ln_vao`
+  từ `bai_lam`, `ln_lam`, `cau_tra_loi`, `ln_cau`, `dap_an_nghe` rồi so. Migration `20261219300001` chưa áp thì chỉ so bài đã nghe.
+  Thử trên PGlite: `node cong-cu/luyen-de/thu_nghe_san_sang.mjs .`
 - Kết quả ghi vào `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md`; lệch thì thoát mã 1.
 - Cần: Supabase CLI đã đăng nhập trên máy cô (`supabase db query --read-only`), Node 18+.
 
