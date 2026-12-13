@@ -166,7 +166,20 @@ const cc = await import(path.join(REPO, "cong-cu/ho-so/doi-chieu.mjs"));
 kiem(typeof cc.bieuThucBanMoi === "function" && cc.bieuThucBanMoi().length > 1000, "doi-chieu.mjs nhập được, --ban-moi dựng được biểu thức", null);
 const tv = await import(path.join(REPO, "cong-cu/ho-so/tinh-viet.mjs")), tu = await import(path.join(REPO, "cong-cu/ho-so/tinh-tu-vung.mjs"));
 kiem(typeof tv.tinhViet === "function" && typeof tv.sangCon === "function" && typeof tu.soTuVung === "function", "tệp chuyển tiếp tinh-viet, tinh-tu-vung vẫn xuất đủ hàm", null);
+{ // Bước 1 của cô (cong-cu/ho-so/may-chu/dat-khoa.sh): chạy lần đầu tạo khoá trong Vault, chạy lại thì thay, không lỗi trùng tên.
+  await db.exec(`create table if not exists vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text);
+    create or replace function vault.create_secret(s text, n text) returns uuid language sql as $f$ insert into vault.secrets (name, secret) values (n, s) returning id $f$;
+    create or replace function vault.update_secret(i uuid, s text) returns void language sql as $f$ update vault.secrets set secret = s where id = i $f$;`);
+  const sh = fs.readFileSync(path.join(REPO, "cong-cu/ho-so/may-chu/dat-khoa.sh"), "utf8");
+  const khoi = sh.slice(sh.indexOf('<<SQL\n') + 6, sh.indexOf("\nSQL\n")).replace(/\\\$/g, "$");
+  await db.exec(khoi.replace(/\$K/g, "a".repeat(64)));
+  await db.exec(khoi.replace(/\$K/g, "b".repeat(64)));
+  const v = await q(`select secret from vault.secrets where name = 'doi_chieu_khoa'`);
+  kiem(v.length === 1 && v[0].secret === "b".repeat(64) && sh.indexOf("db query") < sh.indexOf("secrets set") && /trap 'rm -f/.test(sh) && /umask 077/.test(sh),
+    "đặt khoá chạy lại được (Vault thay khoá cũ), ghi Vault trước bí mật hàm, tệp tạm luôn xoá", v);
+}
 const ts = fs.readFileSync(path.join(REPO, "supabase/functions/doi-chieu-ho-so/index.ts"), "utf8");
+kiem(!/cau-hinh\.js/.test(ts) && /SUPABASE_URL/.test(ts) && /AbortSignal\.timeout/.test(ts), "Edge Function chỉ gọi đúng địa chỉ của dự án (SUPABASE_URL), có thời hạn", null);
 kiem(/from "\.\.\/_shared\/ho-so\/doi-chieu-loi\.mjs"/.test(ts) && !/from "node:/.test(fs.readFileSync(path.join(REPO, "supabase/functions/_shared/ho-so/doi-chieu-loi.mjs"), "utf8")),
   "Edge Function dùng chung lõi; lõi không dùng thư viện Node", null);
 

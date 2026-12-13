@@ -31,8 +31,8 @@ Thử trên PGlite: `node cong-cu/luyen-de/thu_nghe_san_sang.mjs .`
 
 ## Máy chủ: việc cô làm một lần (sau khi phiên Review mã đẩy nhánh lên main)
 Chạy trong thư mục `cong-tramtuduy`, lần lượt:
-1. Đặt bí mật (máy tự sinh, không hiện ra màn hình, cùng một giá trị vào hai nơi):
-   `K=$(openssl rand -hex 32) && supabase secrets set --project-ref pqildzyhzpudfkjinhyx DOI_CHIEU_KHOA=$K && printf "select vault.create_secret('%s', 'doi_chieu_khoa');" $K > /tmp/k.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/k.sql >/dev/null && rm /tmp/k.sql && unset K && echo "Đã đặt bí mật"`
+1. Đặt khoá (máy tự sinh, không hiện ra màn hình, cùng một giá trị vào Vault và Edge Function; chạy lại được, lần sau là thay khoá):
+   `bash cong-cu/ho-so/may-chu/dat-khoa.sh`
 2. Đẩy Edge Function: `supabase functions deploy doi-chieu-ho-so --project-ref pqildzyhzpudfkjinhyx --no-verify-jwt --use-api`
 3. Áp migration (bật pg_cron, tạo bảng, hẹn giờ): `supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f supabase/migrations/20261220100001_doi_chieu_may_chu.sql`
 4. Gọi thử một lần: `printf "select noi_bo.doi_chieu_goi();" > /tmp/g.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/g.sql && rm /tmp/g.sql`

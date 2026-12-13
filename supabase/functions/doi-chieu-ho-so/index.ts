@@ -2,7 +2,7 @@
 // migration 20261220100001), máy cô tắt vẫn chạy. Cùng một mã với công cụ trên máy cô:
 // supabase/functions/_shared/ho-so/doi-chieu-loi.mjs (tính lại từng số từ bảng gốc rồi so với gói số trang web nhận).
 //  - Đọc dữ liệu: một kết nối Postgres (SUPABASE_DB_URL), mọi câu đọc trong giao dịch CHỈ ĐỌC.
-//  - Gọi hồ sơ như trang web gọi: RPC bằng khoá công khai của trang luyende (cau-hinh.js); không đọc được thì dùng SUPABASE_ANON_KEY.
+//  - Gọi hồ sơ như trang web gọi: RPC tới SUPABASE_URL của dự án bằng khoá công khai SUPABASE_ANON_KEY (mỗi lần gọi tối đa 30 giây).
 //  - Ghi kết quả: một dòng vào noi_bo.doi_chieu_lan (báo cáo, tóm tắt không có mã học sinh); giữ 30 ngày.
 //    Máy cô kéo về BẢNG SỰ THẬT khi mở máy (cong-cu/ho-so/doi-chieu.mjs --tu-dong).
 // Ai gọi được: chỉ người có bí mật DOI_CHIEU_KHOA (đặt bằng `supabase secrets set`, cùng giá trị trong Vault tên doi_chieu_khoa).
@@ -21,13 +21,12 @@ function bangNhau(a: string, b: string) {
   return x === 0;
 }
 
-async function cauHinh() {
-  try {
-    const js = await (await fetch("https://luyende.tramtuduy.org/cau-hinh.js")).text();
-    const url = /supabase:\s*"([^"]+)"/.exec(js), khoa = /khoaCongKhai:\s*"([^"]+)"/.exec(js);
-    if (url && khoa) return { url: url[1], khoa: khoa[1] };
-  } catch { /* dùng khoá của dự án bên dưới */ }
-  return { url: Deno.env.get("SUPABASE_URL")!, khoa: Deno.env.get("SUPABASE_ANON_KEY")! };
+// Gọi hồ sơ đúng như trang web gọi, nhưng chỉ tới địa chỉ của chính dự án (SUPABASE_URL có sẵn trong Edge Function),
+// không lấy địa chỉ từ trang công khai: mã của các em không bao giờ đi đâu khác. Khoá công khai: SUPABASE_ANON_KEY.
+function cauHinh() {
+  const url = Deno.env.get("SUPABASE_URL"), khoa = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !khoa) throw new Error("Edge Function thiếu SUPABASE_URL hoặc SUPABASE_ANON_KEY");
+  return { url, khoa };
 }
 
 Deno.serve(async (req) => {
@@ -37,12 +36,13 @@ Deno.serve(async (req) => {
 
   const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false, idle_timeout: 5 });
   try {
-    const ch = await cauHinh();
+    const ch = cauHinh();
     // deno-lint-ignore no-explicit-any
     const docSql = (q: string) => sql.begin("read only", (t: any) => t.unsafe(q)) as Promise<any[]>;
     const goiRpc = async (ham: string, ma: string) => {
       const r = await fetch(`${ch.url}/rest/v1/rpc/${ham}`, { method: "POST",
-        headers: { "Content-Type": "application/json", apikey: ch.khoa, Authorization: "Bearer " + ch.khoa }, body: JSON.stringify({ p_ma: ma }) });
+        headers: { "Content-Type": "application/json", apikey: ch.khoa, Authorization: "Bearer " + ch.khoa }, body: JSON.stringify({ p_ma: ma }),
+        signal: AbortSignal.timeout(30_000) });
       const j = await r.json();
       if (!r.ok) throw new Error(`${ham}: ${j && j.message ? j.message : r.status}`);
       return j;
