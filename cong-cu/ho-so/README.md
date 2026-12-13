@@ -51,6 +51,15 @@ Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
 - Tuần đã đăng chưa có diemKT: `python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tuan-n.json> <tệp .sql>` sinh migration chỉ thêm khoá.
 - Thử: `node cong-cu/luyen-de/thu_g12.mjs` (PGlite).
 
-## Ảnh chụp tiến trình (G11, QĐ-097)
-- `node cong-cu/ho-so/chup-tien-trinh.mjs [--chi THU-CO]` ghi `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/ANH TIEN TRINH <ngày>.md` và `.json`.
-- Lịch: `lich-chup.json` (23/12 THU-CO, 30/12 thật). launchd: `launchd/` (cách cài ghi trong `launchd/chup-tien-trinh.sh`).
+## Ảnh chụp tiến trình (G11, QĐ-097; chạy trên máy chủ, QĐ-099)
+- Máy chủ chụp theo lịch `noi_bo.lich_chup` (23/12 12:00 bản thử THU-CO; 30/12 12:00 cả lớp): pg_cron phút 10 mỗi giờ →
+  `noi_bo.chup_theo_lich()` → Edge Function `chup-tien-trinh` → một dòng `noi_bo.anh_tien_trinh`. Lần gọi hỏng thì giờ sau gọi lại; trễ tối đa 2 ngày.
+  Lõi chung `supabase/functions/_shared/ho-so/chup-loi.mjs`; dùng chung bí mật DOI_CHIEU_KHOA với đối chiếu.
+- Máy cô: `node cong-cu/ho-so/chup-tien-trinh.mjs --keo` kéo bản máy chủ về `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/ANH TIEN TRINH <ngày>[ THU-CO].md` và `.json`;
+  `node cong-cu/ho-so/chup-tien-trinh.mjs [--chi THU-CO]` chụp ngay trên máy cô.
+- Thêm lần chụp (chặng sau): `insert into noi_bo.lich_chup (ngay, tu_gio, chi, ghi_chu) values ('yyyy-mm-dd', '12:00', null, '…')` (cô chạy, qua Review mã).
+- Việc cô làm một lần, SAU các bước 1–3 mục "Máy chủ" ở trên (bí mật đã có):
+  `supabase functions deploy chup-tien-trinh --project-ref pqildzyhzpudfkjinhyx --no-verify-jwt --use-api`
+  rồi `supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f supabase/migrations/20261221000005_g11_chup_may_chu.sql`.
+  Kiểm (chỉ đọc): `select jobname, schedule, active from cron.job where jobname = 'chup-tien-trinh'` → `10 * * * *`, `true`; `select ngay, chi from noi_bo.lich_chup` → 2 dòng.
+- Thử: `cd cong-cu/luyen-de && node thu_g11_chup.mjs ../..` (PGlite).

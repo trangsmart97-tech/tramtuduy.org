@@ -26,3 +26,8 @@ verify_jwt = false
 # hàm tự kiểm bí mật DOI_CHIEU_KHOA ở đầu x-doi-chieu-khoa.
 [functions.doi-chieu-ho-so]
 verify_jwt = false
+
+# Ảnh chụp tiến trình (G11, QĐ-099): pg_cron gọi theo lịch (noi_bo.chup_theo_lich), không mang khoá đăng nhập;
+# hàm tự kiểm bí mật DOI_CHIEU_KHOA ở đầu x-doi-chieu-khoa.
+[functions.chup-tien-trinh]
+verify_jwt = false
