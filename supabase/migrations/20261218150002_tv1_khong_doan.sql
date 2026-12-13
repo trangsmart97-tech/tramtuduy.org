@@ -8,7 +8,8 @@ do $$
 declare cu text; n int;
 begin
   select md5(noi_dung::text) into cu from public.de_thi where ma = 'tang3-tuan-1-tieng-viet-1';
-  if cu is null then raise exception 'Không thấy đề tang3-tuan-1-tieng-viet-1.'; end if;
+  -- Kho trống (bản sao dựng từ migration, ví dụ dang_de.mjs, thu.mjs) thì bỏ qua.
+  if cu is null then raise notice 'Không thấy đề tang3-tuan-1-tieng-viet-1, bỏ qua.'; return; end if;
   if exists (select 1 from public.de_thi d, jsonb_array_elements(d.noi_dung->'phan'->0->'muc') m
              where d.ma = 'tang3-tuan-1-tieng-viet-1' and m ? 'khongDoan') then
     raise notice 'Đề đã có cờ khongDoan, bỏ qua.'; return;

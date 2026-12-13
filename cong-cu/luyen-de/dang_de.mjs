@@ -2,6 +2,11 @@
 //
 //   node dang_de.mjs --de "<thư mục dự án>/08 CHỜ ĐĂNG WEB/de-dau-vao.json" \   (đề Tầng 3 tang3-tuan-n-…: không cần --mo, --dong)
 //     --mo 2026-12-09T19:45+07:00 --dong 2026-12-09T21:15+07:00 [--ma-phong 1234] [--loai dau_vao] [--tuan 0] [--do-tin-cay 1]
+//     [--doi-gio] [--doi-tieu-de]
+//
+// Đề ĐÃ CÓ trên máy chủ (đăng lại để sửa nội dung): giữ nguyên giờ mở, giờ đóng, mã phòng thi và tiêu đề đang có
+// (giờ Tầng 3 đã xếp theo lịch thật từng môn). Chỉ đổi khi ghi rõ: --doi-gio (giờ mở, giờ đóng, mã phòng thi
+// lấy từ lệnh hoặc tệp đề), --doi-tieu-de (tiêu đề lấy từ tệp đề). Đề chưa có thì tạo mới với giờ và tiêu đề như cũ.
 //
 // Tệp đáp án là tệp cùng tên đuôi .dapan.json đặt cạnh (đổi bằng --dap-an). Hình và bản ghi đọc theo đường dẫn
 // ghi trong đề (ví dụ "hinh/dau-vao-tn03.svg"), tính từ thư mục của tệp đề.
@@ -98,12 +103,20 @@ const tuan = thamSo.tuan !== undefined ? Number(thamSo.tuan) : (Number((ma.match
   }
 }
 
-// 2. Kiểm đề trên Postgres cục bộ
+// 2. Kiểm đề trên Postgres cục bộ. Dựng phần auth giống Supabase (như thu.mjs): migration mới có đọc auth.users.
 const db = new PGlite({ extensions: { pgcrypto } });
 await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
-create function auth.jwt() returns jsonb language sql stable as 'select ''{}''::jsonb';`);
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, encrypted_password text default '', last_sign_in_at timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
+grant usage on schema auth to anon, authenticated; grant execute on function auth.jwt() to anon, authenticated;
+grant usage on schema public to anon, authenticated;`);
 const mig = path.join(KHO, "supabase/migrations");
-for (const f of fs.readdirSync(mig).sort()) await db.exec(fs.readFileSync(path.join(mig, f), "utf8"));
+for (const f of fs.readdirSync(mig).sort()) {
+  try { await db.exec(fs.readFileSync(path.join(mig, f), "utf8")); }
+  catch (e) { dung(`không dựng được lược đồ cục bộ ở migration ${f}: ${e.message}. Báo phiên Sửa lỗi web.`); }
+}
+// Kho thật chỉ còn ln_nop 6 tham số (kiểm pg_proc 12/12), như thu.mjs.
+await db.exec(`drop function if exists public.ln_nop(text, text, jsonb, int)`);
 await db.exec(fs.readFileSync(path.join(KHO, "supabase/seed/01_danh_muc.sql"), "utf8"));
 const loi = (await db.query(`select noi_bo.ld_kiem_de($1,$2) l`, [de, da])).rows.map((r) => r.l);
 if (loi.length) { console.error(`Đề ${ma} có ${loi.length} lỗi:`); loi.forEach((l) => console.error("  - " + l)); dung("sửa tệp đề rồi chạy lại."); }
@@ -147,6 +160,8 @@ const tep = [...tenTep].map((ten) => {
 const the = "$j" + crypto.randomBytes(6).toString("hex") + "$";
 const chuoi = (s) => (s === null || s === undefined ? "null" : "'" + String(s).replace(/'/g, "''") + "'");
 const json = (o) => { const s = JSON.stringify(o); if (s.includes(the)) dung("nội dung trùng thẻ trích dẫn, chạy lại."); return `${the}${s}${the}::jsonb`; };
+const doiGio = thamSo["doi-gio"] === true, doiTieuDe = thamSo["doi-tieu-de"] === true;
+const giu = (cot, doi) => doi ? `excluded.${cot}` : `public.de_thi.${cot}`;
 const sql = `-- Đăng đề ${ma}, sinh bởi cong-cu/luyen-de/dang_de.mjs lúc ${new Date().toISOString()}.
 -- TỆP NÀY CHỨA ĐÁP ÁN. Không đưa vào git, không gửi đi. Xoá sau khi đăng.
 begin;
@@ -157,8 +172,8 @@ do $kiem$ begin
 end $kiem$;
 insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, ma_phong, noi_dung)
 values (${chuoi(ma)}, ${chuoi(de.tieuDe || ma)}, ${chuoi(loai)}, ${doTinCay}, ${tuan ?? "null"}, ${chuoi(mo)}, ${chuoi(dong)}, ${chuoi(thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? thamSo["ma-phong"] : null)}, ${json(de)})
-on conflict (ma) do update set tieu_de = excluded.tieu_de, loai = excluded.loai, do_tin_cay = excluded.do_tin_cay, tuan = excluded.tuan,
-  mo = excluded.mo, dong = excluded.dong, ma_phong = excluded.ma_phong, noi_dung = excluded.noi_dung;
+on conflict (ma) do update set tieu_de = ${giu("tieu_de", doiTieuDe)}, loai = excluded.loai, do_tin_cay = excluded.do_tin_cay, tuan = excluded.tuan,
+  mo = ${giu("mo", doiGio)}, dong = ${giu("dong", doiGio)}, ma_phong = ${giu("ma_phong", doiGio)}, noi_dung = excluded.noi_dung;
 insert into public.dap_an_de (ma_de, noi_dung) values (${chuoi(ma)}, ${json(da)})
 on conflict (ma_de) do update set noi_dung = excluded.noi_dung;
 delete from public.tep_de where ma_de = ${chuoi(ma)};
@@ -167,6 +182,9 @@ do $kiem$ declare n int; begin
   select count(*) into n from noi_bo.ld_kiem_de((select noi_dung from public.de_thi where ma = ${chuoi(ma)}), (select noi_dung from public.dap_an_de where ma_de = ${chuoi(ma)}));
   if n > 0 then raise exception 'Máy chủ kiểm đề ${ma} thấy % lỗi. Huỷ lần đăng.', n; end if;
 end $kiem$;
+select ma, tieu_de, to_char(mo at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as mo_gio_vn,
+  to_char(dong at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as dong_gio_vn, ma_phong is not null as co_ma_phong
+from public.de_thi where ma = ${chuoi(ma)};
 commit;
 `;
 const thuMucRa = path.join(KHO, "supabase/.temp");
@@ -181,7 +199,8 @@ const daDang = (await db.query(`select (select count(*) from public.tep_de where
 const soCau = de.phan.reduce((s, p) => s + p.muc.filter((m) => m.loai !== "doan").length, 0);
 console.log(`Đề “${daDang.ten}” (mã ${ma}) đạt kiểm.`);
 console.log(`  ${de.phan.length} phần, ${soCau} câu, ${tongPhut} phút; loại ${loai}, độ tin cậy ${doTinCay}${tuan !== null ? ", tuần " + tuan : ""}.`);
-console.log(`  Mở ${mo}, đóng ${dong}${thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? ", có mã phòng thi" : ", không mã phòng thi"}.`);
+console.log(`  Nếu đề CHƯA có trên máy chủ: mở ${mo}, đóng ${dong}${thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? ", có mã phòng thi" : ", không mã phòng thi"}.`);
+console.log(`  Nếu đề ĐÃ có trên máy chủ: ${doiGio ? "ĐỔI giờ mở, giờ đóng, mã phòng thi theo dòng trên (--doi-gio)" : "GIỮ giờ mở, giờ đóng, mã phòng thi đang có"}; ${doiTieuDe ? "ĐỔI tiêu đề theo tệp (--doi-tieu-de)" : "GIỮ tiêu đề đang có"}. Lệnh in ra giờ sau khi đăng để đối chiếu.`);
 console.log(phutAnh ? `  Phần cuối có ${phutAnh} phút chỉ để gửi ảnh sau giờ làm bài (đã tính vào tổng phút).` : "  Không có giờ gửi ảnh riêng.");
 // Giờ riêng cho từng lượt (QĐ-018): bạn bắt đầu đúng giờ muộn nhất phải làm xong trước giờ đóng.
 if (de.batDauMuonNhat) {
