@@ -73,7 +73,8 @@ const SQL_DANG = (hs) => `(select coalesce(jsonb_agg(jsonb_build_object('de', l.
 export const SQL_GOC = (hs) => `
   (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'loai', b.loai, 'ma_bai', b.ma_bai, 'ten', b.ten_bai, 'ngay', b.ngay, 'luc', b.tao_luc,
      'so_lan', b.so_lan, 'cac_lan', b.cac_lan,
-     'dong', (select d.dong from public.de_thi d where d.ma = b.ma_bai),
+     -- Hết giờ thi chính thức: lop_dong nếu có (Mốc mở làm lại thì dong dời tới 31/07/2027), không thì dong (cùng ld_moc, 20261221000003).
+     'dong', (select coalesce(d.lop_dong, d.dong) from public.de_thi d where d.ma = b.ma_bai),
      'cau', (select coalesce(jsonb_agg(jsonb_build_object('ma', c.ma_cau, 'mon', c.nhom_mon, 'cd', c.ma_chu_de, 'kn', c.ma_ky_nang,
                'dung', c.dung, 'chac', c.chac, 'diem', c.diem, 'toi', c.diem_toi_da,
                'kieu', d.noi_dung->'cau'->c.ma_cau->>'loai', 'loaiCau', d.noi_dung->'cau'->c.ma_cau->>'loaiCau',

@@ -1,7 +1,7 @@
 // Thử G4 + G5 (đối chiếu chạy trên máy chủ mỗi giờ, kiểm thêm bậc nghe, thẻ Mốc, bài chờ chấm, lượt bỏ dở) trên PGlite.
 // Chạy: node thu_doi_chieu_may_chu.mjs <thư mục cong-tramtuduy>
 // Kiểm:
-//  1. Mọi migration tới 20261220100001 chạy được (nơi không có pg_cron thì bỏ qua hẹn giờ, không hỏng).
+//  1. Mọi migration chạy được (nơi không có pg_cron thì bỏ qua hẹn giờ, không hỏng).
 //  2. Lõi đối chiếu (supabase/functions/_shared/ho-so/doi-chieu-loi.mjs) chạy bằng hai hàm docSql/goiRpc như Edge Function:
 //     dữ liệu đúng thì khớp 100%, kể cả bậc năm việc nghe (so ln_doi_tai) và thẻ Mốc (so ld_moc).
 //  3. Bắt được chỗ lệch khi gói số trang nhận sai (bậc nghe, số đúng của Mốc).
@@ -25,10 +25,10 @@ await db.exec(`grant usage on schema auth to anon, authenticated; grant execute 
 const mig = path.join(REPO, "supabase/migrations");
 console.log("1. Migration");
 let hong = null;
-for (const f of fs.readdirSync(mig).sort().filter((f) => f <= MOI)) {
+for (const f of fs.readdirSync(mig).sort()) {   // mọi migration của nhánh (kể cả ld_moc mới của G10, 20261221000003)
   try { await db.exec(fs.readFileSync(path.join(mig, f), "utf8")); } catch (e) { hong = f + ": " + e.message; break; }
 }
-kiem(!hong, "mọi migration tới " + MOI + " chạy được", hong);
+kiem(!hong, "mọi migration chạy được", hong);
 for (const f of ["01_danh_muc.sql", "02_hoc_sinh_mau.sql"]) await db.exec(fs.readFileSync(path.join(REPO, "supabase/seed", f), "utf8"));
 kiem((await q(`select to_regclass('noi_bo.doi_chieu_lan') is not null co`))[0].co, "có bảng noi_bo.doi_chieu_lan", null);
 await db.exec(fs.readFileSync(path.join(mig, MOI), "utf8"));
@@ -60,7 +60,8 @@ await nghe("nghe-2", 19, 2, 3, [{ v: "NG1", d: true }, { v: "NG1", d: true }, { 
 await nghe("nghe-3", 10, 1, 2, [{ v: "NG1", d: true }, { v: "NG3", d: false }, { v: "NG5", d: true }]);
 
 // Một bài Mốc đã đóng giờ: 3 câu chọn, 1 câu điền cô chấm tay đủ điểm, 1 câu viết cô chấm xong, 1 câu viết còn chờ (quá 2 ngày).
-await q(`insert into public.de_thi (ma, tieu_de, loai, mo, dong, noi_dung) values ('moc-thu-1','Mốc thử 1','moc',$1,$2,'{"phan":[]}')`, [truoc(80), truoc(75)]);
+// Mốc đã mở làm lại (thẻ D, G10): dong dời tới 31/07/2027, giờ thi thật ở lop_dong; thẻ Mốc hiện khi đã qua lop_dong.
+await q(`insert into public.de_thi (ma, tieu_de, loai, mo, dong, lop_mo, lop_dong, noi_dung) values ('moc-thu-1','Mốc thử 1','moc',$1,'2027-07-31 23:59+07',$1,$2,'{"phan":[]}')`, [truoc(80), truoc(75)]);
 await q(`insert into public.dap_an_de (ma_de, noi_dung) values ('moc-thu-1', $1)`, [{ cau: { a: { loai: "chon" }, b: { loai: "chon" }, c: { loai: "chon" }, d: { loai: "dien" }, v1: { loai: "viet" }, v2: { loai: "tuluan" } } }]);
 const MOC = (await q(`insert into public.bai_lam (hoc_sinh_id, loai, ma_bai, ten_bai, ngay, do_tin_cay, tao_luc) values ($1,'moc','moc-thu-1','Mốc thử 1',$2,1,$3) returning id`, [HS, ngay(76), truoc(76)]))[0].id;
 for (const [ma, mon, cd, kn, dung, toi] of [["a", "Toán", "TO01", "KN01", true, 1], ["b", "Toán", "TO01", "KN03", false, 1], ["c", "Khoa học", "KH01", "KN01", true, 1],
