@@ -840,13 +840,13 @@ function veViet(){
   var bang = '<p class="ghi" style="margin-top:10px">Ba chấm tròn là ba bài gần nhất, chấm bên phải là bài mới nhất. Một kỹ năng thành Đã vững khi hai bài gần nhất đều vững.</p>' + dong +
     '<div class="kv-chu-giai"><span>' + baCham([2]) + 'Đã vững</span><span>' + baCham([1]) + 'Đang tập</span><span>' + baCham([0]) + 'Chưa thấy</span></div>';
   var dsBai = bai.slice(0, 6).map(function(b){ return '<div class="bai-viet"><b>' + esc(b.ten || 'Bài viết') + '</b> · ' + ngayVN(b.ngay) + ' · <b>' + soVN(b.diem) + ' trên 12</b> điểm' +
-    '<div class="phan5">' + (b.phan || []).map(function(p){ return '<span>' + esc(p[0]) + ' ' + soVN(p[1]) + ' trên ' + soVN(p[2]) + '</span>'; }).join('') + '</div></div>'; }).join('');
+    ((b.phan || []).length < 2 ? '' : '<div class="phan5">' + b.phan.map(function(p){ return '<span>' + esc(p[0]) + ' ' + soVN(p[1]) + ' trên ' + soVN(p[2]) + '</span>'; }).join('') + '</div>') + '</div>'; }).join('');
   return '<section class="khoi" id="khoi-viet" data-diem="V1" data-ten="Kỹ năng viết"><h2>Kỹ năng viết<small>' + n + ' bài đã chấm' + (VIET.nop > n ? ' · ' + (VIET.nop - n) + ' bài cô đang chấm' : '') + '</small></h2>' +
     '<div class="kv-so">' + KNV.vung + ' trên 12</div><p class="ghi">kỹ năng viết ' + T('bạn', esc(AN)) + ' đã vững</p>' +
     (AI === 'ba-me' ? '<p style="margin:10px 0 4px">Bài gần nhất: <b>' + soVN(moi.diem) + ' trên 12 điểm</b> theo khung barem của trạm.</p>' +
       '<p style="margin:0">Thói quen làm bài: có dàn ý <b>' + dem('danY') + ' trên ' + n + '</b> bài · kịp giờ <b>' + dem('kipGio') + ' trên ' + n + '</b> · có tự soát <b>' + dem('tuSoat') + ' trên ' + n + '</b>.</p>' : '') +
     loi + (AI === 'ba-me' ? '<details class="kv-mo"><summary>Xem từng kỹ năng</summary>' + bang + '</details>' : bang) + '</section>' +
-    '<section class="khoi" id="khoi-bai-viet" data-diem="V2" data-ten="Các bài viết đã chấm"><h2>Các bài viết đã chấm<small>năm phần điểm, thang 12</small></h2>' + dsBai + '</section>';
+    '<section class="khoi" id="khoi-bai-viet" data-diem="V2" data-ten="Các bài viết đã chấm"><h2>Các bài viết đã chấm<small>' + (bai.every(function(b){ return (b.phan || []).length > 1; }) ? 'năm phần điểm, thang 12' : 'thang 12') + '</small></h2>' + dsBai + '</section>';
 }
 
 /* ---------- Đôi tai của bạn (Luyện nghe, cô Trang duyệt 08/12) ----------

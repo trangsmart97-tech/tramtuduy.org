@@ -412,7 +412,7 @@ function vietHT(){
   return '<div class="kien xuat-phat" data-khoi="M1.6"><h3 style="font-size:16px;margin:0 0 6px">Kỹ năng viết</h3>' +
     (moi ? '<p style="margin:0"><b>' + k.vung + ' trên 12</b> kỹ năng viết bạn đã vững · ' + v.cham + ' bài cô đã chấm. Bài gần nhất: <b>' +
         String(moi.diem).replace('.', ',') + ' trên 12</b> điểm.</p>' : '<p style="margin:0">Cô đang chấm bài viết của bạn. Chấm xong, từng kỹ năng hiện ở đây.</p>') +
-    (moi ? '<p style="margin:8px 0 0"><a href="../index.html?man=viet' + (THAT ? '' : '&mau=1') + '" style="color:inherit;font-weight:600">Xem từng kỹ năng viết →</a></p>' : '') + '</div>';
+    (moi ? '<p style="margin:2px 0 0"><a href="../index.html?man=viet' + (THAT ? '' : '&mau=1') + '" style="color:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:44px">Xem từng kỹ năng viết →</a></p>' : '') + '</div>';
 }
 function veVung(){
   var v = VUNG[MON_CHON], ds = cua(MON_CHON);

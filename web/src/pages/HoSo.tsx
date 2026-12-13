@@ -141,10 +141,12 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   };
   const toan = tieuChi("loi_giai");
   // Bài viết đoạn: chỉ bài cô Trang đã duyệt, năm phần đổi về thang 12 (G9). Hồ sơ mẫu chưa có Sổ kỹ năng viết thì giữ cách cũ.
+  // Bài Đề đầu vào cô đã chấm cả câu ở Luyện đề chỉ có một dòng "Cả câu": hàng lấy theo bài năm phần mới nhất, mỗi hàng chỉ tính bài có phần ấy.
+  const vietMau = kv.bai.find((b) => b.phan.length > 1) ?? kv.bai[0];
   const viet = kv.bai.length || !hs.la_mau ? {
-    bais: kv.bai, dong: (kv.bai[0]?.phan ?? []).map(([t, , toi]) => {
+    bais: kv.bai, dong: (vietMau?.phan ?? []).map(([t, , toi]) => {
       const xs = kv.bai.map((b) => b.phan.find((p) => p[0] === t)).filter((p): p is [string, number, number] => !!p);
-      const dd = xs.reduce((s, p) => s + p[1], 0), td = xs.reduce((s, p) => s + p[2], 0), m = kv.bai[0].phan.find((p) => p[0] === t)!;
+      const dd = xs.reduce((s, p) => s + p[1], 0), td = xs.reduce((s, p) => s + p[2], 0), m = xs[0];
       return { t, tb: phanTram(dd, td), d: +dd.toFixed(1), td: +td.toFixed(1), toi, moi: { muc: `${soVN(m[1])} trên ${soVN(m[2])}`, diem_hong: null as string | null } };
     }),
   } : tieuChi("bai_viet");
