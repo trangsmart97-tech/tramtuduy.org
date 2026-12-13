@@ -169,5 +169,12 @@ const dsTep = path.join(RA, "du-lieu", "danh-sach.json");
 let cu = []; try { cu = JSON.parse(fs.readFileSync(dsTep, "utf8")).tuan || []; } catch (e) { /* chưa có */ }
 const tuan = [...new Set([...cu, ...daChep])].filter(n => n >= 1 && fs.existsSync(path.join(RA, "du-lieu", "tuan-" + String(n).padStart(2, "0") + ".json"))).sort((a, b) => a - b);
 if (daChep.length) { fs.mkdirSync(path.dirname(dsTep), { recursive: true }); fs.writeFileSync(dsTep, JSON.stringify({ tuan, capNhat: new Date().toISOString() })); }
+// mục lục từ cho hồ sơ, Phòng học, Kế hoạch tuần (tv_ho_so chỉ trả mã từ): { tu: { mã: [chữ, nghĩa, tuần, nhóm] } }, vài chục KB cho 26 tuần
+if (daChep.length) {
+  const ml = {};
+  for (const n of tuan) for (const m of JSON.parse(fs.readFileSync(path.join(RA, "du-lieu", "tuan-" + String(n).padStart(2, "0") + ".json"), "utf8")).muc || [])
+    ml[m.id] = [m.tu, m.nghia || "", n, m.nhom || ""];
+  fs.writeFileSync(path.join(RA, "du-lieu", "muc-luc.json"), JSON.stringify({ tuan, capNhat: new Date().toISOString(), tu: ml }));
+}
 console.log(`\nĐã chép: ${daChep.length ? "tuần " + daChep.join(", ") : "chưa tuần nào"} → ${path.relative(process.cwd(), RA) || RA}`);
 process.exit(tongLoi ? 1 : 0);
