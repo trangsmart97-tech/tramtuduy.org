@@ -214,6 +214,25 @@ phai("Chạy lại migration không ghi đôi (" + n1 + " → " + n2 + ")", n1 =
 const ks = await sql(fs.readFileSync(path.join(DAY, "kiem_sau_ap_tv_ho_so.sql"), "utf8").replace(/;\s*$/, ""));
 const ct = ks.find(x => x.muc === "cau_truc"), em = ks.filter(x => x.muc === "tung_em");
 phai("Tệp kiểm sau khi áp: cấu trúc đủ, " + em.length + " em lệch bậc 0", ct.co_bang_tv_bac && ct.co_trigger && ct.co_ham_tv_ho_so && em.length > 0 && em.every(x => Number(x.lech_bac) === 0 && Number(x.so_tu_kho) === Number(x.so_tu_nhat_ky)), JSON.stringify(ks));
+// j. công cụ đối chiếu đêm (cong-cu/ho-so/tinh-tu-vung.mjs): khớp khi dữ liệu đúng, bắt được khi tv_hs_tu lệch nhật ký
+{
+  const { SQL_TU_VUNG, soTuVung } = await import(path.join(REPO, "cong-cu/ho-so/tinh-tu-vung.mjs"));
+  const goc = async (ma) => (await sql(`select ${SQL_TU_VUNG("m.hoc_sinh_id")} as g from public.ma_thi m where m.ma = $1`, [ma]))[0].g;
+  for (const ma of [MA, MA2]) {
+    const l = soTuVung(await goi("tv_ho_so", { p_ma: ma }), await goc(ma));
+    phai("Đối chiếu từ vựng khớp (" + (ma === MA ? "THU-01" : "THU-02") + ")", l.length === 0, JSON.stringify(l).slice(0, 300));
+  }
+  const mot = (await sql(`select t.tu_id, t.bac from public.tv_hs_tu t join public.ma_thi m on m.hoc_sinh_id = t.hoc_sinh_id where m.ma = $1 order by t.tu_id limit 1`, [MA]))[0];
+  if (mot) {
+    const moi = mot.bac === 4 ? 3 : mot.bac + 1;
+    await sql(`alter table public.tv_hs_tu disable trigger user`);
+    await sql(`update public.tv_hs_tu t set bac = $1 from public.ma_thi m where m.hoc_sinh_id = t.hoc_sinh_id and m.ma = $2 and t.tu_id = $3`, [moi, MA, mot.tu_id]);
+    const l = soTuVung(await goi("tv_ho_so", { p_ma: MA }), await goc(MA));
+    phai("Đối chiếu từ vựng bắt được một từ lệch bậc (" + l.length + " chỗ)", l.some(x => x.cho.startsWith("Từ vựng, bậc từng từ")) && l.some(x => x.cho.startsWith("Từ vựng, số từ bậc")), JSON.stringify(l).slice(0, 300));
+    await sql(`update public.tv_hs_tu t set bac = $1 from public.ma_thi m where m.hoc_sinh_id = t.hoc_sinh_id and m.ma = $2 and t.tu_id = $3`, [mot.bac, MA, mot.tu_id]);
+    await sql(`alter table public.tv_hs_tu enable trigger user`);
+  } else phai("Có từ để thử lệch", false, "không có");
+}
 const ra = process.argv[2];
 if (ra) {
   fs.mkdirSync(ra, { recursive: true });
