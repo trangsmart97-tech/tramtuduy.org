@@ -99,9 +99,9 @@ export function tinhPhongThi(goc) {
     const ds = {};
     for (const [ma, cs] of theoMa) {
       const dung = cs.filter((c) => c.d).length, so = cs.length;
-      const tTam = !!(b.dm.find((e) => e.ma === ma) || {}).trongTam;
+      const tTam = !!(b.dm.find((e) => e.ma === ma) || {}).trongTam, nhe = !!(b.dm.find((e) => e.ma === ma) || {}).nheTay;
       const vdChac = cs.some((c) => c.d && ["Vận dụng", "Phân tích", "Đánh giá", "Sáng tạo"].includes(c.bloom) && c.chac === "chac");
-      const tt = dung === 0 ? "can" : dung === so ? "nam" : (tTam && so >= 2 && vdChac) ? "nam" : "dang";
+      const tt = dung === 0 ? (nhe ? "dang" : "can") : dung === so ? "nam" : (tTam && so >= 2 && vdChac) ? "nam" : "dang";
       let go = null;
       if (tt !== "nam") {
         const ung = goc.sau.filter((l) => l.nop > b.nop1).sort((x, y) => x.nop - y.nop).find((l) => {

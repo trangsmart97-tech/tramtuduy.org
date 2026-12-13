@@ -1,24 +1,39 @@
 #!/usr/bin/env python3
 """Sinh migration thêm diemKT cho đề Tầng 3 đã đăng mà chưa có mã điểm kiến thức (G12, đặc tả mục D, cách a).
 
-Chạy: python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tệp tuan-n.json> <tệp .sql ra>
+Chạy: python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tệp tuan-n.json> <tệp .sql ra> [--nhe MA,MA]
 Tệp vào: do-phu-tang3/ma-diem-kt/tuan-n.json, dạng {ma_de: {danhMuc: [{ma, ten, trongTam, muc}], cau: {id: [mã]}}}.
 Migration chỉ THÊM khoá diemKT (de_thi.noi_dung.diemKT, dap_an_de.noi_dung.cau[id].diemKT) khi chưa có; không đổi câu, đáp án.
 Rồi điền cau_tra_loi.ma_diem_kt cho bài đã nộp. Chạy lại nhiều lần không sao.
 """
 import json, sys
 
-vao, ra = sys.argv[1], sys.argv[2]
+# --nhe MA[,MA]: điểm "đọc nhẹ tay" (dạy ngay trước giờ thi): sai lần đầu chưa xếp Cần gỡ (thêm nheTay: true vào danhMuc).
+args = sys.argv[1:]
+nhe = set()
+if "--nhe" in args:
+    i = args.index("--nhe"); nhe = set(args[i + 1].split(",")); del args[i:i + 2]
+vao, ra = args[0], args[1]
 d = json.load(open(vao, encoding="utf-8"))
 goi = {}
 for ma, v in d.items():
     if not isinstance(v, dict) or "danhMuc" not in v:
         continue
     assert not v.get("cauChuaGan"), f"{ma}: còn câu chưa gắn mã"
-    goi[ma] = {"danhMuc": [{"ma": x["ma"], "ten": x["ten"], "trongTam": bool(x["trongTam"]), "muc": x.get("muc")} for x in v["danhMuc"]],
+    goi[ma] = {"danhMuc": [{"ma": x["ma"], "ten": x["ten"], "trongTam": bool(x["trongTam"]), "muc": x.get("muc"),
+                            **({"nheTay": True} if x["ma"] in nhe or x.get("nheTay") else {})} for x in v["danhMuc"]],
                "cau": v["cau"]}
+thay = {x["ma"] for v in goi.values() for x in v["danhMuc"] if x.get("nheTay")}
+assert thay >= nhe, f"không thấy mã {nhe - thay}"
 lit = json.dumps(goi, ensure_ascii=False, separators=(",", ":"))
 assert "$DKT$" not in lit
+nhe_sql = "" if not thay else f"""-- Điểm đọc nhẹ tay ({", ".join(sorted(thay))}): đặt nheTay cả khi đề đã đăng kèm diemKT (đề đăng trước migration).
+update public.de_thi d set noi_dung = jsonb_set(d.noi_dung, '{{diemKT}}',
+  (select jsonb_agg(case when e->>'ma' = any(array[{", ".join("'" + m + "'" for m in sorted(thay))}]) then e || '{{"nheTay": true}}'::jsonb else e end order by i)
+   from jsonb_array_elements(d.noi_dung->'diemKT') with ordinality t(e, i)))
+where d.ma in ({", ".join("'" + m + "'" for m in goi)}) and jsonb_typeof(d.noi_dung->'diemKT') = 'array';
+
+"""
 sql = f"""-- Thêm mã điểm kiến thức (diemKT) cho {len(goi)} đề Tầng 3 đã đăng (G12, đặc tả mục D, cách a). Sinh bằng
 -- cong-cu/ho-so/tao-diem-kt-tuan.py từ {vao.split('/')[-1]}; chạy sau 20261221000001_g12_phong_thi_diem_kt.sql.
 -- Chỉ thêm khoá khi chưa có; không đổi câu, đáp án. Điền ngược cau_tra_loi.ma_diem_kt cho bài đã nộp. Chạy lại được.
@@ -32,7 +47,7 @@ update public.dap_an_de a set noi_dung = jsonb_set(a.noi_dung, '{{cau}}',
    from jsonb_each(a.noi_dung->'cau') t(k, c)))
 from src where a.ma_de = src.ma_de and jsonb_typeof(a.noi_dung->'cau') = 'object';
 
-update public.cau_tra_loi c set ma_diem_kt = noi_bo.ld_mang_kt(d.noi_dung->'cau'->c.ma_cau->'diemKT')
+{nhe_sql}update public.cau_tra_loi c set ma_diem_kt = noi_bo.ld_mang_kt(d.noi_dung->'cau'->c.ma_cau->'diemKT')
 from public.bai_lam b join public.dap_an_de d on d.ma_de = b.ma_bai
 where b.id = c.bai_lam_id and c.ma_diem_kt is null and b.ma_bai in ({", ".join("'" + m + "'" for m in goi)})
   and noi_bo.ld_mang_kt(d.noi_dung->'cau'->c.ma_cau->'diemKT') is not null;

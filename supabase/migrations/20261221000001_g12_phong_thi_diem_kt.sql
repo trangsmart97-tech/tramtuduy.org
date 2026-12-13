@@ -34,7 +34,8 @@
 --    (Đặc tả ghi "có câu cùng mã làm đúng"; điểm Đang nắm đã có câu đúng sẵn, làm lại đúng đúng câu ấy không phải là gỡ,
 --    nên lấy "đúng mọi câu của mã trong lần đó".) Ghi lần gỡ sớm nhất {ngay, ma, lan}.
 --    Không sửa số đo lần 1. Điểm không có câu đo (mức "hở") không có trong kết quả.
---    Tên, trọng tâm của điểm: de_thi.noi_dung.diemKT [{ma, ten, trongTam, muc}].
+--    Tên, trọng tâm của điểm: de_thi.noi_dung.diemKT [{ma, ten, trongTam, muc, nheTay}]. nheTay (S4 13/12, DL02.1 tuần 2):
+--    điểm dạy ngay trước giờ thi, đọc nhẹ tay: sai cả lần đầu vẫn để Đang nắm, chưa xếp Cần gỡ.
 -- 6. public.ld_ho_so_diem(p_ma): {phongThi, khongCan, diemKT} cho trang hồ sơ (bạn, ba mẹ, cô). Hàm riêng, không đụng ld_ho_so
 --    (thẻ B đang sửa ld_ho_so tới 16/12). Đối chiếu đêm: cong-cu/ho-so/tinh-phong-thi.mjs tính lại từ bảng gốc rồi so.
 
@@ -225,10 +226,11 @@ language sql stable security definer set search_path = '' as $$
   ), diem as (
     select c.bai, c.ma, count(*) so, count(*) filter (where c.dung) dung,
            bool_or(c.dung and c.bloom in ('Vận dụng','Phân tích','Đánh giá','Sáng tạo') and c.chac = 'chac') vd_chac,
-           coalesce((select (e->>'trongTam')::boolean from bai, jsonb_array_elements(bai.dm) e where bai.id = c.bai and e->>'ma' = c.ma limit 1), false) trong_tam
+           coalesce((select (e->>'trongTam')::boolean from bai, jsonb_array_elements(bai.dm) e where bai.id = c.bai and e->>'ma' = c.ma limit 1), false) trong_tam,
+           coalesce((select (e->>'nheTay')::boolean from bai, jsonb_array_elements(bai.dm) e where bai.id = c.bai and e->>'ma' = c.ma limit 1), false) nhe_tay
     from cau c group by c.bai, c.ma
   ), tt as (
-    select d.*, case when d.dung = 0 then 'can'
+    select d.*, case when d.dung = 0 and not d.nhe_tay then 'can'   -- điểm "đọc nhẹ tay" (nheTay): sai một lần chưa xếp Cần gỡ
                      when d.dung = d.so then 'nam'
                      when d.trong_tam and d.so >= 2 and d.vd_chac then 'nam'
                      else 'dang' end tt
@@ -253,7 +255,7 @@ language sql stable security definer set search_path = '' as $$
       'tong', (select count(*) from tt where tt.bai = b.id),
       'diem', (select jsonb_agg(jsonb_build_object('ma', t.ma,
                  'ten', coalesce((select e->>'ten' from jsonb_array_elements(b.dm) e where e->>'ma' = t.ma limit 1), t.ma),
-                 'trongTam', t.trong_tam, 'tt', t.tt, 'dung', t.dung, 'so', t.so,
+                 'trongTam', t.trong_tam, 'nheTay', t.nhe_tay, 'tt', t.tt, 'dung', t.dung, 'so', t.so,
                  'go', (select jsonb_build_object('ngay', (g.nop at time zone 'Asia/Ho_Chi_Minh')::date, 'ma', g.ma_de, 'lan', g.lan)
                         from go g where g.bai = t.bai and g.ma = t.ma))
                order by (select i from jsonb_array_elements(b.dm) with ordinality e(x, i) where x->>'ma' = t.ma limit 1) nulls last, t.ma)

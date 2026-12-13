@@ -1,11 +1,11 @@
-// Thử migration G12 (20261221000001 + 20261221000002) và G10 (20261221000003) trên PGlite: trang Tầng 3 cũ và mới, bốn kỹ năng phòng thi, điểm kiến thức.
+// Thử migration G12 (20261221000001, 000002 tuần 1, 000004 tuần 2) và G10 (20261221000003) trên PGlite: trang Tầng 3 cũ và mới, bốn kỹ năng phòng thi, điểm kiến thức.
 // Chạy: node cong-cu/luyen-de/thu_g12.mjs   (từ gốc kho cong-tramtuduy)
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 import { SQL_PHONG_THI, soPhongThi } from "../ho-so/tinh-phong-thi.mjs";
 const KHO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const MOI = ["20261221000001_g12_phong_thi_diem_kt.sql", "20261221000002_diem_kt_tuan_1.sql", "20261221000003_g10_lam_lai_ho_so.sql"];
+const MOI = ["20261221000001_g12_phong_thi_diem_kt.sql", "20261221000002_diem_kt_tuan_1.sql", "20261221000003_g10_lam_lai_ho_so.sql", "20261221000004_diem_kt_tuan_2.sql"];
 const db = new PGlite({ extensions: { pgcrypto } });
 let hong = 0, dat = 0;
 const kiem = (dk, ten, chi) => { if (dk) { dat++; console.log("  ĐẠT:", ten); } else { hong++; console.log("  HỎNG:", ten, JSON.stringify(chi)); } };
@@ -195,6 +195,27 @@ const mC = (await r1(`select public.ld_moc($1) r`, [HS["THU-C"].m]))[0];
 const caC = (await hsd("THU-C")).cacLan[MOC];
 kiem(mC && mC.chinhThuc === false && caC && caC.soDo === null && caC.luyenThem === 1 && caC.ganNhat.lan === 1,
   "Chi làm Mốc sau giờ thi: không có số đo chính thức, lần ấy ghi luyện thêm", { mC, caC });
+
+console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp đề; chạy lại 000004 đặt dấu nhẹ tay DL02.1");
+{
+  // Tệp đề thật trong thư mục dự án (kho mã nằm ở cong-tramtuduy hoặc cong-tramtuduy-nhanh/<nhánh>).
+  const GOC = ["..", "../.."].map((x) => path.join(KHO, x, "11 TRUYỀN THÔNG/THIẾT KẾ LẠI WEBSITE/LUYEN DE HOC SINH/do-phu-tang3/soan-lai/tuan-2")).find((x) => fs.existsSync(x));
+  const T2 = "tang3-tuan-2-dia-ly-1";
+  const nd = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".json"), "utf8")), da = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".dapan.json"), "utf8"));
+  delete nd.ma; delete nd.tieuDe; delete nd.dongDe; delete da.ma;
+  await taoDe(T2, "tang3", nd, da);
+  kiem(!nd.diemKT.some((x) => x.nheTay), "tệp đề tuần 2 chưa có dấu nhẹ tay", null);
+  await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
+  await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
+  const dm2 = (await q(`select noi_dung->'diemKT' d from public.de_thi where ma=$1`, [T2]))[0].d;
+  kiem(dm2.length === 6 && dm2.filter((x) => x.nheTay).map((x) => x.ma).join() === "DL02.1", "000004 chạy hai lần: danh mục giữ 6 điểm, chỉ DL02.1 có nheTay", dm2);
+  await t3.vao("THU-D", T2);
+  await t3.nop("THU-D", { t1: { chon: 1 }, t2: { dien: "280" }, t3: { chon: 0 }, t4: { chon: 0 }, t5: { chon: 1 }, t6: { chon: 0 }, t7: { chon: 0 }, t8: { chon: 1 } }, false, T2);
+  const b2 = (await hsd("THU-D")).diemKT.find((x) => x.ma === T2);
+  const tt = b2 && Object.fromEntries(b2.diem.map((d) => [d.ma, d.tt]));
+  kiem(tt && tt["DL02.1"] === "dang" && b2.diem.find((d) => d.ma === "DL02.1").nheTay === true && tt["DL02.2"] === "can" && tt["DL01.3"] === "dang",
+    "Dũng sai cả t5, t6: DL02.1 (nhẹ tay) là Đang nắm, không vào Cần gỡ; DL02.2 sai hết vẫn Cần gỡ", tt);
+}
 
 console.log("11. Công cụ đối chiếu (tinh-phong-thi.mjs) tính lại từ bảng gốc: khớp hàm; cố tình làm lệch thì bắt được");
 for (const ma of Object.keys(HS)) {
