@@ -2,6 +2,8 @@
 // Tính lại bằng JavaScript riêng, không dùng hàm ld_*:
 //   1. phongThi: bốn kỹ năng phòng thi KN03, KN06, KN07, KN08 từ luot_thi (lần 1, Tầng 3), ld_cau_lam, de_thi, dap_an_de;
 //   2. khongCan: số lượt KN08 "không cần";
+//   4. cacLan (G10): mỗi bài Tầng 3, Mốc có lần làm lại: số đo (Tầng 3 lần 1; Mốc lần 1 trong giờ thi chính thức), lần gần nhất,
+//      số lần luyện thêm, đếm câu máy chấm theo luot_thi.dung_sai;
 //   3. diemKT: mỗi phiếu Tầng 3, trạng thái từng điểm (nam, dang, can), số câu, số câu đúng, lần gỡ (ma, lan) từ cau_tra_loi.ma_diem_kt,
 //      cham_tay, dap_an_de, de_thi.noi_dung.diemKT và các lần làm sau (luot_thi.dung_sai).
 // Chỉ đọc. Không in mã học sinh.
@@ -27,6 +29,13 @@ export const SQL_PHONG_THI = (hsId) => `jsonb_build_object(
               from public.cau_tra_loi c where c.bai_lam_id = b.id))), '[]')
     from public.bai_lam b join public.de_thi d on d.ma = b.ma_bai left join public.dap_an_de a on a.ma_de = b.ma_bai
     where b.hoc_sinh_id = ${hsId} and b.loai = 'tang3'),
+  'lan', (select coalesce(jsonb_agg(jsonb_build_object('ma', l.ma_de, 'loai', d.loai, 'ten', d.tieu_de, 'lan', l.lan, 'nop', extract(epoch from l.nop) * 1000,
+      'batDau', extract(epoch from l.bat_dau) * 1000, 'het', extract(epoch from coalesce(d.lop_dong, d.dong)) * 1000, 'dungSai', coalesce(l.dung_sai, '{}'),
+      'may', (select coalesce(jsonb_agg(t.k), '[]') from jsonb_each(coalesce(a.noi_dung->'cau', '{}')) t(k, v)
+              where coalesce(t.v->>'loai', '') not in ('viet', 'tuluan') and coalesce(t.v->'coChamTay', 'false'::jsonb) <> 'true'::jsonb))), '[]')
+    from public.luot_thi l join public.de_thi d on d.ma = l.ma_de left join public.dap_an_de a on a.ma_de = l.ma_de
+    where l.hoc_sinh_id = ${hsId} and l.nop is not null and d.loai in ('tang3', 'moc')
+      and (d.loai = 'tang3' or now() >= coalesce(d.lop_dong, d.dong))),
   'sau', (select coalesce(jsonb_agg(jsonb_build_object('ma', l.ma_de, 'lan', l.lan, 'loai', d.loai, 'nop', extract(epoch from l.nop) * 1000,
       'dungSai', l.dung_sai,
       'kt', (select coalesce(jsonb_object_agg(t.k, t.v->'diemKT'), '{}') from jsonb_each(coalesce(a.noi_dung->'cau', '{}')) t(k, v) where t.v ? 'diemKT'))), '[]')
@@ -105,7 +114,20 @@ export function tinhPhongThi(goc) {
     }
     diemKT[b.ma] = ds;
   }
-  return { phongThi, khongCan, diemKT };
+  // Các lần làm (G10)
+  const ngay = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+  const cacLan = {};
+  const theoDe = new Map();
+  for (const l of goc.lan || []) { if (!theoDe.has(l.ma)) theoDe.set(l.ma, []); theoDe.get(l.ma).push(l); }
+  for (const [ma, ds] of theoDe) {
+    const x = ds.map((l) => ({ ...l, dung: l.may.filter((k) => l.dungSai[k] === true).length, tong: l.may.length,
+      chinh: l.loai === "moc" ? l.lan === 1 && l.batDau < l.het : l.lan === 1 }));
+    const them = x.filter((l) => !l.chinh);
+    if (!them.length) continue;
+    const doi = (l) => l ? { lan: l.lan, dung: l.dung, tong: l.tong, ngay: ngay(l.nop) } : null;
+    cacLan[ma] = { soLan: x.length, luyenThem: them.length, soDo: doi(x.find((l) => l.chinh)), ganNhat: doi(them.sort((a, b) => b.lan - a.lan)[0]) };
+  }
+  return { phongThi, khongCan, diemKT, cacLan };
 }
 
 // web: kết quả ld_ho_so_diem(p_ma); goc: cột SQL_PHONG_THI. Trả mảng chỗ lệch {cho, web, that}.
@@ -132,5 +154,10 @@ export function soPhongThi(web, goc) {
     if (w.nam !== namThat || w.tong !== Object.keys(t).length) khac.push(`số Đã nắm: hồ sơ ${w.nam} trên ${w.tong}, bảng ${namThat} trên ${Object.keys(t).length}`);
     if (khac.length) ghi(`Điểm kiến thức phiếu ${ma} (${khac.length} chỗ)`, khac.slice(0, 4).join("; ") + (khac.length > 4 ? "; …" : ""), "xem cau_tra_loi, luot_thi");
   }
+  // Các lần làm (G10)
+  const cWeb = web.cacLan || {};
+  const ta = (c) => c ? `${c.soLan} lần, luyện thêm ${c.luyenThem}; số đo ${c.soDo ? `lần ${c.soDo.lan} ${c.soDo.dung} trên ${c.soDo.tong}` : "không có"}; gần nhất ${c.ganNhat ? `lần ${c.ganNhat.lan} ${c.ganNhat.dung} trên ${c.ganNhat.tong} (${c.ganNhat.ngay})` : "không có"}` : "không có lần làm lại";
+  for (const ma of new Set([...Object.keys(cWeb), ...Object.keys(k.cacLan)]))
+    if (ta(cWeb[ma]) !== ta(k.cacLan[ma])) ghi(`Các lần làm ${ma}`, ta(cWeb[ma]), ta(k.cacLan[ma]));
   return lech;
 }

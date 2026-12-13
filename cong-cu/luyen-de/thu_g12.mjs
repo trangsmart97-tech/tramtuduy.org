@@ -1,11 +1,11 @@
-// Thử migration G12 (20261221000001 + 20261221000002) trên PGlite: trang Tầng 3 cũ và mới, bốn kỹ năng phòng thi, điểm kiến thức.
+// Thử migration G12 (20261221000001 + 20261221000002) và G10 (20261221000003) trên PGlite: trang Tầng 3 cũ và mới, bốn kỹ năng phòng thi, điểm kiến thức.
 // Chạy: node cong-cu/luyen-de/thu_g12.mjs   (từ gốc kho cong-tramtuduy)
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 import { SQL_PHONG_THI, soPhongThi } from "../ho-so/tinh-phong-thi.mjs";
 const KHO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const MOI = ["20261221000001_g12_phong_thi_diem_kt.sql", "20261221000002_diem_kt_tuan_1.sql"];
+const MOI = ["20261221000001_g12_phong_thi_diem_kt.sql", "20261221000002_diem_kt_tuan_1.sql", "20261221000003_g10_lam_lai_ho_so.sql"];
 const db = new PGlite({ extensions: { pgcrypto } });
 let hong = 0, dat = 0;
 const kiem = (dk, ten, chi) => { if (dk) { dat++; console.log("  ĐẠT:", ten); } else { hong++; console.log("  HỎNG:", ten, JSON.stringify(chi)); } };
@@ -162,6 +162,38 @@ kiem(!!e, "anon không gọi được noi_bo.ld_diem_kt", e);
 e = null; try { await anon(`select public.ld_ho_so_diem('sai-ma-0000000000000000000000')`); } catch (x) { e = x.message; }
 kiem(!!e, "mã sai bị chặn", e);
 
+console.log("12. G10: Tầng 3 làm lại, Mốc trong giờ thi và luyện thêm");
+const cB = (await hsd("THU-B")).cacLan[DE];
+kiem(cB && cB.soDo.lan === 1 && cB.soDo.dung === 1 && cB.soDo.tong === 3 && cB.ganNhat.lan === 2 && cB.ganNhat.dung === 2 && cB.luyenThem === 1,
+  "Bình Tầng 3: lần đầu 1 trên 3 (số đo), lần 2: 2 trên 3 (luyện thêm)", cB);
+kiem(!(await hsd("THU-A")).cacLan[DE], "An chưa làm lại: không có dòng các lần", null);
+const MOC = "moc-1";
+await taoDe(MOC, "moc", { phan: [{ phut: 90, muc: [{ id: "m1", loai: "chon" }, { id: "m2", loai: "dien" }, { id: "m3", loai: "viet" }] }] },
+  { cau: { m1: { loai: "chon", dung: 0, diem: 1, chuDe: "TO01", kyNang: "KN01", bloom: "Hiểu", nhom: "Toán" },
+           m2: { loai: "dien", dapAn: ["5"], diem: 1, chuDe: "TO01", kyNang: "KN01", bloom: "Hiểu", nhom: "Toán" },
+           m3: { loai: "viet", chapNhan: ["Câu mẫu."], diem: 1, chuDe: "TO01", kyNang: "KN05", bloom: "Hiểu", nhom: "Tiếng Việt" } } });
+await anon(`select public.ld_bat_dau($1,$2,null)`, [HS["THU-A"].m, MOC]);
+await anon(`select public.ld_nop($1,$2,$3::jsonb)`, [HS["THU-A"].m, MOC, JSON.stringify({ m1: "1", m2: "5", m3: "Bài viết của An." })]);
+kiem((await r1(`select public.ld_moc($1) r`, [HS["THU-A"].m])).length === 0, "Mốc chưa hết giờ thi: chưa hiện", null);
+// S3 mở làm lại: giờ thi thật giữ ở lop_mo, lop_dong; dong dời tới 31/07/2027 (giả lập: giờ thi vừa hết).
+await q(`update public.de_thi set lop_mo = mo, lop_dong = now(), dong = '2027-07-31 23:59:00+07' where ma=$1`, [MOC]);
+await q(`insert into public.luot_thi (hoc_sinh_id, ma_de, lan, bat_dau) values ($1,$2,2,now())`, [HS["THU-A"].id, MOC]);
+await anon(`select public.ld_nop($1,$2,$3::jsonb)`, [HS["THU-A"].m, MOC, JSON.stringify({ m1: "0", m2: "5", m3: "" })]);
+await anon(`select public.ld_bat_dau($1,$2,null)`, [HS["THU-C"].m, MOC]);
+await anon(`select public.ld_nop($1,$2,$3::jsonb)`, [HS["THU-C"].m, MOC, JSON.stringify({ m1: "0", m2: "4" })]);
+const mA = (await r1(`select public.ld_moc($1) r`, [HS["THU-A"].m]))[0];
+kiem(mA && mA.chinhThuc === true && mA.luyenThem.length === 1 && mA.luyenThem[0].lan === 2
+  && JSON.stringify(mA.luyenThem[0].mon) === JSON.stringify([{ mon: "Toán", dung: 2, tong: 2 }]),
+  "An Mốc: hiện sau giờ thi dù đề mở tới 31/07/2027; lần thi chính thức; luyện thêm lần 2: Toán 2 trên 2 (câu máy chấm)", mA);
+const mToan = mA && mA.mon.find((x) => x.mon === "Toán");
+kiem(mToan && mToan.dung === 1 && mToan.tong === 2, "An Mốc: số đo cũ giữ nguyên (lần 1, Toán 1 trên 2)", mA && mA.mon);
+const caA = (await hsd("THU-A")).cacLan[MOC];
+kiem(caA && caA.soDo.lan === 1 && caA.soDo.dung === 1 && caA.soDo.tong === 2 && caA.ganNhat.lan === 2 && caA.ganNhat.dung === 2, "An cacLan Mốc: lần đầu 1 trên 2, lần 2: 2 trên 2", caA);
+const mC = (await r1(`select public.ld_moc($1) r`, [HS["THU-C"].m]))[0];
+const caC = (await hsd("THU-C")).cacLan[MOC];
+kiem(mC && mC.chinhThuc === false && caC && caC.soDo === null && caC.luyenThem === 1 && caC.ganNhat.lan === 1,
+  "Chi làm Mốc sau giờ thi: không có số đo chính thức, lần ấy ghi luyện thêm", { mC, caC });
+
 console.log("11. Công cụ đối chiếu (tinh-phong-thi.mjs) tính lại từ bảng gốc: khớp hàm; cố tình làm lệch thì bắt được");
 for (const ma of Object.keys(HS)) {
   const goc = (await q(`select ${SQL_PHONG_THI("$1::uuid")} g`, [HS[ma].id]))[0].g;
@@ -172,9 +204,9 @@ for (const ma of Object.keys(HS)) {
 {
   const goc = (await q(`select ${SQL_PHONG_THI("$1::uuid")} g`, [HS["THU-B"].id]))[0].g;
   const web = JSON.parse(JSON.stringify(await hsd("THU-B")));
-  web.phongThi.KN06 = [1, 1]; web.diemKT[0].diem[0].tt = "nam"; web.diemKT[0].diem[2].go = null;
+  web.phongThi.KN06 = [1, 1]; web.diemKT[0].diem[0].tt = "nam"; web.diemKT[0].diem[2].go = null; web.cacLan[DE].ganNhat.dung = 3;
   const lech = soPhongThi(web, goc);
-  kiem(lech.length === 2 && /KN06/.test(lech[0].cho) && /TO01/.test(lech[1].web), "bắt được 2 chỗ cố tình làm lệch (KN06; trạng thái và dấu gỡ)", lech);
+  kiem(lech.length === 3 && /KN06/.test(lech[0].cho) && /TO01/.test(lech[1].web) && /Các lần làm/.test(lech[2].cho), "bắt được 3 chỗ cố tình làm lệch (KN06; trạng thái và dấu gỡ; lần gần nhất)", lech);
 }
 
 console.log(`\n${hong ? "CÓ " + hong + " CHỖ HỎNG" : "ĐẠT HẾT"}: ${dat} đạt, ${hong} hỏng`);
