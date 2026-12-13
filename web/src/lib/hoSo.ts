@@ -112,6 +112,8 @@ export type HoSoDayDu = {
   hs: HocSinh; chuDe: ChuDe[]; kyNang: KyNang[]; baiLam: BaiLam[]; cau: Cau[]; chamTay: ChamTay[];
   chuyenCan: ChuyenCan[]; coach: GhiChuCoach[]; baoCao: BaoCao[]; ngayXet: string;
   vietBai: VietBai[]; vietMuc: VietMuc[]; vietKyNang: VietKyNang[];
+  // Kịp giờ từng bài viết đã duyệt (hàm kv_kip_gio; luot_thi không mở quyền đọc). Trống khi kho chưa có hàm.
+  kipGio: Record<string, boolean>;
 };
 
 async function layHet<T>(q: () => any): Promise<T[]> {
@@ -161,7 +163,12 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
     }
   }
   const ngayXet = (hs as HocSinh).la_mau ? NGAY_XET_MAU : homNayVN();
-  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang };
+  const kipGio: Record<string, boolean> = {};
+  if (vietBai.length) {
+    const { data } = await sb.rpc("kv_kip_gio", { p_hs: hsId });
+    for (const x of (data ?? []) as { bai_lam_id: string; kip_gio: boolean }[]) kipGio[x.bai_lam_id] = x.kip_gio;
+  }
+  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang, kipGio };
 }
 
 // ---------- Kỹ năng viết trên hồ sơ (G9, cô Trang duyệt 13/12/2026) ----------
@@ -169,7 +176,7 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
 // chỉ bài cô Trang đã duyệt; mỗi bài lấy lần chốt (đọc lại nếu có, không thì lần chấm); điểm năm phần đổi về thang 12, tròn 0,5;
 // mỗi kỹ năng: mức của ba bài gần nhất; Đã vững khi hai bài gần nhất đều Đã vững; Chưa thấy khi bài gần nhất Chưa thấy; còn lại Đang tập.
 export const MUC_VIET = ["Chưa thấy", "Đang tập", "Đã vững"] as const;
-export type BaiVietHS = { id: string; ten: string | null; ngay: string; kieu: string; lacDe: boolean; danY: boolean; tuSoat: boolean;
+export type BaiVietHS = { id: string; ten: string | null; ngay: string; kieu: string; lacDe: boolean; danY: boolean; tuSoat: boolean; kipGio: boolean | null;
   diem: number; phan: [string, number, number][]; totCon: string | null; tiepCon: string | null; dangTap: string | null };
 export type KyNangVietHS = { ma: string; ten: string; nhom: string; muc: number[]; tt: "vung" | "tap" | "chua" };
 const HOA = "A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
@@ -178,7 +185,7 @@ const DUNG_SAU = `(?![a-zA-Z])(?! (bè|[${HOA}]))`;
 export const sangCon = (s: string | null) => s ? s.replace(new RegExp("bạn" + DUNG_SAU, "g"), "con").replace(new RegExp("Bạn" + DUNG_SAU, "g"), "Con") : null;
 const tron05 = (x: number) => Math.round(x * 2 + 1e-9) / 2;
 
-export function tinhViet(baiLam: BaiLam[], chamTay: ChamTay[], vietBai: VietBai[], vietMuc: VietMuc[], dm: VietKyNang[]) {
+export function tinhViet(baiLam: BaiLam[], chamTay: ChamTay[], vietBai: VietBai[], vietMuc: VietMuc[], dm: VietKyNang[], kipGio: Record<string, boolean> = {}) {
   const chot = new Map<string, VietBai>();
   for (const v of vietBai) {
     const b = baiLam.find((x) => x.id === v.bai_lam_id);
@@ -195,7 +202,7 @@ export function tinhViet(baiLam: BaiLam[], chamTay: ChamTay[], vietBai: VietBai[
     const toi = ct.reduce((s, c) => s + Number(c.diem_toi_da ?? 0), 0);
     const phan = ct.slice().sort((x, y) => thuTu(x.tieu_chi) - thuTu(y.tieu_chi) || (x.tieu_chi < y.tieu_chi ? -1 : 1))
       .map((c) => [c.tieu_chi, toi ? tron05(Number(c.diem ?? 0) * 12 / toi) : 0, toi ? tron05(Number(c.diem_toi_da ?? 0) * 12 / toi) : 0] as [string, number, number]);
-    return { id: b.id, ten: b.ten_bai, ngay: b.ngay, kieu: v.kieu, lacDe: v.lac_de, danY: v.dan_y, tuSoat: v.tu_soat,
+    return { id: b.id, ten: b.ten_bai, ngay: b.ngay, kieu: v.kieu, lacDe: v.lac_de, danY: v.dan_y, tuSoat: v.tu_soat, kipGio: kipGio[b.id] ?? null,
       diem: phan.reduce((s, p) => s + p[1], 0), phan,
       totCon: kho(v.tot_ma, v.kieu, "tot_con") ?? sangCon(v.nhan_xet_tot), tiepCon: kho(v.tiep_ma, v.kieu, "tiep_con") ?? sangCon(v.nhan_xet_tiep),
       dangTap: ct.map((c) => c.diem_hong).filter(Boolean).join("; ") || null };

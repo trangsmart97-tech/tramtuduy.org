@@ -2,7 +2,7 @@
 // Chạy: node thu_ho_so_ky_nang_viet.mjs <thư mục cong-tramtuduy>
 // Năm bài viết của một bạn: bài 1 có lần chấm và lần đọc lại, bài 2 nộp muộn và cô tự gõ nhận xét, bài 3 chấm thường,
 // bài 4 đã chấm chưa duyệt, bài 5 nộp chưa chấm. Kiểm: khoá cũ không đổi, hai khối mới đúng luật, công cụ đối chiếu
-// tính lại khớp và bắt được chỗ lệch, bản --ban-moi của công cụ chạy được trên migration mới.
+// tính lại khớp và bắt được chỗ lệch, bản --ban-moi của công cụ chạy được trên migration mới; hàm kv_kip_gio đúng quyền.
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import fs from "fs"; import path from "path";
@@ -128,5 +128,27 @@ kiem(JSON.stringify(h0.baiViet) === '{"bai":[],"nop":0,"cham":0}' && JSON.string
 const bm = (await q(`select ${bieuThucBanMoi()} as hoso from (select * from public.hoc_sinh where id = $1) hs`, [HS]))[0].hoso;
 kiem(JSON.stringify(bm.baiViet) === JSON.stringify(h2.baiViet) && JSON.stringify(bm.kyNangViet) === JSON.stringify(h2.kyNangViet), "bản --ban-moi (không gọi hàm noi_bo) ra cùng hai khối", null);
 
+
+console.log("8. Kịp giờ cho trang cô, ba mẹ: hàm kv_kip_gio (luot_thi vẫn đóng)");
+await db.exec("reset role");
+await q(`insert into public.gia_dinh (email, hoc_sinh_id) values ('bame@thu',$1)`, [HS]);
+const HS9 = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-HV9','Bạn nhà khác','Khác','lop5') returning id`))[0].id;
+await q(`insert into public.gia_dinh (email, hoc_sinh_id) values ('bame9@thu',$1)`, [HS9]);
+const kgLay = async () => { try { return { kq: await q(`select bai_lam_id::text b, kip_gio k from public.kv_kip_gio($1) order by 1`, [HS]) }; } catch (e) { return { loi: e.message }; } };
+await la("bame@thu");
+const kg = await kgLay(), hk = await hoSo();
+const mong = hk.baiViet.bai.map((b) => [b.id, b.kipGio]).sort();
+kiem(JSON.stringify(kg.kq?.map((x) => [x.b.slice(0, 8), x.k]).sort()) === JSON.stringify(mong), "ba mẹ của bạn: đúng bài đã duyệt, cùng cờ kịp giờ với ld_ho_so", { kg, mong });
+kiem(kg.kq?.some((x) => x.k === false), "có bài nộp muộn (kịp giờ = false)", kg);
+await la("bame@thu");
+const lt = await (async () => { try { return (await q(`select count(*)::int n from public.luot_thi`))[0].n; } catch (e) { return "lỗi"; } })();
+kiem(lt === 0 || lt === "lỗi", "ba mẹ vẫn không đọc thẳng được luot_thi", lt);
+await la("bame9@thu");
+kiem((await kgLay()).kq?.length === 0, "ba mẹ nhà khác: không thấy gì", null);
+await la("trang@thu");
+kiem((await kgLay()).kq?.length === mong.length, "cô Trang thấy", null);
+await db.exec("reset role; set role anon;");
+kiem(!!(await kgLay()).loi, "khách (chưa đăng nhập) không gọi được", null);
+await db.exec("reset role");
 console.log(`\nKết quả: ${dat} đạt, ${loi} sai`);
 process.exit(loi ? 1 : 0);

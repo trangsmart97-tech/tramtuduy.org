@@ -1,5 +1,6 @@
--- Hồ sơ đọc Sổ kỹ năng viết (G9, QĐ-095; cô Trang duyệt 13/12/2026). Chỉ thay hàm public.ld_ho_so, lấy bản 20261218120001 làm gốc:
--- mọi khoá cũ giữ nguyên tên, kiểu và cách tính; chỉ thêm hai khoá mới. Chạy sau 20261219000001_ky_nang_viet.sql.
+-- Hồ sơ đọc Sổ kỹ năng viết (G9, QĐ-095; cô Trang duyệt 13/12/2026). Thay hàm public.ld_ho_so, lấy bản 20261218120001 làm gốc,
+-- và thêm hàm public.kv_kip_gio (cuối tệp) cho trang cô, ba mẹ đã đăng nhập.
+-- Ở ld_ho_so, mọi khoá cũ giữ nguyên tên, kiểu và cách tính; chỉ thêm hai khoá mới. Chạy sau 20261219000001_ky_nang_viet.sql.
 --
 -- Chỉ tính bài cô Trang đã duyệt (bai_lam.duyet_luc). Mỗi bài lấy lần chốt: dòng doc_lai (cô Nguyên đọc lại) nếu có, không thì dòng cham.
 -- baiViet   nop   số bài có câu đoạn văn đã nộp (luot_thi.nop; câu đoạn văn: như noi_bo.kv_cau_viet)
@@ -149,3 +150,17 @@ end $$;
 
 revoke execute on function public.ld_ho_so(text) from public;
 grant execute on function public.ld_ho_so(text) to anon, authenticated;
+
+-- "Kịp giờ" cho trang cô và ba mẹ đã đăng nhập (HoSo.tsx đọc thẳng bảng, nhưng luot_thi không mở quyền đọc; điều phối 13/12:
+-- không mở luot_thi). Hàm này chỉ trả một cờ cho mỗi bài viết đã duyệt của một bạn, và chỉ cho người xem được hồ sơ bạn ấy
+-- (cùng luật với cham_tay, viet_muc: noi_bo.xem_duoc_hs). Không trả câu trả lời, giờ nộp hay thông tin nào khác của luot_thi.
+-- kipGio = nộp không muộn (luot_thi.nop_muon không phải true), cùng luật với baiViet.bai[].kipGio của ld_ho_so.
+create function public.kv_kip_gio(p_hs uuid) returns table (bai_lam_id uuid, kip_gio boolean)
+language sql stable security definer set search_path = '' as $$
+  select b.id, not coalesce((select l.nop_muon from public.luot_thi l where l.bai_lam_id = b.id order by l.nop desc nulls last limit 1), false)
+  from public.bai_lam b
+  where b.hoc_sinh_id = p_hs and b.duyet_luc is not null and noi_bo.xem_duoc_hs(p_hs)
+    and exists (select 1 from public.viet_bai v where v.bai_lam_id = b.id)
+$$;
+revoke execute on function public.kv_kip_gio(uuid) from public, anon;
+grant execute on function public.kv_kip_gio(uuid) to authenticated;

@@ -59,6 +59,7 @@ function KhoiKyNangViet({ v }: { v: ReturnType<typeof tinhViet> }) {
           <div className="o"><div className="ten">Kỹ năng viết đã vững</div><div className="gt">{v.vung} trên 12</div><div className="them">vững khi hai bài gần nhất đều vững</div></div>
           <div className="o"><div className="ten">Bài gần nhất</div><div className="gt">{soVN(moi.diem)} trên 12</div><div className="them">điểm · {ngayVN(moi.ngay)}</div></div>
           <div className="o"><div className="ten">Có dàn ý</div><div className="gt">{v.bai.filter((b) => b.danY).length} trên {n}</div><div className="them">bài</div></div>
+          {v.bai.some((b) => b.kipGio !== null) && <div className="o"><div className="ten">Kịp giờ</div><div className="gt">{v.bai.filter((b) => b.kipGio).length} trên {v.bai.filter((b) => b.kipGio !== null).length}</div><div className="them">bài nộp đúng giờ</div></div>}
           <div className="o"><div className="ten">Có tự soát, tự sửa</div><div className="gt">{v.bai.filter((b) => b.tuSoat).length} trên {n}</div><div className="them">bài</div></div>
         </div>
         {(moi.totCon || moi.tiepCon) && <div className="loi-co-viet"><strong>Lời cô Ngọc:</strong> {moi.totCon ? viHoa(moi.totCon) + " " : ""}{moi.tiepCon ? (/^[a-zà-ỹđ]/.test(moi.tiepCon) ? `Tuần tới, ${moi.tiepCon}` : moi.tiepCon) : ""}</div>}
@@ -78,7 +79,7 @@ function KhoiKyNangViet({ v }: { v: ReturnType<typeof tinhViet> }) {
 
 function HoSoView({ d }: { d: HoSoDayDu }) {
   const { hs, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet } = d;
-  const kv = useMemo(() => tinhViet(baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang), [baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang]);
+  const kv = useMemo(() => tinhViet(baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang, d.kipGio), [baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang, d.kipGio]);
   const tuanNay = tuanTheoNgay(ngayXet);
   const [bang, setBang] = useState<Record<string, boolean>>({});
   const doi = (k: string) => setBang((b) => ({ ...b, [k]: !b[k] }));
