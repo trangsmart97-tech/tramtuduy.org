@@ -14,6 +14,7 @@
 // 2 ngày, bài viết chờ chấm hoặc duyệt kỹ năng quá 2 ngày, lượt làm bài bỏ dở.
 import { SQL_VIET, tinhViet, soViet } from "./tinh-viet.mjs";
 import { SQL_TU_VUNG, soTuVung } from "./tinh-tu-vung.mjs";
+import { laCotLoi, tinhCotLoi, soCotLoi } from "./tinh-cot-loi.mjs";
 
 export const LOAI_TINH = ["tang3", "moc", "thuc_chien", "dau_vao"], LOAI_HOC = ["tang3", "moc", "thuc_chien"];
 export const GIO_CHO_CHAM = 48;   // câu chờ cô chấm quá 2 ngày thì báo
@@ -61,6 +62,20 @@ const SQL_DANG = (hs) => `(select coalesce(jsonb_agg(jsonb_build_object('de', l.
    from public.luot_thi l join public.de_thi t on t.ma = l.ma_de where l.hoc_sinh_id = ${hs} and l.nop is null)`;
 
 // banMoi: biểu thức SQL thay cho hàm ld_ho_so (chạy thử bản migration chưa áp; chỉ công cụ trên máy cô dùng).
+// Mọi bài làm của một bạn, mỗi câu kèm đúng/sai, điểm, chấm tay, loại câu; giờ đóng đề (Mốc), số lần và các lần (Cốt lõi).
+// Cũng dùng trong bài thử PGlite (thu_ho_so_cot_loi.mjs).
+export const SQL_GOC = (hs) => `
+  (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'loai', b.loai, 'ma_bai', b.ma_bai, 'ten', b.ten_bai, 'ngay', b.ngay, 'luc', b.tao_luc,
+     'so_lan', b.so_lan, 'cac_lan', b.cac_lan,
+     'dong', (select d.dong from public.de_thi d where d.ma = b.ma_bai),
+     'cau', (select coalesce(jsonb_agg(jsonb_build_object('ma', c.ma_cau, 'mon', c.nhom_mon, 'cd', c.ma_chu_de, 'kn', c.ma_ky_nang,
+               'dung', c.dung, 'chac', c.chac, 'diem', c.diem, 'toi', c.diem_toi_da,
+               'kieu', d.noi_dung->'cau'->c.ma_cau->>'loai', 'loaiCau', d.noi_dung->'cau'->c.ma_cau->>'loaiCau',
+               'tay', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.ma_cau = c.ma_cau),
+               'cho', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.ma_cau = c.ma_cau and t.diem is null))), '[]')
+             from public.cau_tra_loi c left join public.dap_an_de d on d.ma_de = b.ma_bai where c.bai_lam_id = b.id))), '[]')
+   from public.bai_lam b where b.hoc_sinh_id = ${hs})`;
+
 export const sqlChinh = ({ banMoi = null, coViet = false, coTv = false, coNghe = false } = {}) => `
 with ds as (
   select distinct on (hs.id) hs.*, m.ma from public.hoc_sinh hs join public.ma_thi m on m.hoc_sinh_id = hs.id
@@ -68,15 +83,7 @@ with ds as (
 )
 select hs.ma_hs, hs.ho_ten, hs.ma,
   ${banMoi || "null"} as hoso,
-  (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'loai', b.loai, 'ma_bai', b.ma_bai, 'ten', b.ten_bai, 'ngay', b.ngay, 'luc', b.tao_luc,
-     'dong', (select d.dong from public.de_thi d where d.ma = b.ma_bai),
-     'cau', (select coalesce(jsonb_agg(jsonb_build_object('ma', c.ma_cau, 'mon', c.nhom_mon, 'cd', c.ma_chu_de, 'kn', c.ma_ky_nang,
-               'dung', c.dung, 'chac', c.chac, 'diem', c.diem, 'toi', c.diem_toi_da,
-               'kieu', d.noi_dung->'cau'->c.ma_cau->>'loai',
-               'tay', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.ma_cau = c.ma_cau),
-               'cho', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.ma_cau = c.ma_cau and t.diem is null))), '[]')
-             from public.cau_tra_loi c left join public.dap_an_de d on d.ma_de = b.ma_bai where c.bai_lam_id = b.id))), '[]')
-   from public.bai_lam b where b.hoc_sinh_id = hs.id) as goc,
+  ${SQL_GOC("hs.id")} as goc,
   (select coalesce(jsonb_object_agg(x.ma_chu_de, x.bac), '{}') from public.ld_bac_chu_de x where x.hoc_sinh_id = hs.id) as bac_goc,
   ${coViet ? SQL_VIET("hs.id") : "null"} as viet,
   ${coTv ? SQL_TU_VUNG("hs.id") : "null"} as tv_goc,
@@ -86,11 +93,12 @@ select hs.ma_hs, hs.ho_ten, hs.ma,
 from ds hs order by hs.ma_hs`;
 
 // ---------- Tính lại từ bảng gốc: hồ sơ chung ----------
-export function tinhLai(r, nay = ngayVN()) {
+// coCl: hàm hồ sơ đã có khối Cốt lõi (migration 20261220000001, G2) thì bài Cốt lõi (lần đầu) vào kỹ năng, chủ đề, chỗ cần gỡ, bài gốc.
+export function tinhLai(r, nay = ngayVN(), coCl = false) {
   const cau = [];
-  for (const b of r.goc) for (const c of b.cau) cau.push({ ...c, dung: dungSauCham(c), bai: b.id, loai: b.loai, ten: b.ten, ngay: b.ngay, luc: b.luc });
-  const tinh = cau.filter((c) => LOAI_TINH.includes(c.loai) && c.dung !== null);
-  const hoc = new Set(cau.filter((c) => LOAI_HOC.includes(c.loai) && c.cd).map((c) => c.cd));
+  for (const b of r.goc) for (const c of b.cau) cau.push({ ...c, dung: dungSauCham(c), bai: b.id, loai: b.loai, ten: b.ten, ngay: b.ngay, luc: b.luc, cl: coCl && laCotLoi(b) });
+  const tinh = cau.filter((c) => (LOAI_TINH.includes(c.loai) || c.cl) && c.dung !== null);
+  const hoc = new Set(cau.filter((c) => (LOAI_HOC.includes(c.loai) || c.cl) && c.cd).map((c) => c.cd));
   const bac = Object.fromEntries(Object.entries(r.bac_goc).filter(([k]) => hoc.has(k)));
   const dem = (ds) => [ds.filter((c) => c.dung).length, ds.length];
   const kyNang = Object.fromEntries([...nhom(tinh, (c) => c.kn)].map(([k, ds]) => [k, dem(ds)]));
@@ -108,11 +116,11 @@ export function tinhLai(r, nay = ngayVN()) {
     const [d, t] = dem(x), cs = x.filter((c) => !c.dung && c.chac === "chac").length;
     if (cs >= 2 || (t >= 3 && d * 3 <= t)) nghen[cd] = { loai: cs >= 2 ? "cs" : "kt", dung: d, tong: t, id: moi.bai.slice(0, 8) };
   }
-  const baiGoc = r.goc.filter((b) => [...LOAI_TINH, "nghe"].includes(b.loai))
+  const baiGoc = r.goc.filter((b) => [...LOAI_TINH, "nghe"].includes(b.loai) || (coCl && laCotLoi(b)))
     .map((b) => ({ id: b.id.slice(0, 8), loai: b.loai, ten: tenGon(b.ten), soCau: b.cau.length, dung: b.cau.map((c) => [c.ma, dungSauCham(c)]) }));
   const dvBai = r.goc.filter((b) => b.loai === "dau_vao").sort((a, b) => b.luc.localeCompare(a.luc))[0];
   const dauVao = dvBai ? Object.fromEntries([...nhom(dvBai.cau.map((c) => ({ ...c, dung: dungSauCham(c) })).filter((c) => c.dung !== null), (c) => c.mon)].map(([m, ds]) => [m, dem(ds)])) : null;
-  return { hoc, bac, kyNang, cdBai, baiTuan, nghen, baiGoc, dauVao, soCau: cau.length };
+  return { hoc, bac, kyNang, cdBai, baiTuan, nghen, baiGoc, dauVao, soCau: cau.length, cotLoi: coCl ? tinhCotLoi(r.goc) : null };
 }
 
 // ---------- G4. Bậc năm việc nghe (cùng luật noi_bo.ln_bac, 20261213000001) ----------
@@ -214,7 +222,7 @@ export function canDeY(r, bayGio = Date.now()) {
 
 // ---------- So từng số ----------
 export function doiChieu(r, nay = ngayVN(), bayGio = Date.now()) {
-  const k = tinhLai(r, nay), h = r.hoso || {}, lech = [], ghi = (cho, web, that) => lech.push({ cho, web, that });
+  const h = r.hoso || {}, coCl = !!h.cotLoi, k = tinhLai(r, nay, coCl), lech = [], ghi = (cho, web, that) => lech.push({ cho, web, that });
   // Bậc chủ đề
   const bWeb = h.bac || {};
   for (const cd of new Set([...Object.keys(bWeb), ...Object.keys(k.bac)])) {
@@ -260,7 +268,7 @@ export function doiChieu(r, nay = ngayVN(), bayGio = Date.now()) {
     }
     for (const w of gWeb.values()) ghi(`Bài gốc ${w.ten}`, `${w.cau.length} câu`, "không có trong bảng bài làm");
     // Số trên hồ sơ phải bằng đúng số câu khi bấm vào xem (tính lại từ chính baiGoc của trang).
-    const cauWeb = h.baiGoc.filter((b) => LOAI_TINH.includes(b.loai)).flatMap((b) => b.cau.filter((c) => c[2] !== null).map((c) => ({ d: c[2], cd: c[3], kn: c[4] })));
+    const cauWeb = h.baiGoc.filter((b) => LOAI_TINH.includes(b.loai) || b.loai === "tu_kiem").flatMap((b) => b.cau.filter((c) => c[2] !== null).map((c) => ({ d: c[2], cd: c[3], kn: c[4] })));
     for (const [kn, v] of Object.entries(kWeb)) {
       const x = cauWeb.filter((c) => c.kn === kn);
       if (x.length !== v[1] || x.filter((c) => c.d).length !== v[0]) ghi(`Bấm vào kỹ năng ${kn}`, `${v[0]} trên ${v[1]}`, `bài gốc cho ${x.filter((c) => c.d).length} trên ${x.length}`);
@@ -272,6 +280,8 @@ export function doiChieu(r, nay = ngayVN(), bayGio = Date.now()) {
   // Từ vựng (G3)
   const coTv = !!(r.tv && r.tv_goc);
   if (coTv) lech.push(...soTuVung(r.tv, r.tv_goc));
+  // Cốt lõi (G2): khối cotLoi so với tính lại từ bai_lam (cả cac_lan), cau_tra_loi, dap_an_de (loaiCau).
+  if (coCl) lech.push(...soCotLoi(h, k.cotLoi));
   // G4: nghe, Mốc
   const coNghe = !!(r.nghe && r.nghe_goc);
   let nghe = null;
@@ -279,7 +289,7 @@ export function doiChieu(r, nay = ngayVN(), bayGio = Date.now()) {
   const coMoc = Array.isArray(r.moc);
   let moc = null;
   if (coMoc) { moc = soMoc(r.moc, r.goc, bayGio); lech.push(...moc.lech); }
-  return { lech, k, coGoc, coViet, coTv, coNghe, coMoc, nghe, moc, deY: canDeY(r, bayGio) };
+  return { lech, k, coGoc, coViet, coTv, coCl, coNghe, coMoc, nghe, moc, deY: canDeY(r, bayGio) };
 }
 
 // ---------- Chạy một lần ----------
@@ -315,7 +325,7 @@ export function baoCao(kqChay, { nguon = "máy cô", tenMig = "" } = {}) {
   dong.push(`# Đối chiếu hồ sơ với bảng bài làm thật · ${lucKiem.slice(8, 10)}/${lucKiem.slice(5, 7)}/${lucKiem.slice(0, 4)}`);
   dong.push("");
   dong.push(`- Giờ kiểm: ${lucKiem.slice(11)} (giờ Việt Nam), chạy trên ${nguon}, ${banMoi ? `bản hàm mới trong migration ${tenMig.slice(0, 14)} (chưa áp, chạy thử chỉ đọc)` : "hàm public.ld_ho_so đang chạy trên web thật"}.`);
-  dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam, cau_tra_loi, cham_tay, dap_an_de, de_thi, luot_thi, ld_bac_chu_de${co.co_viet ? ", viet_bai, viet_muc, viet_ky_nang" : ""}${co.co_tv ? ", tv_hs_tu, tv_buoi (so với hàm tv_ho_so)" : ""}${co.co_nghe ? ", ln_lam, ln_cau (so với hàm ln_doi_tai)" : ""}${co.co_moc ? " (Mốc so với hàm ld_moc)" : ""} (đọc trong giao dịch chỉ đọc). Công cụ: \`supabase/functions/_shared/ho-so/doi-chieu-loi.mjs\`.`);
+  dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam (kể cả cac_lan của bài Cốt lõi), cau_tra_loi, cham_tay, dap_an_de, de_thi, luot_thi, ld_bac_chu_de${co.co_viet ? ", viet_bai, viet_muc, viet_ky_nang" : ""}${co.co_tv ? ", tv_hs_tu, tv_buoi (so với hàm tv_ho_so)" : ""}${co.co_nghe ? ", ln_lam, ln_cau (so với hàm ln_doi_tai)" : ""}${co.co_moc ? " (Mốc so với hàm ld_moc)" : ""} (đọc trong giao dịch chỉ đọc). Công cụ: \`supabase/functions/_shared/ho-so/doi-chieu-loi.mjs\`.`);
   dong.push(`- Kết quả: **${kq.length} học sinh, ${tongLech === 0 ? "khớp 100%" : tongLech + " chỗ lệch"}**.`);
   dong.push("");
   dong.push("| Học sinh | Bài | Câu | Chủ đề đã học | Bài nghe lần đầu | Mốc, thi thử | Chỗ lệch |");
@@ -342,6 +352,7 @@ export function baoCao(kqChay, { nguon = "máy cô", tenMig = "" } = {}) {
     for (const c of boDo) dong.push(`  - ${c.hs.ho_ten} (${c.hs.ma_hs}) · ${c.ten}${c.lan > 1 ? ` (lần ${c.lan})` : ""} · bắt đầu ${ngayGio(c.luc)} · đã trả lời ${c.soCau} câu${c.hetHan ? " · đề đã đóng" : ""}`);
   }
   const ghiChu = [];
+  if (kq.some((x) => !x.coCl)) ghiChu.push("hàm hồ sơ đang chạy chưa trả khối Cốt lõi (cotLoi), nên chưa kiểm phần Cốt lõi. Phần này kiểm được khi migration 20261220000001 đã áp.");
   if (!co.co_tv) ghiChu.push("kho chưa có khối Từ vựng của hồ sơ (migration 20261219200001), nên chưa kiểm phần từ vựng.");
   if (!co.co_viet) ghiChu.push("kho chưa có Sổ kỹ năng viết (migration 20261219000001), nên chưa kiểm phần bài viết và kỹ năng viết.");
   else if (kq.some((x) => !x.coViet)) ghiChu.push("hàm hồ sơ đang chạy chưa trả baiViet, kyNangViet, nên chưa kiểm phần bài viết. Phần này kiểm được khi migration 20261219000002 đã áp.");

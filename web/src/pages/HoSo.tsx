@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import {
-  BLOOM, LOAI_LOI, MUC_VIET, NHOM_MON, TEN_TT, baViec, gomTheo, ngayVN, phanTram, taiHoSo, tinhChuDe, tinhViet, trungVi, tuanTheoNgay,
-  type HoSoDayDu, type KetQuaChuDe,
+  BLOOM, LOAI_LOI, MON_COT_LOI, MUC_VIET, NHOM_MON, TEN_TT, THE_COT_LOI, baViec, gomTheo, ngayVN, phanTram, taiHoSo, tinhChuDe, tinhViet, trungVi, tuanTheoNgay,
+  type ChuDe, type CotLoi, type HoSoDayDu, type KetQuaChuDe,
 } from "../lib/hoSo";
 import { CotDon, DuongDiem, ThanhDich, useGoiY } from "../components/BieuDo";
 import { BangXemThu } from "../components/Khung";
@@ -77,6 +77,40 @@ function KhoiKyNangViet({ v }: { v: ReturnType<typeof tinhViet> }) {
   );
 }
 
+// Cốt lõi cuối tuần (G2, QĐ-103): mỗi tuần 5 bài nhỏ theo môn. Lần đầu là số đo; lần mới nhất cho thấy tiến bộ ("Đã gỡ").
+// Không hiện điểm cao nhất, không %, không màu đỏ. Số lấy từ hàm cl_ho_so (cùng cách tính với hồ sơ bằng mã).
+function KhoiCotLoi({ cl, chuDe }: { cl: CotLoi | null; chuDe: ChuDe[] }) {
+  const tenCd = (ma: string) => chuDe.find((c) => c.ma === ma)?.ten_tre ?? ma;
+  const lop = { vung: "vung", gan: "luyen", go: "on" } as const;
+  const tuan = cl ? [...new Set(cl.bai.map((b) => b.tuan))] : [];
+  return (
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Cốt lõi cuối tuần</h2><span className="nguon">Mỗi tuần 5 bài nhỏ theo môn, không bấm giờ · lần đầu là số đo, lần mới nhất cho thấy tiến bộ</span></div>
+      {!cl ? <p className="nho">Hồ sơ chưa đọc được phần Cốt lõi. Cô tải lại trang sau ít phút.</p>
+        : cl.bai.length === 0 ? <p className="nho">Chưa có bài Cốt lõi nào. Từ thứ Sáu 18/12/2026, mỗi tuần con làm 5 bài Cốt lõi (mỗi môn một bài) trên luyende; kết quả hiện ở đây.</p>
+        : <>
+          <div className="chi-so">
+            <div className="o"><div className="ten">Vững</div><div className="gt">{cl.vung}</div><div className="them">mã đúng 3 trên 3 ở lần đầu</div></div>
+            <div className="o"><div className="ten">Gần vững</div><div className="gt">{cl.gan}</div><div className="them">mã đúng 2 trên 3 ở lần đầu</div></div>
+            <div className="o"><div className="ten">Chỗ cần gỡ</div><div className="gt">{cl.go}</div><div className="them">mã đúng 0 hoặc 1 trên 3 ở lần đầu</div></div>
+            <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{cl.daGo}</div><div className="them">làm lại đúng hết mã ấy</div></div>
+          </div>
+          <div className="bang-bao"><table>
+            <thead><tr><th>Tuần</th><th>Môn</th><th className="so">Lần đầu</th><th className="so">Câu ôn</th><th className="so">Số lần</th><th className="so">Lần mới nhất</th><th>Từng mã</th></tr></thead>
+            <tbody>{tuan.flatMap((t) => cl.bai.filter((b) => b.tuan === t).map((b) => (
+              <tr key={b.id}><td>Tuần {b.tuan}</td><td>{MON_COT_LOI[b.mon] ?? b.mon}<div className="rat-nho">{ngayVN(b.ngay)}</div></td>
+                <td className="so">{b.dung} trên {b.tong}</td><td className="so">{b.on[1] ? `${b.on[0]} trên ${b.on[1]}` : "–"}</td>
+                <td className="so">{b.soLan}</td><td className="so">{b.moi ? `${b.moi.dung} trên ${b.moi.tong}` : "–"}</td>
+                <td>{b.the.map((x) => (
+                  <div key={x.cd} className="nho"><strong>{tenCd(x.cd)}</strong> {x.dung} trên {x.tong} · <span className={`tt ${lop[x.muc]}`}>{THE_COT_LOI[x.muc]}</span>
+                    {x.daGo && <> · <span className="tt vung">Đã gỡ</span></>}</div>))}</td></tr>)))}</tbody>
+          </table></div>
+          <p className="rat-nho" style={{ marginTop: 8 }}>Mỗi mã có 3 câu. Câu ôn hỏi lại kiến thức các tuần trước, không thành thẻ riêng. Lần đầu dùng để xét bậc và tìm chỗ cần gỡ; làm lại không đổi bậc.</p>
+        </>}
+    </div></section>
+  );
+}
+
 function HoSoView({ d }: { d: HoSoDayDu }) {
   const { hs, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet } = d;
   const kv = useMemo(() => tinhViet(baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang, d.kipGio), [baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang, d.kipGio]);
@@ -99,7 +133,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const dongNhom = NHOM_MON.map((n) => { const g = theoNhom.get(n) ?? { n: 0, dung: 0, giay: [] }; return { ten: n, gt: phanTram(g.dung, g.n), n: g.n, dung: g.dung }; });
   const tongDung = cauXep.filter((c) => c.dung).length;
 
-  const diemBai = baiLam.filter((b) => ["dau_vao", "moc", "de"].includes(b.loai) && b.diem_toi_da).map((b) => {
+  // Bài có giám sát: Đề đầu vào, Mốc, đề thử và đề chặng 2 (loại thuc_chien, G6: tính như Mốc).
+  const diemBai = baiLam.filter((b) => ["dau_vao", "moc", "de", "thuc_chien"].includes(b.loai) && b.diem_toi_da).map((b) => {
     const cs = cau.filter((c) => c.bai_lam_id === b.id);
     const sai = cs.filter((c) => c.dung === false).length;
     return { nhan: b.loai === "dau_vao" ? "Đầu vào" : (b.ten_bai ?? "").replace("Bài kiểm tra ", ""), ngay: ngayVN(b.ngay), gt: Math.round((100 * (b.diem ?? 0)) / (b.diem_toi_da ?? 1)), chu: `${+(b.diem ?? 0)} trên ${+(b.diem_toi_da ?? 0)}`, loai: b.loai, chiTiet: `${cs.length} câu, sai ${sai} câu` };
@@ -121,7 +156,6 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const theoLoi = gomTheo(coLoi, (c) => c.loai_loi);
   const cotLoi = Object.entries(LOAI_LOI).map(([k, v]) => ({ ten: v.ten, gt: theoLoi.get(k)?.n ?? 0, phu: `${theoLoi.get(k)?.n ?? 0} câu. ${v.giai_thich}` }));
 
-  const tuKiem = baiLam.filter((b) => b.loai === "tu_kiem").sort((a, b) => a.ngay.localeCompare(b.ngay));
   const tang3 = baiLam.filter((b) => b.loai === "tang3").sort((a, b) => (b.ngay.localeCompare(a.ngay)));
   const tieuChi = (loai: string) => {
     const bais = baiLam.filter((b) => b.loai === loai).sort((a, b) => a.ngay.localeCompare(b.ngay));
@@ -257,18 +291,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
         </div>
       </div></section>
 
-      <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Nhớ lâu: tự kiểm CỐT LÕI cuối tuần</h2><span className="nguon">10 câu không nhìn phiếu, không bấm giờ · {tuKiem.length} tuần</span></div>
-        {tuKiem.length === 0
-          ? <p className="nho">Chưa có bài tự kiểm nào. Mỗi thứ Sáu từ 18/12/2026, con làm Phần B của CỐT LÕI TUẦN trên luyende; điểm hiện ở đây.</p>
-          : <div className="bang-bao"><table>
-              <thead><tr><th>Tuần</th><th>Ngày làm</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}></th></tr></thead>
-              <tbody>{tuKiem.map((b) => (
-                <tr key={b.id}><td>{b.tuan ? `Tuần ${b.tuan}` : (b.ten_bai ?? "")}</td><td>{ngayVN(b.ngay)}</td><td className="so">{b.diem ?? 0} trên {b.diem_toi_da ?? 0}</td>
-                  <td><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(b.diem ?? 0, b.diem_toi_da ?? 0)}%` }} /></div></div></td></tr>
-              ))}</tbody>
-            </table></div>}
-      </div></section>
+      <KhoiCotLoi cl={d.cotLoi} chuDe={chuDe} />
 
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Tầng 3 của từng phiếu</h2><span className="nguon">Làm trên web, có bấm giờ, làm lại không giới hạn · {tang3.length} phiếu · điểm lần đầu tính vào thống kê kỹ năng</span></div>

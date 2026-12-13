@@ -9,7 +9,7 @@
 - **Máy cô:** `doi-chieu.mjs` (đọc bằng Supabase CLI, giao dịch chỉ đọc).
 
 Phần so: bậc chủ đề, kỹ năng, từng chủ đề, bài Tầng 3 trong 7 ngày, chỗ cần gỡ, Đề đầu vào, bài gốc, bài viết và kỹ năng viết (G9),
-Từ vựng (G3); G4: bậc năm việc nghe (so `ln_doi_tai`), thẻ Mốc và thi thử (so `ld_moc`). Cốt lõi (G2) do phiên Hồ sơ B thêm.
+Từ vựng (G3); G4: bậc năm việc nghe (so `ln_doi_tai`), thẻ Mốc và thi thử (so `ld_moc`). Cốt lõi (G2, `tinh-cot-loi.mjs`): khối `cotLoi` tính lại từ bài tu_kiem `cot-loi-tuan-<n>-<môn>` (lần đầu là số đo, lần mới nhất từ `bai_lam.cac_lan`); thử `node cong-cu/luyen-de/thu_ho_so_cot_loi.mjs .`
 Phần "Cần cô để ý" (không tính là lệch): câu chờ cô chấm quá 2 ngày, bài viết chờ chấm hay duyệt kỹ năng quá 2 ngày,
 lượt làm bài bắt đầu quá 3 giờ mà chưa nộp.
 

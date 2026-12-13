@@ -21,12 +21,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { chayDoiChieu, baoCao, gioVN } from "../../supabase/functions/_shared/ho-so/doi-chieu-loi.mjs";
+// Bài thử PGlite (thu_ho_so_cot_loi.mjs) lấy SQL_GOC, doiChieu từ đây.
+export { SQL_GOC, doiChieu } from "../../supabase/functions/_shared/ho-so/doi-chieu-loi.mjs";
 
 const DU_AN = "pqildzyhzpudfkjinhyx";
 const DAY = dirname(fileURLToPath(import.meta.url));
 const KHO = resolve(DAY, "../..");
-// Bản hàm mới nhất của hồ sơ (G9: thêm baiViet, kyNangViet). Bản trước: 20261218120001_ho_so_thoi_gian_thuc.sql.
-const TEN_MIG = "20261219000002_ho_so_ky_nang_viet.sql";
+// Bản hàm mới nhất của hồ sơ (G2: thêm cotLoi, bài Cốt lõi vào kỹ năng, chủ đề). Bản trước: 20261219000002_ho_so_ky_nang_viet.sql (G9).
+const TEN_MIG = "20261220000001_ho_so_cot_loi.sql";
 const MIGRATION = join(KHO, "supabase/migrations", TEN_MIG);
 const args = new Set(process.argv.slice(2));
 const BAN_MOI = args.has("--ban-moi");
@@ -74,7 +76,12 @@ export function bieuThucBanMoi() {
           then coalesce(c.diem, 0) >= coalesce(c.diem_toi_da, 0) end dung
       from (select count(*) so_dong, count(*) filter (where ct.diem is null) so_cho from public.cham_tay ct
             where ct.bai_lam_id = c.bai_lam_id and ct.ma_cau = c.ma_cau) t) q`;
+  // Khối Cốt lõi (noi_bo.cl_khoi): thay bằng đúng thân hàm trong cùng migration, p_hs đổi thành hs.id.
+  const clDau = s.indexOf("as $cl$\n"), clCuoi = s.indexOf("$cl$;");
+  if (clDau < 0 || clCuoi < 0) throw new Error("Không đọc được thân hàm noi_bo.cl_khoi trong " + MIGRATION);
+  const clThan = s.slice(clDau + "as $cl$\n".length, clCuoi).replace(/\bp_hs\b/g, "hs.id");
   const thay = [
+    [/noi_bo\.cl_khoi\(hs\.id\)/, "(" + clThan + ")"],
     [/cross join lateral noi_bo\.ld_cau_sau_cham\(b\.id\) q\s*join public\.cau_tra_loi c on c\.bai_lam_id = b\.id and c\.ma_cau = q\.ma_cau/, sauCham],
     [/noi_bo\.ld_ten_gon\(([\w.]+)\)/g, (_, x) => `regexp_replace(regexp_replace(coalesce(${x}, ''), '^Tầng 3 THỬ \\(kiểm định\\): ', ''), ', Tầng 3:.*$', '')`],
     [/noi_bo\.ld_tuan_1\(\)/g, "date '2026-12-14'"],

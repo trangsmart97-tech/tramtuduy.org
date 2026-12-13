@@ -708,6 +708,44 @@ function mocBaMe(){
   return '<section class="khoi" id="khoi-moc" data-diem="B1.moc" data-ten="Điểm xuất phát và các Mốc"><h2>Điểm xuất phát và các Mốc<small>so ' + esc(AN) + ' với chính ' + esc(AN) + '</small></h2>' +
     (dv && HOC.length ? khoi('Điểm xuất phát · Đề đầu vào', dv, false) : '') + ds.map(function(x){ return khoi(x.ten, x, true); }).join('') + '</section>';
 }
+/* ---------- Cốt lõi cuối tuần (G2, QĐ-102, QĐ-103; cô Trang duyệt 13/12) ----------
+   Số thật: ld_ho_so → THAT.cotLoi (hàm noi_bo.cl_khoi, cùng cách tính với trang cô). Mỗi tuần 5 bài nhỏ theo môn, không bấm giờ.
+   Lần đầu là số đo; lần mới nhất cho thấy tiến bộ ("Đã gỡ"). Thẻ mỗi mã theo lần đầu: Vững 3 trên 3 · Gần vững 2 trên 3 · Chỗ cần gỡ 0–1 trên 3.
+   Không %, không màu đỏ, không hiện điểm cao nhất. Khách: bản mẫu bạn An, Cốt lõi tuần 5. */
+var MON_CL = { toan:'Toán', 'tieng-viet':'Tiếng Việt', 'tieng-anh':'Tiếng Anh', 'khoa-hoc':'Khoa học', 'ls-dl':'Lịch sử và Địa lý' };
+var THE_CL = { vung:['Vững','xanh'], gan:['Gần vững','tim'], go:['Chỗ cần gỡ',''] };
+var CL = THAT ? (THAT.cotLoi || { vung:0, gan:0, go:0, daGo:0, bai:[] }) : (function(){
+  var t = function(cd, dung, daGo){ return { cd:cd, dung:dung, tong:3, muc: dung === 3 ? 'vung' : dung === 2 ? 'gan' : 'go', daGo:!!daGo }; };
+  var bai = [
+    { id:'m1', ma:'cot-loi-tuan-5-toan', tuan:5, mon:'toan', ngay:'2027-01-15', soLan:2, dung:7, tong:8, on:[1,2], moi:{ dung:8, tong:8 }, the:[t('TO07',3), t('TO08',2,true)] },
+    { id:'m2', ma:'cot-loi-tuan-5-tieng-viet', tuan:5, mon:'tieng-viet', ngay:'2027-01-15', soLan:1, dung:7, tong:8, on:[2,2], moi:null, the:[t('TV04',3), t('TV24',2)] },
+    { id:'m3', ma:'cot-loi-tuan-5-tieng-anh', tuan:5, mon:'tieng-anh', ngay:'2027-01-15', soLan:2, dung:5, tong:8, on:[1,2], moi:{ dung:7, tong:8 }, the:[t('TA04',1), t('TA24',3)] },
+    { id:'m4', ma:'cot-loi-tuan-5-khoa-hoc', tuan:5, mon:'khoa-hoc', ngay:'2027-01-16', soLan:1, dung:8, tong:8, on:[2,2], moi:null, the:[t('KH07',3), t('KH08',3)] },
+    { id:'m5', ma:'cot-loi-tuan-5-ls-dl', tuan:5, mon:'ls-dl', ngay:'2027-01-16', soLan:1, dung:6, tong:8, on:[1,2], moi:null, the:[t('LS05',3), t('LS06',2)] }];
+  var the = [].concat.apply([], bai.map(function(b){ return b.the; }));
+  var dem = function(m){ return the.filter(function(x){ return x.muc === m; }).length; };
+  return { vung:dem('vung'), gan:dem('gan'), go:dem('go'), daGo:the.filter(function(x){ return x.daGo; }).length, bai:bai };
+})();
+function veCotLoi(){
+  if (!CL.bai.length) return '';
+  var tuanMoi = CL.bai[CL.bai.length - 1].tuan, ds = CL.bai.filter(function(b){ return b.tuan === tuanMoi; });
+  var cu = CL.bai.length - ds.length;
+  var ten = function(ma){ var c = cd(ma); return c ? c.ten : ma; };
+  var dong = function(b){
+    return '<div style="padding:10px 0;border-top:1px solid var(--vien)"><div style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">' +
+      '<b style="min-width:150px">' + esc(MON_CL[b.mon] || b.mon) + '</b>' + cham(b.dung, b.tong) + '</div>' +
+      '<p style="margin:4px 0 0">Lần đầu đúng ' + b.dung + ' trên ' + b.tong + ' câu' + (b.moi ? ' · lần mới nhất ' + b.moi.dung + ' trên ' + b.moi.tong + ' câu' : '') + '</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' + b.the.map(function(x){
+        return '<span class="nhan ' + THE_CL[x.muc][1] + '" title="' + esc(ten(x.cd)) + ': lần đầu đúng ' + x.dung + ' trên ' + x.tong + ' câu">' + esc(ten(x.cd)) + ' · ' + THE_CL[x.muc][0] + '</span>' +
+          (x.daGo ? '<span class="nhan xanh">✓ Đã gỡ</span>' : ''); }).join('') +
+      (b.on[1] ? '<span class="ghi" style="align-self:center">Câu ôn các tuần trước: ' + b.on[0] + ' trên ' + b.on[1] + '</span>' : '') + '</div></div>';
+  };
+  return '<section class="khoi" id="khoi-cot-loi" data-diem="B1.cl" data-ten="Cốt lõi cuối tuần"><h2>Cốt lõi cuối tuần<small>tuần ' + tuanMoi + ' · lần đầu là số đo</small></h2>' +
+    '<p class="ghi">Mỗi môn một bài nhỏ, không bấm giờ. Mỗi mã kiến thức có 3 câu: đúng cả 3 là Vững, đúng 2 là Gần vững, đúng 0 hoặc 1 là Chỗ cần gỡ. ' +
+      T('Bạn', esc(AN)) + ' làm lại đúng hết một mã thì mã ấy thành “Đã gỡ”.</p>' +
+    '<p style="margin:6px 0 4px">Cả khoá: <b>' + CL.vung + '</b> mã Vững · <b>' + CL.gan + '</b> mã Gần vững · <b>' + CL.go + '</b> mã cần gỡ' + (CL.daGo ? ' · <b>' + CL.daGo + '</b> mã đã gỡ' : '') + '.</p>' +
+    ds.map(dong).join('') + (cu ? '<p class="nho" style="margin:8px 0 0">Còn ' + cu + ' bài Cốt lõi các tuần trước, đã tính vào số cả khoá ở trên.</p>' : '') + '</section>';
+}
 function veHoSo(){
   var n = HOC.length, tu2 = HOC.filter(function(c){ return c.bac >= 2; }).length;
   var len3 = demBac(HOC, 3) - TRUOC[3], moiHieu = HOC.filter(function(c){ return c.tuan === TUAN && c.bac >= 2; }).length;
@@ -724,6 +762,7 @@ function veHoSo(){
       (DV.choCham ? '<p class="nho" style="margin:10px 0 0">Còn ' + DV.choCham + ' câu tự luận cô đang chấm; chấm xong, số ở đây tự cập nhật.</p>' : '') +
       '<p class="nho" style="margin:8px 0 0">Cô dùng kết quả này để chọn chỗ cần củng cố cho ' + T('bạn', esc(AN)) + ' trong những tuần đầu.</p></section>' : '') +
     (AI === 'ba-me' && TV ? TV.khoi() : '') +
+    (AI === 'ba-me' ? veCotLoi() : '') +
     (VIET.nop ? veViet() : '') +
     (NGHE && NGHE.soBai ? '<nav class="xem-them" aria-label="Xem thêm"><button data-man="nghe"><b>Đôi tai của bạn</b><span>' + NGHE.soBai + ' bài nghe</span></button></nav>' : '');
 
@@ -796,7 +835,7 @@ function veHoSo(){
     '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button>' +
     (TV ? TV.nut() : '') + '</nav>';
 
-  if (AI === 'ba-me') return chao + mocBaMe() + dat + dau + go + (TV ? TV.khoi() : '') + veViet() + phanBaMe() + tiep;
+  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + dat + dau + go + (TV ? TV.khoi() : '') + veViet() + phanBaMe() + tiep;
   return chao + dat + dau + go + tiep + xemThem;
 }
 
