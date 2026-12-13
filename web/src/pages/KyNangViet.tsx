@@ -10,7 +10,7 @@ import { useNguoiDung } from "../lib/nguoiDung";
 type KyNang = { ma: string; kieu: string; thu_tu: number; nhom: string; ten_nhom: string; diem_nhom: number; ten: string; vung: string; tap: string; tot_ban: string; tiep_ban: string };
 type Lan = { maCau: string; kieu: Kieu; lacDe: boolean; danY: boolean; tuSoat: boolean; tot: string | null; tiep: string | null; totMa: string | null; tiepMa: string | null; ghiChu: string | null; nguoi: string; luc: string; muc: Record<string, number> };
 type Bai = { baiId: string; luotId: string; hoTen: string; tenGoi: string | null; maHs: string; laMau: boolean; batDau: string; nop: string; traLoi: Record<string, string>; anh: Record<string, string[]>;
-  duyetLuc: string | null; duyetBoi: string | null; lan: { cham?: Lan; doc_lai?: Lan } };
+  diemCu?: boolean; duyetLuc: string | null; duyetBoi: string | null; lan: { cham?: Lan; doc_lai?: Lan } };
 type DuLieuDe = { de: { ma: string; tieuDe: string; loai: string; noiDung: { phan?: { phut?: number; muc?: { id?: string; cau?: string }[] }[] } }; cau: { maCau: string; diem: number }[]; bai: Bai[] };
 type DeViet = { ma: string; tieuDe: string; mo: string; soNop: number; soCham: number; soDuyet: number };
 type Kieu = "y_kien" | "ke_tiep";
@@ -143,7 +143,9 @@ function TheBai({ bai, dl, kn, lan, daLuu }: { bai: Bai; dl: DuLieuDe; kn: KyNan
   const traLoi = cau ? bai.traLoi?.[cau.maCau] : "";
   const anhIds = cau ? bai.anh?.[cau.maCau] ?? [] : [];
   const phut = Math.round((new Date(bai.nop).getTime() - new Date(bai.batDau).getTime()) / 60000);
-  const phutDe = dl.de.noiDung.phan?.[0]?.phut;
+  // Giờ chỉ đo được khi đề chỉ có bài viết; đề nhiều phần (như Đề đầu vào) thì giờ làm là của cả đề.
+  const motPhan = (dl.de.noiDung.phan?.length ?? 1) <= 1;
+  const phutDe = motPhan ? dl.de.noiDung.phan?.[0]?.phut : undefined;
 
   // Câu nhận xét gợi sẵn theo mức vừa chọn; cô bấm chọn câu khác hoặc gõ sửa thì giữ lời của cô.
   const totGoiY = UU_TOT.filter((m) => muc[m] === 2);
@@ -185,7 +187,7 @@ function TheBai({ bai, dl, kn, lan, daLuu }: { bai: Bai; dl: DuLieuDe; kn: KyNan
   return (
     <div className="kv-hai">
       <div className="kv-bai">
-        <p className="rat-nho" style={{ margin: 0 }}>{bai.hoTen} · nộp {gio(bai.nop)} · viết trong {phut} phút{phutDe ? ` (đề cho ${phutDe} phút)` : ""}</p>
+        <p className="rat-nho" style={{ margin: 0 }}>{bai.hoTen} · nộp {gio(bai.nop)} · {motPhan ? `viết trong ${phut} phút` : `làm cả đề trong ${phut} phút`}{phutDe ? ` (đề cho ${phutDe} phút)` : ""}</p>
         {deCau && <p className="nho" style={{ background: "var(--tim-nen)", borderRadius: "var(--bo-nho)", padding: "8px 12px", whiteSpace: "pre-wrap" }}>{deCau}</p>}
         <div className="kv-doan">{traLoi?.trim() ? traLoi : <span className="rat-nho">Bạn không gõ bài vào khung.</span>}</div>
         {anhIds.length > 0 && (anh.length === 0
@@ -219,10 +221,11 @@ function TheBai({ bai, dl, kn, lan, daLuu }: { bai: Bai; dl: DuLieuDe; kn: KyNan
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <label className="kv-chip"><input type="checkbox" checked={danY} onChange={(e) => setDanY(e.target.checked)} /> Có dàn ý</label>
           <label className="kv-chip"><input type="checkbox" checked={tuSoat} onChange={(e) => setTuSoat(e.target.checked)} /> Có dấu tự soát, tự sửa</label>
-          <span className="kv-chip" aria-label="Kịp giờ">{phutDe ? (phut <= phutDe ? "Kịp giờ" : `Quá giờ ${phut - phutDe} phút`) : `Viết ${phut} phút`}</span>
+          {motPhan && <span className="kv-chip" aria-label="Kịp giờ">{phutDe ? (phut <= phutDe ? "Kịp giờ" : `Quá giờ ${phut - phutDe} phút`) : `Viết ${phut} phút`}</span>}
         </div>
         <div className="kv-tong">
           <div>Điểm tự cộng: <strong style={{ fontSize: 22, color: "var(--dat)" }}>{so(diem.theoDe)}</strong> trên {so(toiDa)}{toiDa !== 12 && ` (${so(diem.thang12)} trên 12)`}</div>
+          {bai.diemCu && <p className="rat-nho" style={{ margin: "4px 0 0" }}>Câu này cô đã chấm điểm ở Luyện đề. Cô Trang duyệt thì mức kỹ năng lên hồ sơ; điểm đã chấm giữ nguyên.</p>}
           <label className="rat-nho" htmlFor="kv-tot" style={{ display: "block", marginTop: 8 }}>Điều bạn làm tốt</label>
           <select className="o-nhap" style={{ padding: "6px 10px" }} aria-label="Chọn câu làm tốt" value={tot.ma ?? ""} onChange={(e) => setTot({ ma: e.target.value || null, chu: e.target.value ? cauKn(e.target.value, "tot") : tot.chu })}>
             <option value="">Cô tự gõ</option>{totGoiY.map((m) => <option key={m} value={m}>{cauKn(m, "tot")}</option>)}
@@ -268,7 +271,7 @@ function Duyet({ dl, kn, coQuyen, daLuu }: { dl: DuLieuDe; kn: KyNang[]; coQuyen
           return (
           <tr key={b.baiId}>
             <td>{coQuyen && c && !b.duyetLuc && <input type="checkbox" aria-label={`Chọn bài của ${b.hoTen}`} checked={chon.has(b.baiId)} onChange={(e) => { const s = new Set(chon); if (e.target.checked) s.add(b.baiId); else s.delete(b.baiId); setChon(s); }} style={{ marginRight: 8 }} />}<strong>{b.tenGoi || b.hoTen}</strong></td>
-            <td>{c ? `${so(tinhDiem(ds, c.muc, c.lacDe, toi).theoDe)} trên ${so(toi)}` : "–"}</td>
+            <td>{c ? (b.diemCu ? "Giữ điểm đã chấm ở Luyện đề" : `${so(tinhDiem(ds, c.muc, c.lacDe, toi).theoDe)} trên ${so(toi)}`) : "–"}</td>
             <td>{c ? `${ds.filter((k) => c.muc[k.ma] === 2).length} trên 12` : "–"}</td>
             <td className="nho">{c ? <>{c.tot}<br />{c.tiep}</> : "Chưa chấm"}</td>
             <td className="nho">{!c ? "Chờ cô Ngọc" : b.duyetLuc ? <>Đã duyệt {gio(b.duyetLuc)}{coQuyen && <> · <button type="button" className="nut-bang" onClick={() => duyet([b.baiId], false)}>Bỏ duyệt</button></>}</> : lech >= 2 ? `Hai cô lệch ${lech} kỹ năng` : b.lan.doc_lai ? "Đã đọc lại, chờ duyệt" : "Chờ duyệt"}</td>
