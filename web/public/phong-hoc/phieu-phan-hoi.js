@@ -122,11 +122,21 @@
           if (du()) { xong.hidden = false; xong.textContent = "Cảm ơn bạn! Kiên khuyến khích bạn học trọn bài này nhé! Cô đọc phiếu của bạn rồi sẽ giúp bạn đúng chỗ."; }
           else xong.hidden = true;
         }
+        // Bấm là đổi ngay trên trang (bộ đếm giảm liền), rồi gửi lần lượt từng lời gọi: bấm nhanh hai câu
+        // không để lời trả lời đến sau ghi đè câu vừa bấm (S7 lượt 11, 13/12: "Còn 11" mà tải lại thành "Còn 10").
+        var hang = Promise.resolve(), choGui = 0;
         function luu(gui, xoa) {
-          bao.textContent = "Đang lưu…";
-          return goi("ph_ghi", { p_buoi: BUOI, p_tra_loi: gui, p_xoa: xoa || [] }).then(function (d) {
-            tl = d.traLoi || tl; bao.textContent = "Đã lưu ✓"; capNhat();
-          }, function () { bao.textContent = "Chưa lưu được. Bạn kiểm tra mạng rồi bấm lại nhé."; throw 0; });
+          (xoa || []).forEach(function (k) { delete tl[k]; });
+          for (var k in gui) tl[k] = gui[k];
+          capNhat();
+          bao.textContent = "Đang lưu…"; choGui++;
+          var p = hang.then(function () {
+            return goi("ph_ghi", { p_buoi: BUOI, p_tra_loi: gui, p_xoa: xoa || [] });
+          }).then(function (d) {
+            if (--choGui === 0) { if (d && d.traLoi) tl = d.traLoi; bao.textContent = "Đã lưu ✓"; capNhat(); }
+          }, function () { choGui--; bao.textContent = "Chưa lưu được. Bạn kiểm tra mạng rồi bấm lại nhé."; throw 0; });
+          hang = p.catch(function () {});
+          return p;
         }
         CAU.forEach(function (c) {
           var nhom = tao("div", { class: "pph__chon", role: "group" });
@@ -138,8 +148,10 @@
               [].forEach.call(nhom.children, function (x) { x.setAttribute("aria-pressed", "false"); });
               if (!bo) b.setAttribute("aria-pressed", "true");
               var gui = {}; if (!bo) gui[c.k] = o[0];
-              luu(gui, bo ? [c.k] : []).catch(function () {   // lỗi: trả nút về như trước
+              luu(gui, bo ? [c.k] : []).catch(function () {   // lỗi: trả nút và bộ đếm về như trước
+                if (truoc) tl[c.k] = truoc; else delete tl[c.k];
                 [].forEach.call(nhom.children, function (x, i) { x.setAttribute("aria-pressed", String(c.chon[i][0] === truoc)); });
+                capNhat();
               });
             });
             nhom.appendChild(b);
