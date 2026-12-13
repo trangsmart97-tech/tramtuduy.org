@@ -202,10 +202,10 @@ export function soMoc(web, goc, bayGio) {
 // ---------- G4. Cần cô để ý (không tính là lệch) ----------
 export function canDeY(r, bayGio = Date.now()) {
   const qua = (iso, gio) => iso && bayGio - Date.parse(iso) > gio * 3600e3;
-  const choCham = [];
+  const choCham = [], theoLich = [];
   for (const b of r.goc) {
     const n = b.cau.filter((c) => c.cho > 0).length;
-    if (n && qua(b.luc, GIO_CHO_CHAM)) choCham.push({ ten: tenGon(b.ten), luc: b.luc, soCau: n, viec: "chấm điểm câu" });
+    if (n && qua(b.luc, GIO_CHO_CHAM)) choCham.push({ ten: tenGon(b.ten), loai: b.loai, luc: b.luc, soCau: n, viec: "chấm điểm câu" });
   }
   // Bài viết đã nộp mà kỹ năng viết chưa chấm xong hoặc chưa duyệt (G9: cô Ngọc chấm, cô Nguyên đọc lại, cô Trang duyệt).
   if (r.viet) {
@@ -215,12 +215,15 @@ export function canDeY(r, bayGio = Date.now()) {
     for (const l of r.viet.luot) {
       const b = baiById.get(l.bai);
       if (!l.nop || !b || b.duyet || !laViet(l) || !qua(l.nop, GIO_CHO_CHAM)) continue;
-      choCham.push({ ten: tenGon(b.ten), luc: l.nop, soCau: 1, viec: daCham.has(b.id) ? "duyệt kỹ năng viết" : "chấm kỹ năng viết" });
+      const muc = { ten: tenGon(b.ten), loai: l.loaiDe, luc: l.nop, soCau: 1, viec: daCham.has(b.id) ? "duyệt kỹ năng viết" : "chấm kỹ năng viết" };
+      // Bài viết Đề đầu vào: cô Ngọc, cô Nguyên ghi mức kỹ năng viết sau buổi tập 21–23/12 (điều phối 13/12), nên là chờ theo lịch, không phải quá hạn.
+      (l.loaiDe === "dau_vao" ? theoLich : choCham).push(muc);
     }
   }
   const boDo = (r.dang || []).filter((l) => qua(l.batDau, GIO_BO_DO))
     .map((l) => ({ ten: tenGon(l.ten || l.de), luc: l.batDau, soCau: Number(l.soCau || 0), lan: l.lan, hetHan: !!(l.dong && Date.parse(l.dong) < bayGio) }));
-  return { choCham: choCham.sort((a, b) => String(a.luc).localeCompare(String(b.luc))), boDo };
+  const xep = (ds) => ds.sort((a, b) => String(a.luc).localeCompare(String(b.luc)));
+  return { choCham: xep(choCham), boDo, theoLich: xep(theoLich) };
 }
 
 // ---------- So từng số ----------
@@ -348,11 +351,15 @@ export function baoCao(kqChay, { nguon = "máy cô", tenMig = "" } = {}) {
   const choCham = kq.flatMap((x) => x.deY.choCham.map((c) => ({ ...c, hs: x.r })));
   const boDo = kq.flatMap((x) => x.deY.boDo.map((c) => ({ ...c, hs: x.r })));
   dong.push("", "## Cần cô để ý (không tính là lệch)", "");
+  const LOAI = { tang3: "Tầng 3", moc: "Mốc", thuc_chien: "thi thử", dau_vao: "Đề đầu vào", de: "đề", bai_viet: "bài viết", tu_kiem: "tự kiểm", nghe: "nghe" };
+  const theoLich = kq.flatMap((x) => (x.deY.theoLich || []).map((c) => ({ ...c, hs: x.r })));
   if (!choCham.length) dong.push("- Không có bài nào chờ cô chấm quá 2 ngày.");
   else {
     dong.push(`- **${choCham.length} bài chờ cô chấm quá 2 ngày:**`);
-    for (const c of choCham) dong.push(`  - ${c.hs.ho_ten} (${c.hs.ma_hs}) · ${c.ten} · nộp ${ngayGio(c.luc)} · ${c.viec}${c.viec === "chấm điểm câu" ? ` (${c.soCau} câu)` : ""}`);
+    for (const c of choCham) dong.push(`  - ${c.hs.ho_ten} (${c.hs.ma_hs}) · ${c.ten} (${LOAI[c.loai] || c.loai || "bài"}) · nộp ${ngayGio(c.luc)} · ${c.viec}${c.viec === "chấm điểm câu" ? ` (${c.soCau} câu)` : ""}`);
   }
+  if (theoLich.length) dong.push(`- ${theoLich.length} bài viết Đề đầu vào chờ theo lịch kỹ năng viết (cô Ngọc, cô Nguyên ghi sau buổi tập 21–23/12), không tính là quá hạn: ` +
+    theoLich.map((c) => `${c.hs.ho_ten} (${c.hs.ma_hs})`).join(", ") + ".");
   if (!boDo.length) dong.push("- Không có lượt làm bài bỏ dở (bắt đầu quá 3 giờ mà chưa nộp).");
   else {
     dong.push(`- **${boDo.length} lượt làm bài bỏ dở** (bắt đầu quá 3 giờ mà chưa nộp):`);
@@ -374,5 +381,5 @@ export function baoCao(kqChay, { nguon = "máy cô", tenMig = "" } = {}) {
 // Tóm tắt lưu cùng báo cáo (bảng noi_bo.doi_chieu_lan): không có mã học sinh.
 export function tomTat(kqChay) {
   return { lucKiem: kqChay.lucKiem, banMoi: kqChay.banMoi, soHs: kqChay.kq.length, soLech: kqChay.tongLech, soDeY: kqChay.soDeY,
-    hs: kqChay.kq.map((x) => ({ maHs: x.r.ma_hs, lech: x.lech.length, choCham: x.deY.choCham.length, boDo: x.deY.boDo.length })) };
+    hs: kqChay.kq.map((x) => ({ maHs: x.r.ma_hs, lech: x.lech.length, choCham: x.deY.choCham.length, boDo: x.deY.boDo.length, theoLich: (x.deY.theoLich || []).length })) };
 }

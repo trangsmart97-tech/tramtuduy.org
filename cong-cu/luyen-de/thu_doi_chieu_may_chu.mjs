@@ -114,6 +114,16 @@ suaWeb = (ham, x) => x;
 console.log("4. Cần cô để ý");
 kiem(x.deY.choCham.length === 1 && x.deY.choCham[0].ten === "Mốc thử 1" && x.deY.choCham[0].soCau === 1, "báo bài Mốc chờ chấm quá 2 ngày (1 câu); Đề đầu vào mới nộp thì không", x.deY.choCham);
 kiem(x.deY.boDo.length === 1 && x.deY.boDo[0].soCau === 2, "báo 1 lượt bỏ dở (đã trả lời 2 câu); lượt vừa bắt đầu thì không", x.deY.boDo);
+{ // Bài viết Đề đầu vào chờ kỹ năng viết: chờ theo lịch (điều phối 13/12), không tính quá hạn; bài viết khác vẫn báo kèm loại bài.
+  const cu = new Date(Date.now() - 5 * 864e5).toISOString();
+  const rv = { goc: [], dang: [], viet: { vb: [], bai: [{ id: "b1", ten: "Đề đầu vào", duyet: false }, { id: "b2", ten: "Bài viết tuần 1", duyet: false }],
+    luot: [{ bai: "b1", nop: cu, loaiDe: "dau_vao", cau: [{ loai: "tuluan", cd: "TV21" }] }, { bai: "b2", nop: cu, loaiDe: "bai_viet", cau: [{ loai: "tuluan", cd: null }] }] } };
+  const dy = LOI.canDeY(rv);
+  kiem(dy.theoLich.length === 1 && dy.theoLich[0].ten === "Đề đầu vào" && dy.choCham.length === 1 && dy.choCham[0].loai === "bai_viet",
+    "bài viết Đề đầu vào: chờ theo lịch; bài viết tuần vẫn báo quá hạn", dy);
+  const md = LOI.baoCao({ kq: [{ r: { ho_ten: "Bạn thử", ma_hs: "THU-X", goc: [] }, k: { soCau: 0, hoc: new Set() }, lech: [], deY: dy }], co: {}, lucKiem: "2026-12-13 19:30", banMoi: false, tongLech: 0 });
+  kiem(/1 bài chờ cô chấm quá 2 ngày/.test(md) && /Bài viết tuần 1 \(bài viết\)/.test(md) && /1 bài viết Đề đầu vào chờ theo lịch kỹ năng viết/.test(md), "báo cáo tách hai nhóm, ghi loại bài", md.slice(md.indexOf("## Cần")));
+}
 const md = LOI.baoCao(ch, { nguon: "thử" });
 kiem(md.includes("Cần cô để ý") && md.includes("Mốc thử 1") && md.includes("bỏ dở") && md.includes("khớp 100%"), "báo cáo có phần Cần cô để ý", md.slice(-600));
 kiem(!md.includes(MA), "báo cáo không có mã học sinh", null);
