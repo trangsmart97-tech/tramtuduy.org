@@ -332,7 +332,10 @@
       phai += '<div class="the" style="margin-top:16px"><h2>Học thật cùng lớp</h2><div class="nho">Bạn học sinh của lớp vào từ Phòng học: Kiên nhớ từng người bạn chữ của bạn, hẹn đúng ngày gặp lại, và cô Nguyên đọc câu bạn tự viết.</div>' +
         '<div class="hang-nut"><a class="nut phu" href="/phong-hoc/">Vào Phòng học</a></div></div>';
     }
-    return '<div class="khung"><div class="luoi2"><div>' + trai + "</div><div>" + phai + "</div></div></div>";
+    // Máy lạ (không mã, không ?khach=1): học sinh mở thẳng thì biết bài chưa được lưu (S7 K4, điều phối duyệt 13/12).
+    var bao = S.mayLa ? '<div class="the bao-may-la" role="note" style="margin-bottom:16px"><b>Trạm chưa nhận ra bạn trên máy này.</b> Bạn đăng nhập bằng tài khoản của bạn ở tramtuduy.org, rồi mở lại trang này nhé. Bài làm bây giờ là bài học thử, chưa được lưu.' +
+      '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a></div></div>' : "";
+    return '<div class="khung">' + bao + '<div class="luoi2"><div>' + trai + "</div><div>" + phai + "</div></div></div>";
   }
   function henGap() {
     var nhom = {};
@@ -793,7 +796,7 @@
     });
   }
   function batDau() {
-    S.ma = layMa(); S.khach = !S.ma || Q.has("khach"); S.ngay = homNayVN();
+    S.ma = layMa(); S.khach = !S.ma || Q.has("khach"); S.mayLa = !S.ma && !Q.has("khach"); S.ngay = homNayVN();
     S.buoiKhach = Math.min(5, Math.max(1, parseInt(Q.get("buoi"), 10) || 1));
     var p;
     if (S.khach) { S.ngay = homNayVN(); p = Promise.resolve(); }

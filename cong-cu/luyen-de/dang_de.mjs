@@ -81,8 +81,8 @@ const loai = thamSo.loai || (laTuKiem ? "tu_kiem" : ma === "dau-vao" ? "dau_vao"
 if (de.xaoPhuongAn && ["dau_vao", "moc", "thuc_chien"].includes(loai) && !thamSo["co-cho-xao"])
   dung(`đề ${ma} (loại ${loai}) đang bật xaoPhuongAn. Đề có giám sát giữ nguyên thứ tự phương án. Chỉ thêm --co-cho-xao khi cô Trang đã quyết khác.`);
 // QĐ-098 (13/12): Tầng 3, Bài viết, Mốc, đề luyện đóng lúc 31/07/2027 23:59 để các tuần đã qua luôn làm lại được.
-// Cốt lõi (tu_kiem) chờ cô chốt QĐ-094 nên bỏ qua. Muốn đóng sớm hơn phải ghi rõ --cho-dong-som (khi cô đã quyết).
-const DONG_CUOI = "2027-07-31T16:59:00.000Z", LOAI_DONG_CUOI = ["tang3", "bai_viet", "moc", "de"];
+// Cốt lõi (tu_kiem) cũng vậy: cô Trang chốt chiều 13/12 "mở mãi để làm lại". Muốn đóng sớm hơn phải ghi rõ --cho-dong-som (khi cô đã quyết).
+const DONG_CUOI = "2027-07-31T16:59:00.000Z", LOAI_DONG_CUOI = ["tang3", "bai_viet", "moc", "de", "tu_kiem"];
 if (LOAI_DONG_CUOI.includes(loai) && Date.parse(dong) < Date.parse(DONG_CUOI) && !thamSo["cho-dong-som"])
   dung(`đề ${ma} (loại ${loai}) đóng lúc ${dong}, sớm hơn 2027-07-31T23:59:00+07:00 (QĐ-098). Sửa "dongDe" hoặc --dong; chỉ thêm --cho-dong-som khi cô Trang đã quyết khác.`);
 const doTinCay = Number(thamSo["do-tin-cay"] || (loai === "tang3" || loai === "tu_kiem" ? 2 : loai === "bai_viet" ? 3 : 1));

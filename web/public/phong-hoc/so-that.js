@@ -48,9 +48,11 @@
       var m = document.getElementById("noi-dung"); if (!m) { khachXem(); return; }
       var s = document.createElement("section"); s.className = "may-la"; s.setAttribute("aria-labelledby", "may-la-chao");
       s.innerHTML = '<div class="may-la__the"><div class="may-la__kien"><img src="hinh/kien-moi-700.webp" alt="" width="170" height="348">' +
-        '<div><h1 id="may-la-chao">Chào bạn!</h1><p>Trạm chưa nhận ra máy này. Bạn nhờ ba mẹ mở <b>trang của ba mẹ</b>, rồi dùng máy này quét mã ở đó. Chỉ một lần thôi.</p></div></div>' +
+        '<div><h1 id="may-la-chao">Chào bạn!</h1><p>Trạm chưa nhận ra bạn trên máy này. Bạn đăng nhập bằng tài khoản của bạn ở tramtuduy.org, rồi mở lại trang này nhé.</p></div></div>' +
+        '<a class="nut nut--chinh" href="/#/dang-nhap">Đăng nhập</a>' +
+        '<p class="may-la__phu">Hoặc ba mẹ cho máy này quét mã ở trang ba mẹ.</p>' +
         '<a class="nut nut--vien" href="?mau=1">Trong lúc chờ: xem phòng học mẫu</a>' +
-        '<p class="may-la__phu">Ba mẹ: <a href="/#/dang-nhap">Đăng nhập</a> · Gia đình mới: <a href="https://zalo.me/0703091449" rel="noopener">Hẹn tư vấn với cô Trang</a></p></div>';
+        '<p class="may-la__phu">Gia đình mới: <a href="https://zalo.me/0703091449" rel="noopener">Hẹn tư vấn với cô Trang</a></p></div>';
       m.insertBefore(s, m.firstChild);
       html.classList.add("may-la-mo");
     };
@@ -245,8 +247,8 @@
   // Sửa lỗi 12/12 (review #19): trạm chưa trả bài thì KHÔNG để thẻ mẫu ("Toán · Tầng 3, phiếu 1 tuần 3") hay 8 phiếu khoá,
   // mà nói thật là chưa tải được, bài đã làm vẫn còn, kèm nút Tải lại. saiMa: mã trên máy không đúng (cần ba mẹ mở lại).
   function baoChuaTai(saiMa) {
-    if (saiMa) datThe1("Kiên chưa nhận ra bạn trên máy này", "Ba mẹ mở lại phòng học của bạn từ trang Tài khoản giúp bạn nhé.",
-      "Bài bạn đã làm vẫn còn nguyên.", "Ba mẹ đăng nhập", "/#/dang-nhap", false);
+    if (saiMa) datThe1("Kiên chưa nhận ra bạn trên máy này", "Bạn đăng nhập bằng tài khoản của bạn ở tramtuduy.org, rồi mở lại trang này nhé.",
+      "Bài bạn đã làm vẫn còn nguyên.", "Đăng nhập", "/#/dang-nhap", false);
     else datThe1("Kiên chưa mở được phiếu của bạn", "Đường truyền đang chập chờn một chút. Bài bạn đã làm vẫn còn nguyên.",
       "Bạn bấm Tải lại sau vài giây nhé.", "Tải lại", location.pathname, false);
     var a = the[0] && $(".nut", the[0]), h = the[0] && $("img", the[0]);
