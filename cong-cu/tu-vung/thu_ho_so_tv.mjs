@@ -250,6 +250,8 @@ if (ra) {
   for (const [d, ten] of [["2026-12-19", "19"], ["2026-12-26", "26"], ["2027-01-09", "0901"]]) { await homNay(d); fs.writeFileSync(path.join(ra, "tv_ho_so_" + ten + ".json"), JSON.stringify(await goi("tv_ho_so", { p_ma: MA }), null, 1)); }
   fs.writeFileSync(path.join(ra, "muc.json"), JSON.stringify(muc));
   fs.writeFileSync(path.join(ra, "ky_vong.json"), JSON.stringify(kyVong));
+  // kho sau mô phỏng, cho máy thử: KHO_THU=<ra>/kho.tar.gz node cong-cu/tu-vung/may_chu_tv.mjs
+  await vai(null); fs.writeFileSync(path.join(ra, "kho.tar.gz"), Buffer.from(await (await db.dumpDataDir("gzip")).arrayBuffer()));
 }
 console.log(hong.length ? "HỎNG " + hong.length + ":\n- " + hong.join("\n- ") : "ĐẠT " + kiem.length + "/" + kiem.length);
 if (process.env.CHI_TIET) console.log(kiem.join("\n"));

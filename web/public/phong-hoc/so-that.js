@@ -205,7 +205,7 @@
   // Phiếu hôm nay: có phiếu đạt làm hôm nay. Phòng Luyện đề: có phiếu đạt trong 7 ngày. Phòng Toán: có phiếu Toán đạt.
   // Luyện nghe (thẻ và phòng): tuần này có bài nghe đạt (ln_doi_tai). Phòng sắp mở chưa tính.
   function ngayMay(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function datMat(bai, nghe) {
+  function datMat(bai, nghe, tvHs) {
     var dat = function (b) { return !b.tong || b.dung / b.tong >= 0.7; };
     var tu = ngayMay(new Date(Date.now() - 6 * 864e5)), hom = ngayMay(new Date());
     var phieu = (bai || []).filter(function (b) { var n = String((b && b.ngay) || "").slice(0, 10); return b && n >= tu && !/nghe/i.test(b.mon || "") && dat(b); });
@@ -214,8 +214,11 @@
     var phong = $$(".phong__luoi a");
     var co = [[the[0], phieu.some(function (b) { return String(b.ngay).slice(0, 10) === hom; })], [the[1], coNghe],
       [phong[0], phieu.length > 0], [phong[1], coNghe], [phong[3], phieu.some(function (b) { return /toán/i.test(b.mon || ""); })]];
-    // Từ vựng: ngày đã học trọn bài (trang /tu-vung/ ghi trên trình duyệt này)
+    // Từ vựng: ngày đã học trọn bài, lấy từ kho (tv_ho_so.ngayHoc, cô duyệt 14/12 câu 4): học trên iPad thì máy tính cũng thấy mật.
+    // Cộng thêm ngày trang /tu-vung/ ghi trên trình duyệt này (tv-ngay-xong-<mã>): kho chưa trả lời, hoặc buổi vừa xong chưa kịp gửi.
     var tv = []; try { tv = JSON.parse(localStorage.getItem("tv-ngay-xong-" + ma) || "[]"); } catch (e) { /* bỏ qua */ }
+    if (!Array.isArray(tv)) tv = [];
+    if (tvHs && Array.isArray(tvHs.ngayHoc)) tvHs.ngayHoc.forEach(function (n) { n = String(n).slice(0, 10); if (tv.indexOf(n) < 0) tv.push(n); });
     co.push([the[2], tv.indexOf(hom) >= 0], [phong[2], tv.some(function (n) { return n >= tu; })]);
     co.forEach(function (x) { if (x[0] && x[1]) x[0].setAttribute("data-phut", x[0].getAttribute("data-phut-can") || "1"); });
   }
@@ -268,7 +271,8 @@
   s.onload = function () {
     var ch = window.CAU_HINH;
     if (!ch || !window.fetch) { loi("Phòng học chưa kết nối được. Bạn tải lại trang giúp cô nhé."); return; }
-    Promise.all([goi("ld_ho_so", ch), goi("ld_danh_sach", ch).catch(function () { return null; }), goi("ln_doi_tai", ch).catch(function () { return null; })])
+    Promise.all([goi("ld_ho_so", ch), goi("ld_danh_sach", ch).catch(function () { return null; }), goi("ln_doi_tai", ch).catch(function () { return null; }),
+      goi("tv_ho_so", ch).catch(function () { return null; })])
       .then(function (kq) {
         var hs = kq[0] || {}, ds = kq[1], ten = hs.ten || "", bai = hs.baiTuan || [];
         // Ngày đã có bài thật trong tuần này: tích xanh. Trước tuần 1 không tích ngày nào (bài làm trước khai giảng không tính vào tuần).
@@ -284,7 +288,7 @@
             : "Tuần " + soTuan + " đang chờ bạn. Mình bắt đầu từ việc đầu tiên dưới đây nhé!";
         }
         if (!ds) baoChuaTai(false); else if (!ngayDv) theHomNay(P);
-        datMat(bai, kq[2]);
+        datMat(bai, kq[2], kq[3]);
         xong(ten);
       }, function (e) {
         baoChuaTai(!!(e && /Đường dẫn chưa đúng/.test(e.message || "")));

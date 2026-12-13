@@ -4,12 +4,20 @@
 // Bạn thử: THU-01 mã thu0hocsinh0000000000000001, THU-02 thu0hocsinh0000000000000002, THU-CO (xem trước) thu0cothu0000000000000000001.
 // Lời gọi tv_co_* đóng vai "Cô thử" (co.thu@vi-du.test, có trong nhan_su).
 // NGAY_THU=YYYY-MM-DD: coi hôm nay là ngày ấy (thử thứ Hai 14/12 trước giờ).
+// KHO_THU=<tệp kho.tar.gz>: nạp kho PGlite đã có lịch sử học (bộ thử thu_ho_so_tv.mjs <thư mục> ghi ra), để thử Hồ sơ "Vốn từ".
+// Mọi lời gọi /rest/v1/rpc/<hàm> chạy với vai khách (anon) như trang thật; tv_co_*, ld_co_* chạy với vai "Cô thử".
 import http from "http"; import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 const DAY = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(DAY, "../..");
-const { PGlite } = await import(path.join(REPO, "cong-cu/luyen-de/node_modules/@electric-sql/pglite/dist/index.js"));
-const { pgcrypto } = await import(path.join(REPO, "cong-cu/luyen-de/node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js"));
+// node_modules: của nhánh này, hoặc của thư mục cong-tramtuduy chính khi chạy trong worktree (PGLITE_NM=… để chỉ rõ)
+const nm = [path.join(REPO, "cong-cu/luyen-de/node_modules"), path.resolve(REPO, "../../cong-tramtuduy/cong-cu/luyen-de/node_modules"),
+  process.env.PGLITE_NM || ""].find(p => p && fs.existsSync(path.join(p, "@electric-sql/pglite")));
+const { PGlite } = await import(path.join(nm, "@electric-sql/pglite/dist/index.js"));
+const { pgcrypto } = await import(path.join(nm, "@electric-sql/pglite/dist/contrib/pgcrypto.js"));
 const CONG = Number(process.env.CONG || 8790), WEB = process.env.WEB_THU ? path.resolve(process.env.WEB_THU) : path.join(REPO, "web/public");
-const db = new PGlite({ extensions: { pgcrypto } });
+const KHO = process.env.KHO_THU ? path.resolve(process.env.KHO_THU) : "";
+const db = KHO ? new PGlite({ loadDataDir: new Blob([fs.readFileSync(KHO)]), extensions: { pgcrypto } }) : new PGlite({ extensions: { pgcrypto } });
+if (KHO) await db.exec("reset role");
+if (!KHO) {
 await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
 create function auth.jwt() returns jsonb language sql stable as 'select coalesce(nullif(current_setting(''request.jwt.claims'', true), ''''), ''{}'')::jsonb';
 create function auth.uid() returns uuid language sql stable as 'select nullif(auth.jwt()->>''sub'', '''')::uuid';
@@ -26,6 +34,7 @@ for (const f of fs.readdirSync(mig).sort()) {
 }
 await db.exec(`grant select, insert, update, delete on all tables in schema public to anon, authenticated;`);
 for (const f of ["01_danh_muc.sql", "02_hoc_sinh_mau.sql"]) await db.exec(fs.readFileSync(path.join(REPO, "supabase/seed", f), "utf8"));
+}
 await db.exec(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-01', 'Nguyễn Thử Một', 'An', 'lop5'),
     ('THU-02', 'Trần Thử Hai', 'Bình', 'lop5') on conflict do nothing;
   insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) select 'THU-CO', 'Cô Trang (thử)', 'Cô Trang', 'lop5'
@@ -43,7 +52,7 @@ export const may = { db };
 http.createServer((q, a) => {
   const u = decodeURIComponent(q.url.split("?")[0]);
   if (q.method === "OPTIONS") { a.writeHead(204, CORS); return a.end(); }
-  if (q.method === "POST" && /^\/rest\/v1\/rpc\/(tv_|ld_may_vao|ld_co_xem_nhu_hs)/.test(u)) {
+  if (q.method === "POST" && /^\/rest\/v1\/rpc\/[a-z0-9_]+$/.test(u)) {
     let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
       const ham = u.slice(13).replace(/[^a-z0-9_]/g, ""), d = JSON.parse(than || "{}"), ts = [], gt = [];
       for (const [k, v] of Object.entries(d)) { gt.push(typeof v === "object" && v !== null ? JSON.stringify(v) : v); ts.push(`${k.replace(/[^a-z_]/g, "")} => $${gt.length}::${KIEU[k] || "text"}`); }
