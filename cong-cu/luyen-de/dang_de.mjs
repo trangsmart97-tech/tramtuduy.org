@@ -100,7 +100,13 @@ if (de.xaoPhuongAn && ["dau_vao", "moc", "thuc_chien"].includes(loai) && !thamSo
 // QĐ-098 (13/12): Tầng 3, Bài viết, Mốc, đề luyện đóng lúc 31/07/2027 23:59 để các tuần đã qua luôn làm lại được.
 // Cốt lõi (tu_kiem) cũng vậy: cô Trang chốt chiều 13/12 "mở mãi để làm lại". Muốn đóng sớm hơn phải ghi rõ --cho-dong-som (khi cô đã quyết).
 const DONG_CUOI = "2027-07-31T16:59:00.000Z", LOAI_DONG_CUOI = ["tang3", "bai_viet", "moc", "de", "tu_kiem"];
-if (LOAI_DONG_CUOI.includes(loai) && Date.parse(dong) < Date.parse(DONG_CUOI) && !thamSo["cho-dong-som"])
+// Mốc (QĐ-102 G10): "dongDe" hay --dong là giờ KẾT THÚC BUỔI THI CHÍNH THỨC. Máy ghi giờ buổi thi vào lop_mo, lop_dong
+// và để đề mở tới 31/07/2027 cho bạn làm lại "luyện thêm"; lần thi trong giờ chính thức (lần 1) là số đo của hồ sơ.
+const laMoc = loai === "moc";
+if (laMoc && Date.parse(dong) >= Date.parse(DONG_CUOI))
+  dung(`đề Mốc ${ma}: "dongDe" (hoặc --dong) là giờ kết thúc buổi thi chính thức, không phải 31/07/2027. Máy tự để đề mở tới 31/07/2027 cho bạn làm lại.`);
+const lopMo = laMoc ? mo : null, lopDong = laMoc ? dong : null, dongGhi = laMoc ? DONG_CUOI : dong;
+if (!laMoc && LOAI_DONG_CUOI.includes(loai) && Date.parse(dong) < Date.parse(DONG_CUOI) && !thamSo["cho-dong-som"])
   dung(`đề ${ma} (loại ${loai}) đóng lúc ${dong}, sớm hơn 2027-07-31T23:59:00+07:00 (QĐ-098). Sửa "dongDe" hoặc --dong; chỉ thêm --cho-dong-som khi cô Trang đã quyết khác.`);
 const doTinCay = Number(thamSo["do-tin-cay"] || (loai === "tang3" || loai === "tu_kiem" ? 2 : loai === "bai_viet" ? 3 : 1));
 // Bài viết ở nhà (QĐ-048): bạn gõ hoặc nộp ảnh bài viết tay, nên đề phải có câu "tuluan"; "soAnhToiDa" từ 1 đến 10.
@@ -192,10 +198,11 @@ do $kiem$ begin
     raise exception 'Đề ${ma} đã có lượt thi. Không ghi đè; muốn sửa thì làm tay sau khi cô quyết.';
   end if;
 end $kiem$;
-insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, ma_phong, noi_dung)
-values (${chuoi(ma)}, ${chuoi(de.tieuDe || ma)}, ${chuoi(loai)}, ${doTinCay}, ${tuan ?? "null"}, ${chuoi(mo)}, ${chuoi(dong)}, ${chuoi(thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? thamSo["ma-phong"] : null)}, ${json(de)})
+insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, ma_phong, noi_dung${laMoc ? ", lop_mo, lop_dong" : ""})
+values (${chuoi(ma)}, ${chuoi(de.tieuDe || ma)}, ${chuoi(loai)}, ${doTinCay}, ${tuan ?? "null"}, ${chuoi(mo)}, ${chuoi(dongGhi)}, ${chuoi(thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? thamSo["ma-phong"] : null)}, ${json(de)}${laMoc ? `, ${chuoi(lopMo)}, ${chuoi(lopDong)}` : ""})
 on conflict (ma) do update set tieu_de = ${giu("tieu_de", doiTieuDe)}, loai = excluded.loai, do_tin_cay = excluded.do_tin_cay, tuan = excluded.tuan,
-  mo = ${giu("mo", doiGio)}, dong = ${giu("dong", doiGio)}, ma_phong = ${giu("ma_phong", doiGio)}, noi_dung = excluded.noi_dung;
+  mo = ${giu("mo", doiGio)}, dong = ${giu("dong", doiGio)}, ma_phong = ${giu("ma_phong", doiGio)}, noi_dung = excluded.noi_dung${laMoc ? `,
+  lop_mo = ${giu("lop_mo", doiGio)}, lop_dong = ${giu("lop_dong", doiGio)}` : ""};
 insert into public.dap_an_de (ma_de, noi_dung) values (${chuoi(ma)}, ${json(da)})
 on conflict (ma_de) do update set noi_dung = excluded.noi_dung;
 delete from public.tep_de where ma_de = ${chuoi(ma)};
@@ -209,7 +216,8 @@ do $kiem$ begin
     raise notice 'LƯU Ý (QĐ-098): đề ${ma} trên máy chủ đóng sớm hơn 31/07/2027 23:59. Muốn đổi thì đăng lại kèm --doi-gio.';
   end if;
 end $kiem$;
-select ma, tieu_de, to_char(mo at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as mo_gio_vn,
+select ma, tieu_de, to_char(mo at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as mo_gio_vn,${laMoc ? `
+  to_char(lop_dong at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as het_thi_chinh_thuc_vn,` : ""}
   to_char(dong at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as dong_gio_vn, ma_phong is not null as co_ma_phong
 from public.de_thi where ma = ${chuoi(ma)};
 commit;
@@ -226,7 +234,7 @@ const daDang = (await db.query(`select (select count(*) from public.tep_de where
 const soCau = de.phan.reduce((s, p) => s + p.muc.filter((m) => m.loai !== "doan").length, 0);
 console.log(`Đề “${daDang.ten}” (mã ${ma}) đạt kiểm.`);
 console.log(`  ${de.phan.length} phần, ${soCau} câu, ${tongPhut} phút; loại ${loai}, độ tin cậy ${doTinCay}${tuan !== null ? ", tuần " + tuan : ""}.`);
-console.log(`  Nếu đề CHƯA có trên máy chủ: mở ${mo}, đóng ${dong}${thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? ", có mã phòng thi" : ", không mã phòng thi"}.`);
+console.log(`  Nếu đề CHƯA có trên máy chủ: mở ${mo}, ${laMoc ? `hết giờ thi chính thức ${dong}, sau đó mở để làm lại tới ${dongGhi}` : `đóng ${dong}`}${thamSo["ma-phong"] && thamSo["ma-phong"] !== true ? ", có mã phòng thi" : ", không mã phòng thi"}.`);
 console.log(`  Nếu đề ĐÃ có trên máy chủ: ${doiGio ? "ĐỔI giờ mở, giờ đóng, mã phòng thi theo dòng trên (--doi-gio)" : "GIỮ giờ mở, giờ đóng, mã phòng thi đang có"}; ${doiTieuDe ? "ĐỔI tiêu đề theo tệp (--doi-tieu-de)" : "GIỮ tiêu đề đang có"}. Lệnh in ra giờ sau khi đăng để đối chiếu.`);
 console.log(phutAnh ? `  Phần cuối có ${phutAnh} phút chỉ để gửi ảnh sau giờ làm bài (đã tính vào tổng phút).` : "  Không có giờ gửi ảnh riêng.");
 // Giờ riêng cho từng lượt (QĐ-018): bạn bắt đầu đúng giờ muộn nhất phải làm xong trước giờ đóng.
