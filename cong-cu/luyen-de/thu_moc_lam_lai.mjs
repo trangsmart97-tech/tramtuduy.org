@@ -19,13 +19,19 @@ const mig = path.join(KHO, "supabase/migrations");
 for (const f of fs.readdirSync(mig).sort()) await db.exec(fs.readFileSync(path.join(mig, f), "utf8"));
 await db.exec(`drop function if exists public.ln_nop(text, text, jsonb, int)`);
 for (const f of ["01_danh_muc.sql", "02_hoc_sinh_mau.sql"]) await db.exec(fs.readFileSync(path.join(KHO, "supabase/seed", f), "utf8"));
-const MA = { A: "thu0an0000000000000000000001", B: "thu0binh00000000000000000002", C: "thu0chi000000000000000000003" };
+const MA = { A: "thu0an0000000000000000000001", B: "thu0binh00000000000000000002", C: "thu0chi000000000000000000003", D: "thu0dung00000000000000000004" };
 const hs = {};
-for (const k of ["A", "B", "C"]) {
+for (const k of ["A", "B", "C", "D"]) {
   await q(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ($1, $2, 'lop5')`, ["THU-" + k, "Bạn thử " + k]);
   hs[k] = (await q(`select id from public.hoc_sinh where ma_hs=$1`, ["THU-" + k]))[0].id;
   await q(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1, $2)`, [hs[k], MA[k]]);
 }
+await q(`insert into public.nhan_su (email, ho_ten, vai, quan_tri) values ('co.thu@vi-du.test', 'Cô thử', 'cham_bai', false)`);
+const co = async (ham, ...args) => {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claims','{"email":"co.thu@vi-du.test"}',false);`);
+  try { return { kq: (await q(`select public.${ham}(${args.map((_, i) => "$" + (i + 1)).join(",")}) r`, args))[0].r }; }
+  catch (e) { return { loi: e.message }; } finally { await db.exec("reset role; select set_config('request.jwt.claims','{}',false);"); }
+};
 const anon = async (ham, ...args) => {
   await db.exec("set role anon");
   try { return { kq: (await q(`select public.${ham}(${args.map((_, i) => "$" + (i + 1)).join(",")}) r`, args))[0].r }; }
@@ -104,6 +110,11 @@ kiem((await soCauA()) === 4, "cau_tra_loi: 4 câu của lần 1", null);
 b = await anon("ld_bat_dau", MA.B, M, "4321");
 await anon("ld_luu", MA.B, M, JSON.stringify({ c1: 0 }), "[]", null);
 kiem(b.kq?.lan === 1, "bạn B bắt đầu lần 1, chưa nộp", b);
+// Bạn D vào thi chính thức, rồi tắt máy (không nộp): để cô nộp giúp sau giờ.
+b = await anon("ld_bat_dau", MA.D, M, "4321");
+await anon("ld_luu", MA.D, M, JSON.stringify({ c1: 0, c2: "4" }), "[]", null);
+let c = await co("ld_co_nop_ho", M);
+kiem(/Đề chưa đóng/.test(c.loi || ""), "cô nộp giúp: trong giờ thi chính thức thì chưa được", c);
 let ds = await anon("ld_danh_sach", MA.A);
 let x = (ds.kq?.deThi || []).find((e) => e.ma === M);
 kiem(x && x.dong === lopDong && x.lamLaiDen === DONG_CUOI && x.daNop === true, "danh sách: dong = hết giờ chính thức, lamLaiDen = 31/07/2027", x);
@@ -127,8 +138,8 @@ kiem(b.kq?.lan === 2 && b.kq?.dong === DONG_CUOI && b.kq?.de?.phan?.[1]?.moLuc =
 n = await anon("ld_nop", MA.A, M, JSON.stringify({ c1: 0, c2: "4", c3: 1, c4: 0 }), "[]");
 kiem(n.kq?.lan === 2 && n.kq?.diemMay === 4 && n.kq?.cacLan?.length === 2 && n.kq?.chiTiet?.c3?.dung === true, "nộp lần 2: 4/4, cacLan 2 lần", n);
 const l2 = (await q(`select * from public.luot_thi where hoc_sinh_id=$1 and ma_de=$2 order by lan`, [hs.A, M]));
-kiem(l2.length === 2 && l2[1].lan === 2 && l2[1].nop && l2[1].dung_sai?.c3 === true && l2[1].nop_muon === false && l2[1].bai_lam_id === baiA[0].id,
-  "luot_thi lần 2: một dòng riêng, có nop, dung_sai; trỏ về bài lần 1", l2[1]);
+kiem(l2.length === 2 && l2[1].lan === 2 && l2[1].nop && l2[1].dung_sai?.c3 === true && l2[1].nop_muon === false && l2[1].bai_lam_id === null
+  && l2[0].bai_lam_id === baiA[0].id, "luot_thi lần 2: một dòng riêng, có nop, dung_sai; bai_lam_id trống (chỉ lần 1 trỏ về bài)", l2);
 const baiA2 = (await q(`select * from public.bai_lam where hoc_sinh_id=$1 and ma_bai=$2`, [hs.A, M]));
 kiem(baiA2.length === 1 && +baiA2[0].diem === 3 && baiA2[0].so_lan === null && baiA2[0].cac_lan === null && (await soCauA()) === 4,
   "bai_lam, cau_tra_loi vẫn là số đo lần 1 (điểm 3), không đổi", baiA2[0]);
@@ -153,6 +164,29 @@ ds = await anon("ld_danh_sach", MA.A);
 x = (ds.kq?.deThi || []).find((e) => e.ma === M);
 kiem(x && x.lamLaiDen === DONG_CUOI && x.dong < Date.now(), "danh sách vẫn có Mốc để làm lại (tới 31/07/2027)", x);
 
+// ---------- 3b. Phía cô và gửi ảnh (R3 trả lại 13/12) ----------
+console.log("3b. Phía cô, gửi ảnh");
+b = await anon("ld_bat_dau", MA.C, M, null);   // C đang làm lượt luyện thêm thứ hai, chưa nộp
+let a = await anon("ld_tai_anh", MA.D, M, "c1", "eA==");
+kiem(/Đề đã đóng/.test(a.loi || ""), "gửi ảnh: lượt chính thức đã quá giờ chính thức thì không gửi được (lời giải đã mở)", a);
+a = await anon("ld_tai_anh", MA.C, M, "c1", "eA==");
+kiem(/không nhận ảnh/.test(a.loi || ""), "gửi ảnh: lượt luyện thêm vẫn qua được bước giờ", a);
+c = await co("ld_co_nop_ho", M);
+const lD = await q(`select lan, nop is not null nop, nop_muon, bai_lam_id from public.luot_thi where hoc_sinh_id=$1 and ma_de=$2`, [hs.D, M]);
+const bD = await q(`select diem, ghi_chu from public.bai_lam where hoc_sinh_id=$1 and ma_bai=$2`, [hs.D, M]);
+const lC = await q(`select count(*) filter (where nop is null)::int dang from public.luot_thi where hoc_sinh_id=$1 and ma_de=$2`, [hs.C, M]);
+kiem(c.kq?.daNopGiup === 1 && lD.length === 1 && lD[0].nop && lD[0].nop_muon && lD[0].bai_lam_id && bD.length === 1 && +bD[0].diem === 2 && lC[0].dang === 1,
+  "cô nộp giúp sau giờ chính thức (không chờ 31/07): nộp lượt chính thức của D (bai_lam, điểm 2); lượt luyện thêm của C để yên", { c, lD, bD, lC });
+c = await co("ld_co_ket_qua", M);
+const tenKq = (c.kq || []).map((e) => JSON.stringify(e)).filter((e) => /THU-A/.test(e)).length;
+kiem(Array.isArray(c.kq) && c.kq.length === 3 && tenKq === 1, "phiếu ba mẹ (ld_co_ket_qua): mỗi bạn thi chính thức một dòng (A, B, D), không lặp theo lần làm lại", c);
+c = await co("ld_co_luot", M);
+kiem(c.kq?.luot?.length === 3 && c.kq.luot.every((e) => e.diem !== null) && ms(c.kq.de.dong) === ms((await q(`select lop_dong from public.de_thi where ma=$1`, [M]))[0].lop_dong),
+  "ld_co_luot: chỉ ba lượt chính thức (A, B, D), không có lượt luyện thêm; dong = giờ kết thúc chính thức", c.kq?.luot);
+c = await co("ld_co_de_thi");
+x = (c.kq || []).find((e) => e.ma === M);
+kiem(x && +x.soLuot === 3 && +x.soNop === 3, "ld_co_de_thi: đếm 3 lượt chính thức, không phình theo lần làm lại", x);
+
 // ---------- 4. Mốc đăng kiểu cũ (không lop_dong) và đề khác ----------
 console.log("4. Mốc kiểu cũ, đề khác không đổi");
 await q(`insert into public.de_thi (ma, tieu_de, loai, mo, dong, noi_dung) select 'moc-cu', 'Mốc cũ', 'moc', now() - interval '1 hour', now() + interval '1 hour', noi_dung from public.de_thi where ma=$1`, [M]);
@@ -175,7 +209,7 @@ await anon("ld_nop", MA.A, "thuc-chien-thu", JSON.stringify({}), "[]");
 b = await anon("ld_bat_dau", MA.A, "thuc-chien-thu", null);
 kiem(/đã nộp bài/.test(b.loi || ""), "Thực chiến: vẫn thi một lần", b);
 const xb = await q(`select count(*)::int n from public.luot_thi where ma_de=$1 and lan = 1 and nop is not null`, [M]);
-kiem(xb[0].n === 2, "lần 1 đã nộp của Mốc: chỉ A và B (lần thi chính thức)", xb);
+kiem(xb[0].n === 3, "lần 1 đã nộp của Mốc: chỉ A, B, D (lần thi chính thức); C không có lần 1", xb);
 
 console.log(`\n${dat} đạt, ${sai} sai.`);
 process.exit(sai ? 1 : 0);

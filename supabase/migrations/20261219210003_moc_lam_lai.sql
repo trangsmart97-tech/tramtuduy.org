@@ -8,7 +8,11 @@
 --     không giờ chung của cả phòng (moLuc, dongLuc), mỗi phần vẫn bấm giờ. bai_lam, cau_tra_loi và xét bậc chỉ của lần 1.
 --   • Lời giải mở khi hết giờ chính thức (trước đây: khi đề đóng).
 --   • ld_danh_sach: đề Mốc trả "dong" là giờ kết thúc chính thức và thêm "lamLaiDen".
--- Bản trước: ld_vao, ld_bat_dau, ld_ket_qua, ld_nop ở 20261219210001; ld_danh_sach ở 20261207000001.
+--   • Phía cô (R3 trả lại 13/12): lượt luyện thêm có bai_lam_id trống, nên phiếu ba mẹ (ld_co_ket_qua), chấm tay, cộng điểm
+--     chỉ thấy lần 1; ld_co_luot, ld_co_de_thi bỏ lượt luyện thêm; ld_co_nop_ho nộp giúp lượt chính thức khi hết giờ chính thức;
+--     ld_tai_anh chặn gửi ảnh theo giờ hết của lượt (lượt chính thức: giờ kết thúc chính thức, lúc lời giải mở).
+-- Bản trước: ld_vao, ld_bat_dau, ld_ket_qua, ld_nop ở 20261219210001; ld_danh_sach ở 20261207000001;
+-- ld_co_nop_ho ở 20261120000003; ld_tai_anh ở 20261125000001; ld_co_luot, ld_co_de_thi ở 20261120000001.
 -- Thử: node cong-cu/luyen-de/thu_moc_lam_lai.mjs (PGlite).
 
 create or replace function noi_bo.ld_ket_thuc(de public.de_thi) returns timestamptz
@@ -26,6 +30,11 @@ language sql stable set search_path = '' as $$
   select case when de.loai = 'moc' and de.lop_dong is not null and p_bat_dau >= de.lop_dong then de.dong
               else noi_bo.ld_ket_thuc(de) end
 $$;
+-- Lượt luyện thêm của Mốc: bắt đầu sau giờ thi chính thức.
+create or replace function noi_bo.ld_la_luyen_them(de public.de_thi, p_bat_dau timestamptz) returns boolean
+language sql stable set search_path = '' as $$
+  select de.loai = 'moc' and de.lop_dong is not null and p_bat_dau >= de.lop_dong
+$$;
 create or replace function noi_bo.ld_bo_gio_chung(nd jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select case when jsonb_typeof(nd->'phan') = 'array'
@@ -34,7 +43,8 @@ language sql immutable set search_path = '' as $$
     else nd - 'batDauMuonNhat' end
 $$;
 revoke execute on function noi_bo.ld_ket_thuc(public.de_thi), noi_bo.ld_luyen_them(public.de_thi),
-  noi_bo.ld_het_luot(public.de_thi, timestamptz), noi_bo.ld_bo_gio_chung(jsonb) from public, anon, authenticated;
+  noi_bo.ld_het_luot(public.de_thi, timestamptz), noi_bo.ld_la_luyen_them(public.de_thi, timestamptz),
+  noi_bo.ld_bo_gio_chung(jsonb) from public, anon, authenticated;
 
 create or replace function public.ld_vao(p_ma text, p_de text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -108,7 +118,7 @@ begin
   het := noi_bo.ld_het_luot(de, l.bat_dau);
   return jsonb_build_object('ten', coalesce(nullif(hs.ten_goi, ''), hs.ho_ten),
     -- Lượt luyện thêm của Mốc: bỏ giờ chung của cả phòng (moLuc, dongLuc, batDauMuonNhat), mỗi phần vẫn có đồng hồ riêng.
-    'de', case when de.loai = 'moc' and de.lop_dong is not null and l.bat_dau >= de.lop_dong then noi_bo.ld_bo_gio_chung(de.noi_dung) else de.noi_dung end,
+    'de', case when noi_bo.ld_la_luyen_them(de, l.bat_dau) then noi_bo.ld_bo_gio_chung(de.noi_dung) else de.noi_dung end,
     'batDau', noi_bo.ld_ms(l.bat_dau), 'nay', noi_bo.ld_ms(nay), 'dong', noi_bo.ld_ms(het),
     'phan', l.phan, 'batDauPhan', noi_bo.ld_ms(l.bat_dau_phan), 'traLoi', l.tra_loi, 'lan', l.lan,
     'anh', noi_bo.ld_anh_cua(l.id), 'tiepTuc', l.bat_dau < nay, 'khoaLuc', noi_bo.ld_ms(l.khoa_luc));
@@ -160,7 +170,7 @@ begin
   lam_lai := noi_bo.ld_lam_lai(de.loai);
   -- Lượt Mốc bắt đầu sau giờ thi chính thức (lần 2 trở đi): luyện thêm, chỉ ghi luot_thi; bai_lam và cau_tra_loi
   -- vẫn là số đo của lần thi chính thức (lần 1), không đổi.
-  luyen_moc := de.loai = 'moc' and de.lop_dong is not null and l.bat_dau >= de.lop_dong;
+  luyen_moc := noi_bo.ld_la_luyen_them(de, l.bat_dau);
 
   select coalesce(sum((p->>'phut')::numeric + coalesce((p->>'phutNopAnh')::numeric, 0)), 0) into tong_phut from jsonb_array_elements(de.noi_dung->'phan') p;
   muon := not luyen_moc and (nay > noi_bo.ld_het_luot(de, l.bat_dau) + interval '2 minutes'
@@ -176,7 +186,7 @@ begin
   where x.hoc_sinh_id = l.hoc_sinh_id and x.ma_de = p_de and x.bai_lam_id is not null order by x.lan limit 1;
 
   if luyen_moc then
-    null;  -- chỉ ghi luot_thi ở dưới (bai_lam_id trỏ về bài của lần thi chính thức nếu có)
+    bai := null;  -- chỉ ghi luot_thi ở dưới, bai_lam_id để trống: các hàm phía cô (phiếu ba mẹ, chấm tay) chỉ thấy lần 1
   elsif bai is null then
     insert into public.bai_lam (hoc_sinh_id, loai, ma_bai, ten_bai, ngay, tuan, do_tin_cay, diem, diem_toi_da, thoi_gian_phut, ghi_chu,
                                 so_lan, diem_tot_nhat, cac_lan)
@@ -266,6 +276,97 @@ begin
 end $$;
 
 
--- Cách kiểm sau khi chạy (chỉ đọc): năm dòng, cột co_moc đều true.
--- select p.proname, pg_get_functiondef(p.oid) like '%ld_ket_thuc%' co_moc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
---  where n.nspname = 'public' and p.proname in ('ld_vao','ld_bat_dau','ld_ket_qua','ld_nop','ld_danh_sach') order by 1;
+-- ===== Phía cô và gửi ảnh =====
+-- Cô nộp giúp: Mốc chờ hết giờ thi chính thức 2 phút (không phải 31/07); chỉ nộp lượt đã hết giờ (lượt luyện thêm đang làm thì để yên).
+create or replace function public.ld_co_nop_ho(p_de text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare r record; n int := 0; de public.de_thi;
+begin
+  if not noi_bo.co_vai('cham_bai') then raise exception 'Chỉ cô phụ trách chấm bài nộp giúp được.'; end if;
+  select * into de from public.de_thi where ma = p_de;
+  if not found then raise exception 'Chưa có đề “%”.', p_de; end if;
+  if now() <= noi_bo.ld_ket_thuc(de) + interval '2 minutes' then raise exception 'Đề chưa đóng. Chờ quá giờ đóng 2 phút rồi cô nộp giúp.'; end if;
+  for r in select l.tra_loi, l.su_kien, m.ma from public.luot_thi l join public.ma_thi m on m.hoc_sinh_id = l.hoc_sinh_id
+           where l.ma_de = p_de and l.nop is null and now() > noi_bo.ld_het_luot(de, l.bat_dau) + interval '2 minutes' loop
+    perform public.ld_nop(r.ma, p_de, r.tra_loi, r.su_kien);
+    n := n + 1;
+  end loop;
+  return jsonb_build_object('daNopGiup', n);
+end $$;
+
+-- Gửi ảnh: chặn theo giờ hết của lượt (lượt Mốc chính thức: giờ kết thúc chính thức, lúc lời giải mở), thay cho giờ đóng đề.
+create or replace function public.ld_tai_anh(p_ma text, p_de text, p_cau text, p_du_lieu text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare l public.luot_thi; b bytea; moi uuid; cau jsonb; toi_da int; de public.de_thi;
+begin
+  l := noi_bo.ld_luot(p_ma, p_de);
+  if l.nop is not null then raise exception 'Bạn đã nộp bài, không gửi thêm ảnh được.'; end if;
+  select * into de from public.de_thi where ma = p_de;
+  if now() > noi_bo.ld_het_luot(de, l.bat_dau) + interval '2 minutes' then
+    raise exception 'Đề đã đóng, không gửi thêm ảnh được.';
+  end if;
+  if l.khoa_luc is not null and now() > l.khoa_luc + make_interval(secs => ((coalesce(noi_bo.ld_phut_nop_anh(p_de), 0) + 1) * 60)::double precision) then
+    raise exception 'Đã hết giờ gửi ảnh.';
+  end if;
+  select jsonb_path_query_first(de.noi_dung, '$.phan[*].muc[*] ? (@.id == $c)', jsonb_build_object('c', p_cau)) into cau;
+  if cau is null or cau->>'loai' <> 'tuluan' then raise exception 'Câu này không nhận ảnh. Bạn tải lại trang giúp cô.'; end if;
+  if (select count(*) from public.anh_nop where luot_thi_id = l.id) >= 40 then
+    raise exception 'Bạn đã gửi đủ số ảnh cho phép. Bạn báo cô nhé.';
+  end if;
+  toi_da := case when cau->>'soAnhToiDa' ~ '^[0-9]+$' then (cau->>'soAnhToiDa')::int end;
+  if toi_da is not null and (select count(*) from public.anh_nop where luot_thi_id = l.id and ma_cau = p_cau) >= toi_da then
+    raise exception 'Câu này nhận tối đa % ảnh. Bạn xoá ảnh chưa rõ rồi gửi lại nhé.', toi_da;
+  end if;
+  b := decode(regexp_replace(coalesce(p_du_lieu, ''), '^data:image/[a-z]+;base64,', ''), 'base64');
+  if length(b) = 0 or length(b) > 3000000 then raise exception 'Ảnh chưa đúng hoặc quá lớn. Bạn chụp lại nhé.'; end if;
+  if (select coalesce(sum(length(du_lieu)), 0) from public.anh_nop where luot_thi_id = l.id) + length(b) > 25000000 then
+    raise exception 'Ảnh của bài này đã quá 25 MB. Bạn xoá bớt ảnh rồi gửi lại nhé.';
+  end if;
+  insert into public.anh_nop (luot_thi_id, ma_cau, du_lieu) values (l.id, p_cau, b) returning id into moi;
+  return jsonb_build_object('id', moi);
+end $$;
+
+-- Trang cô: bỏ lượt luyện thêm của Mốc khỏi danh sách lượt và số đếm (lượt chính thức như cũ).
+create or replace function public.ld_co_luot(p_de text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare de public.de_thi;
+begin
+  perform noi_bo.ld_can_nhan_su();
+  select * into de from public.de_thi where ma = p_de;
+  if not found then raise exception 'Chưa có đề “%”.', p_de; end if;
+  return jsonb_build_object(
+    'de', jsonb_build_object('ma', de.ma, 'tieuDe', de.tieu_de, 'mo', de.mo, 'dong', noi_bo.ld_ket_thuc(de), 'noiDung', de.noi_dung),
+    'luot', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', l.id, 'hoTen', h.ho_ten, 'maHs', h.ma_hs, 'batDau', l.bat_dau, 'nop', l.nop, 'nopMuon', l.nop_muon,
+        'phan', l.phan, 'soRoiTrang', jsonb_array_length(l.su_kien), 'suKien', l.su_kien,
+        'diem', b.diem, 'diemToiDa', b.diem_toi_da,
+        'diemMay', (select sum(c.diem) from public.cau_tra_loi c where c.bai_lam_id = b.id and c.dung is not null),
+        'choCham', (select count(*) from public.cham_tay t where t.bai_lam_id = b.id and t.diem is null)) order by h.ma_hs)
+      from public.luot_thi l join public.hoc_sinh h on h.id = l.hoc_sinh_id left join public.bai_lam b on b.id = l.bai_lam_id
+      where l.ma_de = p_de and not noi_bo.ld_la_luyen_them(de, l.bat_dau)), '[]'::jsonb),
+    'cham', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', t.id, 'luotId', l.id, 'hoTen', h.ho_ten, 'maHs', h.ma_hs, 'maCau', t.ma_cau, 'tieuChi', t.tieu_chi,
+        'baiLam', l.tra_loi->>t.ma_cau, 'diem', t.diem, 'diemToiDa', t.diem_toi_da, 'nhanXet', t.nhan_xet, 'nguoiCham', t.nguoi_cham,
+        'anh', coalesce((select jsonb_agg(a.id order by a.luc) from public.anh_nop a where a.luot_thi_id = l.id and a.ma_cau = t.ma_cau), '[]'::jsonb))
+        order by t.ma_cau, h.ma_hs)
+      from public.cham_tay t join public.luot_thi l on l.bai_lam_id = t.bai_lam_id join public.hoc_sinh h on h.id = l.hoc_sinh_id
+      where l.ma_de = p_de), '[]'::jsonb));
+end $$;
+
+create or replace function public.ld_co_de_thi() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform noi_bo.ld_can_nhan_su();
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'ma', d.ma, 'tieuDe', d.tieu_de, 'loai', d.loai, 'mo', d.mo, 'dong', noi_bo.ld_ket_thuc(d), 'maPhong', d.ma_phong,
+      'soLuot', (select count(*) from public.luot_thi l where l.ma_de = d.ma and not noi_bo.ld_la_luyen_them(d, l.bat_dau)),
+      'soNop', (select count(*) from public.luot_thi l where l.ma_de = d.ma and l.nop is not null and not noi_bo.ld_la_luyen_them(d, l.bat_dau)),
+      'soChoCham', (select count(*) from public.cham_tay t join public.luot_thi l on l.bai_lam_id = t.bai_lam_id
+                    where l.ma_de = d.ma and t.diem is null)) order by d.mo desc)
+    from public.de_thi d), '[]'::jsonb);
+end $$;
+
+-- Cách kiểm sau khi chạy (chỉ đọc): chín dòng, cột co_moc đều true.
+-- select p.proname, pg_get_functiondef(p.oid) ~ 'ld_ket_thuc|ld_het_luot|ld_la_luyen_them' co_moc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--  where n.nspname = 'public' and p.proname in ('ld_vao','ld_bat_dau','ld_ket_qua','ld_nop','ld_danh_sach',
+--    'ld_co_nop_ho','ld_tai_anh','ld_co_luot','ld_co_de_thi') order by 1;
