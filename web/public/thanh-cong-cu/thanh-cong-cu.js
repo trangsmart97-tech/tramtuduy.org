@@ -21,8 +21,90 @@
      data-vai        khach | hoc-sinh (bỏ trống: tự đoán — có mã luyende hoặc phiên đăng nhập Supabase trên máy là học sinh)
      data-phong-thi  địa chỉ Phòng thi (mặc định <luyende>phong-thi.html)
      data-luyende    gốc luyende (mặc định https://luyende.tramtuduy.org/) · data-luyennghe (mặc định https://luyennghe.tramtuduy.org/)
-     data-tu-vung    phòng Từ vựng (mặc định <trang chủ>tu-vung/, cùng tên miền nên mã học sinh đi theo cookie ttd-ma) */
+     data-tu-vung    phòng Từ vựng (mặc định <trang chủ>tu-vung/, cùng tên miền nên mã học sinh đi theo cookie ttd-ma)
+     data-can-giup   "khong" thì trang học này không có nút "Cần giúp? Nhắn cô Trang"
+   NÚT "CẦN GIÚP? NHẮN CÔ TRANG" (phản hồi học sinh buổi hướng dẫn 13/12 16:30: 3/7 em không tìm thấy): nút cố định góc dưới phải,
+     tự có ở MỌI trang học (data-dang-o="phong-hoc"): Phòng học, Từ vựng, Hồ sơ, luyende (Bài của bạn, Phòng thi, Hồ sơ, thi), luyennghe.
+     Trang không có thanh (Tầng 3): <script src=".../thanh-cong-cu.js" data-chi-can-giup defer></script> + thanh-cong-cu.css, chỉ gắn nút.
+     Nút mở Zalo ở thẻ mới (bạn không mất bài đang làm); tự nâng lên trên thanh đáy cố định (.phong-chan, #dieu-huong, [data-tcc-chan]);
+     trên iPad, điện thoại thì ẩn khi bạn đang gõ vào ô làm bài. */
 (function () {
+ // ===== Nút "Cần giúp? Nhắn cô Trang" (S3, 13/12) =====
+ function ganCanGiup() {
+  if (!document.body || document.querySelector(".tcc-giup")) return function () {};
+  var a = document.createElement("a");
+  a.className = "tcc-giup";
+  a.href = "https://zalo.me/0703091449";
+  a.target = "_blank"; a.rel = "noopener";
+  a.setAttribute("data-tcc-thang", "");               // đi thẳng Zalo, không hiện lời mời ba mẹ
+  a.setAttribute("aria-label", "Cần giúp? Nhắn cô Trang qua Zalo, mở ở thẻ mới");
+  a.innerHTML = '<span class="tcc-giup__hinh" aria-hidden="true">?</span><span class="tcc-giup__chu" aria-hidden="true">Cần giúp? <b>Nhắn cô Trang</b></span>';
+  document.body.appendChild(a);
+  document.documentElement.classList.add("tcc-co-giup");
+  // Thanh đáy cố định của trang (nút Nộp bài, Câu tiếp…): nút đứng ngay trên thanh, không che.
+  // Nút, ô làm bài của trang cuộn tới dưới nút: nút thu gọn thành vòng tròn "?"; vẫn chạm thì tạm ẩn tới khi cuộn qua.
+  var CHAN = ".phong-chan, #dieu-huong, [data-tcc-chan]", cho = false, rongDu = 0;
+  var BAM = 'a[href], button, input, textarea, select, summary, label, [role=button], [tabindex]:not([tabindex="-1"])';
+  function cham(x1, y1, x2, y2) {
+   var diem = [[x1 + 4, y1 + 4], [x2 - 4, y1 + 4], [x1 + 4, y2 - 4], [x2 - 4, y2 - 4], [(x1 + x2) / 2, (y1 + y2) / 2], [(x1 + x2) / 2, y1 + 4], [(x1 + x2) / 2, y2 - 4]];
+   for (var i = 0; i < diem.length; i++) {
+    var ds = document.elementsFromPoint ? document.elementsFromPoint(diem[i][0], diem[i][1]) : [];
+    for (var j = 0; j < ds.length; j++) {
+     var e = ds[j];
+     if (e === a || a.contains(e) || e === document.body || e === document.documentElement) continue;
+     if (e.closest && e.closest(BAM)) return true;
+    }
+   }
+   return false;
+  }
+  function nang() {
+   cho = false;
+   var cao = 0, H = window.innerHeight;
+   Array.prototype.forEach.call(document.querySelectorAll(CHAN), function (c) {
+    var r = c.getBoundingClientRect();
+    if (r.height && r.top < H && r.bottom >= H - 4) cao = Math.max(cao, H - r.top);
+   });
+   cao = Math.round(cao) + "px";
+   if (a.style.getPropertyValue("--tcc-giup-nang") !== cao) a.style.setProperty("--tcc-giup-nang", cao);
+   var r = a.getBoundingClientRect();
+   if (!a.classList.contains("tcc-giup--gon") && !a.classList.contains("tcc-giup--nhuong")) rongDu = r.width;
+   var rong = rongDu || r.width, gon = false, nhuong = false;
+   if (cham(r.right - rong, r.top, r.right, r.bottom)) {
+    gon = true;
+    if (cham(r.right - r.height, r.top, r.right, r.bottom)) nhuong = true;
+   }
+   if (document.activeElement === a) { gon = false; nhuong = false; }   // đang chọn bằng bàn phím: luôn hiện đủ
+   a.classList.toggle("tcc-giup--gon", gon);
+   a.classList.toggle("tcc-giup--nhuong", nhuong);
+  }
+  function hen() { if (!cho) { cho = true; requestAnimationFrame(nang); } }
+  window.addEventListener("scroll", hen, { passive: true });
+  window.addEventListener("resize", hen);
+  var mo = window.MutationObserver ? new MutationObserver(function (ds) { for (var i = 0; i < ds.length; i++) if (ds[i].target !== a && !a.contains(ds[i].target)) return hen(); }) : null;
+  if (mo) mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  nang();
+  window.addEventListener("load", hen);
+  // iPad, điện thoại: bàn phím hiện lên thì nút nổi theo, có thể che ô đang gõ. Ẩn nút khi đang gõ.
+  var camUng = window.matchMedia("(hover: none), (pointer: coarse)");
+  function laO(e) { return e && e.matches && e.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable=''], [contenteditable=true]"); }
+  function vao(ev) { if (camUng.matches && laO(ev.target)) a.classList.add("tcc-giup--an"); }
+  function ra() { setTimeout(function () { if (!laO(document.activeElement)) a.classList.remove("tcc-giup--an"); }, 120); }
+  document.addEventListener("focusin", vao);
+  a.addEventListener("focus", hen); a.addEventListener("blur", hen);
+  document.addEventListener("focusout", ra);
+  return function () {
+   window.removeEventListener("scroll", hen); window.removeEventListener("resize", hen);
+   document.removeEventListener("focusin", vao); document.removeEventListener("focusout", ra);
+   if (mo) mo.disconnect();
+   a.remove(); document.documentElement.classList.remove("tcc-co-giup");
+  };
+ }
+ // Trang không có thanh công cụ (Tầng 3): chỉ gắn nút, không chạy phần còn lại.
+ var theDau = document.currentScript;
+ if (theDau && theDau.hasAttribute("data-chi-can-giup")) {
+  if (document.body) ganCanGiup(); else document.addEventListener("DOMContentLoaded", ganCanGiup);
+  return;
+ }
  // Trang thường: tự dựng khi tải. Trang React (trang chủ thật): gọi window.TramThanhCongCu.dung(theHeader), nhận lại hàm dọn.
  function dung(dau) {
   if (!dau || dau.getAttribute("data-da-dung")) return function () {};
@@ -118,7 +200,8 @@
    { ma: "bai", ten: "Bài của bạn", hinh: "bai", href: luyende + (khach ? "?xem-mau=1" : ""),
      phu: khach ? "Xem một tuần mẫu: 8 phiếu, Tầng 3 mỗi môn" : "Việc tuần này: phiếu, Tầng 3, Cốt lõi",
      nut: khach ? { ten: "Làm thử Tầng 3", href: luyende + "tang3.html?de=tang3-tuan-1-toan-1&khach=1" } : { ten: "Bắt đầu bài hôm nay", href: luyende + "?hom-nay=1" } },
-   { ma: "thi", ten: "Phòng thi", hinh: "thi", href: phongThi, phu: "Đề đầu vào, 5 Mốc, thi thử chặng 2", dong: deSapToi() },
+   { ma: "thi", ten: "Phòng thi", hinh: "thi", href: phongThi, phu: "Đề đầu vào, 5 Mốc, thi thử chặng 2", dong: deSapToi(),
+     nut: { ten: "Lịch thi cả khoá", href: phongThi + "#lich-thi" } },   // phản hồi học sinh 13/12: đưa lịch thi lên chỗ dễ thấy
    { ma: "ho-so", ten: "Hồ sơ học tập", hinh: "ho-so", href: hoSo, phu: khach ? "Xem hồ sơ mẫu của bạn An" : "Đã làm được gì, đang ở đâu, chỗ cần gỡ" }
   ];
   function bangPhong() {
@@ -352,6 +435,8 @@
   function cuon() { cho = false; dau.classList.toggle("tcc--cuon", window.scrollY > 8); }
   nghe(window, "scroll", function () { if (!cho) { cho = true; requestAnimationFrame(cuon); } }, { passive: true });
   cuon();
+  // Trang học: nút "Cần giúp? Nhắn cô Trang" cố định (phản hồi học sinh 13/12)
+  if (dangO === "phong-hoc" && d.canGiup !== "khong") don.push(ganCanGiup());
   return function () { don.forEach(function (f) { f(); }); document.documentElement.style.overflow = ""; dau.removeAttribute("data-da-dung"); };
  }
  window.TramThanhCongCu = { dung: dung };
@@ -469,7 +554,7 @@
   document.addEventListener("click", function (ev) {
    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
    var a = ev.target && ev.target.closest && ev.target.closest('a[href^="https://zalo.me/0703091449"]');
-   if (!a || a.hasAttribute("data-tcc-moi-di")) return;
+   if (!a || a.hasAttribute("data-tcc-moi-di") || a.hasAttribute("data-tcc-thang")) return;
    // Lối đối tác luôn hiện lời mời (cô Trang 12/12: máy của cô bấm thử cũng phải thấy); lối ba mẹ chỉ hiện cho khách mới.
    if (!window.__tccKhach && a.getAttribute("data-loi-moi") !== "doi-tac") return;
    ev.preventDefault();

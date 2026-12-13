@@ -293,3 +293,40 @@
   .tcc__muc--phong { margin-inline: 2px 10px; }
   .tcc__dang-ky { padding: 0 9px; font-size: 14px; }
 }
+/* ===== Nút "Cần giúp? Nhắn cô Trang" (phản hồi học sinh 13/12 16:30, S3) =====
+   Cố định góc dưới phải ở mọi trang học; thanh-cong-cu.js gắn vào cuối body. --tcc-giup-nang: chiều cao thanh đáy của trang
+   (Tầng 3, thi) để nút đứng trên thanh, không che nút chính. Dưới mọi lớp phủ của trang (z-index 14 < hộp hỏi nộp 18, màn che 20). */
+.tcc-giup {
+  position: fixed; z-index: 14;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--tcc-giup-nang, 0px));
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 6px 18px 6px 6px; border-radius: 999px;
+  background: #2B1C47; color: #fff; text-decoration: none;
+  font: 500 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  letter-spacing: -0.01em; box-shadow: 0 6px 20px rgba(43, 28, 71, .28); box-sizing: border-box;
+  transition: transform .2s cubic-bezier(.22, .61, .36, 1), opacity .2s, background .2s;
+}
+.tcc-giup:hover { background: #463665; transform: translateY(-2px); color: #fff; }
+.tcc-giup:focus-visible { outline: 3px solid #D2A06C; outline-offset: 3px; }
+.tcc-giup__hinh {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: #D2A06C; color: #2B1C47; font-weight: 700; font-size: 20px; line-height: 1;
+}
+.tcc-giup__chu b { font-weight: 700; color: #FBE3C2; }
+.tcc-giup--an { opacity: 0; pointer-events: none; transform: translateY(12px); }
+/* Điện thoại: nút gọn "Cần giúp?" (chữ 15px, cao 44px), chừa chỗ cuối trang để nút không che dòng cuối. */
+@media (max-width: 767px) {
+  .tcc-giup { right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--tcc-giup-nang, 0px));
+    min-height: 44px; padding: 4px 14px 4px 4px; gap: 8px; font-size: 15px; }
+  .tcc-giup__hinh { width: 34px; height: 34px; font-size: 18px; }
+  .tcc-giup__chu b { display: none; }
+  html.tcc-co-giup body::after { content: ""; display: block; height: 68px; }
+}
+@media (prefers-reduced-motion: reduce) { .tcc-giup { transition: none; } .tcc-giup:hover { transform: none; } }
+@media print { .tcc-giup { display: none; } }
+/* Có nút hay ô làm bài của trang ở ngay dưới: thu gọn thành vòng tròn "?"; vẫn chạm thì tạm ẩn (thanh-cong-cu.js tự tính khi cuộn). */
+.tcc-giup--gon { padding: 6px; gap: 0; min-width: 48px; justify-content: center; }
+.tcc-giup--gon .tcc-giup__chu { display: none; }
+.tcc-giup--nhuong { opacity: 0; pointer-events: none; transform: scale(.85); }
+@media (max-width: 767px) { .tcc-giup--gon { padding: 4px; min-width: 44px; } }

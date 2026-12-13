@@ -26,6 +26,8 @@ body { background: linear-gradient(180deg, var(--hanh-binh-minh) 0 50%, var(--ha
 .ga h1 { font-size: clamp(44px, 6vw, 72px); line-height: 1.05; letter-spacing: -0.015em; margin-bottom: 18px; }
 .ga__nhin-lai { font-size: clamp(19px, 1.8vw, 21px); line-height: 1.42; color: var(--chu-phu); max-width: 30em; }
 .ga__kien { margin: 0; }
+.ga__lich { margin-top: 18px; } /* nút Lịch thi cả khoá (phản hồi học sinh 13/12) */
+.ga__lich .nut { min-height: 48px; font-size: 17px; gap: 8px; }
 .ga__kien img { height: 240px; width: auto; display: block; }
 .ga__nhan { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--nau); margin: 40px 0 18px; }
 
