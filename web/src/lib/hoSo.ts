@@ -114,7 +114,21 @@ export type HoSoDayDu = {
   vietBai: VietBai[]; vietMuc: VietMuc[]; vietKyNang: VietKyNang[];
   // Kịp giờ từng bài viết đã duyệt (hàm kv_kip_gio; luot_thi không mở quyền đọc). Trống khi kho chưa có hàm.
   kipGio: Record<string, boolean>;
+  // Cốt lõi (G2): khối cotLoi từ hàm cl_ho_so, cùng cách tính với ld_ho_so. null khi kho chưa có hàm.
+  cotLoi: CotLoi | null;
 };
+
+// ---------- Cốt lõi trên hồ sơ (G2, QĐ-102, QĐ-103) ----------
+// Bài tu_kiem mã cot-loi-tuan-<n>-<môn>; ba bài tự kiểm cũ (cot-loi-tuan-1..3) không tính. Lần đầu là số đo, lần mới nhất cho thấy tiến bộ.
+// Thẻ mỗi mã của tuần theo lần đầu: 3 trên 3 Vững, 2 trên 3 Gần vững, 0–1 trên 3 Chỗ cần gỡ; làm lại đúng hết mã ấy thì Đã gỡ.
+export const LA_COT_LOI = /^cot-loi-tuan-\d+-(toan|tieng-anh|tieng-viet|khoa-hoc|ls-dl)$/;
+export const MON_COT_LOI: Record<string, string> = { toan: "Toán", "tieng-viet": "Tiếng Việt", "tieng-anh": "Tiếng Anh", "khoa-hoc": "Khoa học", "ls-dl": "Lịch sử và Địa lý" };
+export const THE_COT_LOI = { vung: "Vững", gan: "Gần vững", go: "Chỗ cần gỡ" } as const;
+export type TheCotLoi = { cd: string; dung: number; tong: number; muc: keyof typeof THE_COT_LOI; daGo: boolean };
+export type BaiCotLoi = { id: string; ma: string; tuan: number; mon: string; ngay: string; soLan: number; dung: number; tong: number;
+  on: [number, number]; moi: { dung: number; tong: number; luc: number } | null;
+  cacLan: { lan: number; luc: number; dung: number; tong: number }[]; the: TheCotLoi[] };
+export type CotLoi = { vung: number; gan: number; go: number; daGo: number; bai: BaiCotLoi[] };
 
 async function layHet<T>(q: () => any): Promise<T[]> {
   const out: T[] = []; let from = 0; const step = 1000;
@@ -134,8 +148,12 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
   const [chuDe, kyNang, baiLam, chuyenCan, coach, baoCao] = await Promise.all([
     layHet<ChuDe>(() => sb.from("chu_de").select("*").order("tuan").order("ma")),
     layHet<KyNang>(() => sb.from("ky_nang").select("*").order("ma")),
-    // Chưa có phiếu Thực chiến (cô Trang chốt 12/12: Chủ nhật học Khoa học phần 2 và nhìn lại tuần): bỏ hẳn bài loại này, kể cả dữ liệu mẫu.
-    layHet<BaiLam>(() => sb.from("bai_lam").select("*").eq("hoc_sinh_id", hsId).neq("loai", "thuc_chien").order("ngay")),
+    // Đề chặng 2 (G6, QĐ-092) là bài loại thuc_chien: tính như Mốc, cùng cách với ld_ho_so. Hồ sơ mẫu vẫn bỏ loại này
+    // (bài mẫu cũ mang tên "Thực chiến", QĐ-092 không dùng tên này). Bài tu_kiem chỉ giữ Cốt lõi mã dạng mới (G2).
+    layHet<BaiLam>(() => {
+      const x = sb.from("bai_lam").select("*").eq("hoc_sinh_id", hsId);
+      return ((hs as HocSinh).la_mau ? x.neq("loai", "thuc_chien") : x).order("ngay");
+    }).then((ds) => ds.filter((b) => b.loai !== "tu_kiem" || LA_COT_LOI.test(b.ma_bai ?? ""))),
     layHet<ChuyenCan>(() => sb.from("chuyen_can").select("*").eq("hoc_sinh_id", hsId).order("ngay")),
     layHet<GhiChuCoach>(() => sb.from("ghi_chu_coach").select("*").eq("hoc_sinh_id", hsId).order("ngay", { ascending: false })),
     layHet<BaoCao>(() => sb.from("bao_cao_tuan").select("*").eq("hoc_sinh_id", hsId).order("tuan", { ascending: false })),
@@ -168,7 +186,11 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
     const { data } = await sb.rpc("kv_kip_gio", { p_hs: hsId });
     for (const x of (data ?? []) as { bai_lam_id: string; kip_gio: boolean }[]) kipGio[x.bai_lam_id] = x.kip_gio;
   }
-  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang, kipGio };
+  // Cốt lõi: hàm cl_ho_so (kho chưa áp migration 20261220000001 thì để trống, không chặn hồ sơ).
+  const cotLoi = baiLam.some((b) => b.loai === "tu_kiem")
+    ? await sb.rpc("cl_ho_so", { p_hs: hsId }).then(({ data, error }) => (error ? null : (data as CotLoi | null)), () => null)
+    : { vung: 0, gan: 0, go: 0, daGo: 0, bai: [] };
+  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang, kipGio, cotLoi };
 }
 
 // ---------- Kỹ năng viết trên hồ sơ (G9, cô Trang duyệt 13/12/2026) ----------

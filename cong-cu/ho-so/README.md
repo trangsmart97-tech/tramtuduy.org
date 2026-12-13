@@ -4,10 +4,12 @@
 (`bai_lam`, `cau_tra_loi`, `cham_tay`, `dap_an_de`, `ld_bac_chu_de`). Chỉ đọc. QĐ-082 điều 5.
 
 - `node cong-cu/ho-so/doi-chieu.mjs`: đối chiếu hồ sơ trên web thật (gọi hàm như trang web gọi).
-- `node cong-cu/ho-so/doi-chieu.mjs --ban-moi`: chạy thử bản hàm trong migration mới nhất của hồ sơ (`20261219000002`) trước khi áp.
+- `node cong-cu/ho-so/doi-chieu.mjs --ban-moi`: chạy thử bản hàm trong migration mới nhất của hồ sơ (`20261220000001`) trước khi áp.
 - Bài viết và kỹ năng viết (G9): `tinh-viet.mjs` tính lại `baiViet`, `kyNangViet` từ `viet_bai`, `viet_muc`, `cham_tay`, `luot_thi`
   (chỉ bài cô Trang đã duyệt) rồi so. Kho chưa có Sổ kỹ năng viết, hoặc hàm đang chạy chưa trả hai khối này, thì báo cáo ghi chú và bỏ qua phần này.
   Thử trên PGlite: `node cong-cu/luyen-de/thu_ho_so_ky_nang_viet.mjs .`
+- Cốt lõi (G2): `tinh-cot-loi.mjs` tính lại khối `cotLoi` (bài tu_kiem mã `cot-loi-tuan-<n>-<môn>`, lần đầu là số đo, lần mới nhất từ
+  `bai_lam.cac_lan`) rồi so. Hàm đang chạy chưa có khối này thì báo cáo ghi chú và bỏ qua. Thử trên PGlite: `node cong-cu/luyen-de/thu_ho_so_cot_loi.mjs .`
 - Kết quả ghi vào `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md`; lệch thì thoát mã 1.
 - Cần: Supabase CLI đã đăng nhập trên máy cô (`supabase db query --read-only`), Node 18+.
 
