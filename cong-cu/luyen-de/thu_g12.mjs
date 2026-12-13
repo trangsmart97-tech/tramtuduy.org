@@ -208,7 +208,9 @@ console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp �
   const nd = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".json"), "utf8")), da = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".dapan.json"), "utf8"));
   delete nd.ma; delete nd.tieuDe; delete nd.dongDe; delete da.ma;
   await taoDe(T2, "tang3", nd, da);
-  kiem(!nd.diemKT.some((x) => x.nheTay), "tệp đề tuần 2 chưa có dấu nhẹ tay", null);
+  kiem(nd.diemKT.filter((x) => x.nheTay).map((x) => x.ma).join() === "DL02.1", "tệp đề tuần 2 (nguồn) đã mang dấu nhẹ tay DL02.1", nd.diemKT);
+  // Giả lập đề đăng từ tệp cũ chưa có dấu (dang_de ghi đè): migration 000004 phải đặt lại.
+  for (const x of nd.diemKT) delete x.nheTay;
   await taoDe("tang3-tuan-2-toan-1", "tang3", { phan: [] }, { cau: {} });   // đề rỗng: không được biến noi_dung thành NULL
   await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
   await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
