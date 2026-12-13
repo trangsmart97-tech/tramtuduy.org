@@ -14,3 +14,14 @@
 Hẹn giờ 23:00 mỗi đêm trên máy cô (máy cần bật):
 `~/Library/LaunchAgents/org.tramtuduy.doi-chieu-ho-so.plist` chạy `~/.local/bin/doi-chieu-ho-so.sh`, nhật ký ở
 `~/Library/Logs/doi-chieu-ho-so.log`. Tắt: `launchctl bootout gui/$(id -u)/org.tramtuduy.doi-chieu-ho-so`.
+
+## Kỹ năng phòng thi, điểm kiến thức, các lần làm (G12, G10)
+- Hàm `public.ld_ho_so_diem(p_ma)` (migration 20261221000001, 20261221000003): `phongThi` (KN03, KN06, KN07, KN08 dạng [đạt, quan sát]),
+  `khongCan`, `diemKT` (mỗi phiếu Tầng 3: điểm Đã nắm / Đang nắm / Cần gỡ, dấu Đã gỡ), `cacLan` (số đo, lần gần nhất, số lần luyện thêm).
+- `tinh-phong-thi.mjs` tính lại cả bốn khối từ bảng gốc; `doi-chieu.mjs` tự bỏ qua khi kho chưa có hàm.
+- Tuần đã đăng chưa có diemKT: `python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tuan-n.json> <tệp .sql>` sinh migration chỉ thêm khoá.
+- Thử: `node cong-cu/luyen-de/thu_g12.mjs` (PGlite).
+
+## Ảnh chụp tiến trình (G11, QĐ-097)
+- `node cong-cu/ho-so/chup-tien-trinh.mjs [--chi THU-CO]` ghi `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/ANH TIEN TRINH <ngày>.md` và `.json`.
+- Lịch: `lich-chup.json` (23/12 THU-CO, 30/12 thật). launchd: `launchd/` (cách cài ghi trong `launchd/chup-tien-trinh.sh`).
