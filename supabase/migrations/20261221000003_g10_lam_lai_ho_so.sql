@@ -6,7 +6,7 @@
 --   Tầng 3: số đo = lần 1 (như cũ); lần 2 trở đi là luyện thêm.
 --   Cốt lõi (tu_kiem, cot-loi-tuan-n-<môn>): thẻ B làm trong ld_ho_so (lần đầu = số đo, lần mới nhất = tiến bộ). Không làm ở đây.
 --
--- 1. public.ld_moc (bản trước 20261215000001): giữ mọi khoá cũ, cách tính cũ (lần 1, câu đã chấm); thêm
+-- 1. public.ld_moc (bản trước 20261216000001): giữ mọi khoá cũ (ld_goi_ket_qua: choCham, mon, phanViet), cách tính cũ; thêm
 --      chinhThuc  lần 1 có làm trong giờ thi chính thức không (false: em làm sau giờ thi, chưa có số đo chính thức),
 --      luyenThem  [{lan, ngay, mon: [{mon, dung, tong}]}] các lần sau, câu máy chấm (theo luot_thi.dung_sai).
 --    Mốc hiện khi đã hết giờ thi chính thức (coalesce(lop_dong, dong)), không đợi tới 31/07/2027.
@@ -31,20 +31,18 @@ language plpgsql stable security definer set search_path = '' as $$
 declare hs public.hoc_sinh;
 begin
   hs := noi_bo.ld_hoc_sinh(p_ma);
-  return coalesce((select jsonb_agg(jsonb_build_object('ma', x.ma_bai, 'loai', x.loai, 'ten', noi_bo.ld_ten_gon(x.ten_bai), 'ngay', x.ngay,
-      'choCham', (select count(*) from public.cau_tra_loi c where c.bai_lam_id = x.id and c.dung is null),
-      'mon', coalesce((select jsonb_agg(jsonb_build_object('mon', y.mon, 'dung', y.dung, 'tong', y.tong) order by y.mon)
-         from (select c.nhom_mon mon, count(*) filter (where c.dung) dung, count(*) tong
-               from public.cau_tra_loi c where c.bai_lam_id = x.id and c.dung is not null group by 1) y), '[]'::jsonb),
-      'chinhThuc', coalesce((select l.bat_dau < x.het from public.luot_thi l where l.bai_lam_id = x.id and l.lan = 1), true),
-      'luyenThem', coalesce((select jsonb_agg(jsonb_build_object('lan', l.lan, 'ngay', (l.nop at time zone 'Asia/Ho_Chi_Minh')::date,
-            'mon', (select coalesce(jsonb_agg(jsonb_build_object('mon', z.mon, 'dung', z.dung, 'tong', z.tong) order by z.mon), '[]'::jsonb)
-                    from (select coalesce(nullif(a.noi_dung->'cau'->k->>'nhom', ''), 'Khác') mon,
-                                 count(*) filter (where (l.dung_sai->>k)::boolean) dung, count(*) tong
-                          from public.dap_an_de a, unnest(noi_bo.ld_cau_may(x.ma_bai)) k where a.ma_de = x.ma_bai group by 1) z))
-          order by l.lan)
-        from public.luot_thi l where l.hoc_sinh_id = hs.id and l.ma_de = x.ma_bai and l.nop is not null and l.lan >= 2), '[]'::jsonb))
-    order by x.ngay, x.tao_luc)
+  return coalesce((select jsonb_agg(jsonb_build_object('ma', x.ma_bai, 'loai', x.loai, 'ten', noi_bo.ld_ten_gon(x.ten_bai), 'ngay', x.ngay)
+      || noi_bo.ld_goi_ket_qua(x.id)
+      || jsonb_build_object(
+        'chinhThuc', coalesce((select l.bat_dau < x.het from public.luot_thi l where l.bai_lam_id = x.id and l.lan = 1), true),
+        'luyenThem', coalesce((select jsonb_agg(jsonb_build_object('lan', l.lan, 'ngay', (l.nop at time zone 'Asia/Ho_Chi_Minh')::date,
+              'mon', (select coalesce(jsonb_agg(jsonb_build_object('mon', z.mon, 'dung', z.dung, 'tong', z.tong) order by z.mon), '[]'::jsonb)
+                      from (select coalesce(nullif(a.noi_dung->'cau'->k->>'nhom', ''), 'Khác') mon,
+                                   count(*) filter (where (l.dung_sai->>k)::boolean) dung, count(*) tong
+                            from public.dap_an_de a, unnest(noi_bo.ld_cau_may(x.ma_bai)) k where a.ma_de = x.ma_bai group by 1) z))
+            order by l.lan)
+          from public.luot_thi l where l.hoc_sinh_id = hs.id and l.ma_de = x.ma_bai and l.nop is not null and l.lan >= 2), '[]'::jsonb))
+      order by x.ngay, x.tao_luc)
     from (select b.*, noi_bo.ld_het_gio_thi(d) het from public.bai_lam b join public.de_thi d on d.ma = b.ma_bai
           where b.hoc_sinh_id = hs.id and b.loai in ('moc', 'thuc_chien') and now() >= noi_bo.ld_het_gio_thi(d)) x), '[]'::jsonb);
 end $$;

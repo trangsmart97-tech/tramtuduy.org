@@ -187,6 +187,8 @@ kiem(mA && mA.chinhThuc === true && mA.luyenThem.length === 1 && mA.luyenThem[0]
   "An Mốc: hiện sau giờ thi dù đề mở tới 31/07/2027; lần thi chính thức; luyện thêm lần 2: Toán 2 trên 2 (câu máy chấm)", mA);
 const mToan = mA && mA.mon.find((x) => x.mon === "Toán");
 kiem(mToan && mToan.dung === 1 && mToan.tong === 2, "An Mốc: số đo cũ giữ nguyên (lần 1, Toán 1 trên 2)", mA && mA.mon);
+const cu = (await q(`select public.ld_moc($1) r`, [HS["THU-A"].m]))[0].r[0];
+kiem(cu && "phanViet" in cu && "choCham" in cu, "ld_moc giữ đủ khoá của bản 20261216000001 (choCham, mon, phanViet)", cu && Object.keys(cu));
 const caA = (await hsd("THU-A")).cacLan[MOC];
 kiem(caA && caA.soDo.lan === 1 && caA.soDo.dung === 1 && caA.soDo.tong === 2 && caA.ganNhat.lan === 2 && caA.ganNhat.dung === 2, "An cacLan Mốc: lần đầu 1 trên 2, lần 2: 2 trên 2", caA);
 const mC = (await r1(`select public.ld_moc($1) r`, [HS["THU-C"].m]))[0];
