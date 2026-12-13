@@ -54,6 +54,8 @@
       d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
       // Bài viết và kỹ năng viết (G9): chỉ bài cô Trang đã duyệt. Hàm cũ chưa có hai khối này thì để trống.
       d.baiViet = d.baiViet || { nop: 0, cham: 0, bai: [] }; d.kyNangViet = d.kyNangViet || { vung: 0, tong: 12, kn: [] };
+      // Cốt lõi cuối tuần (G2): hàm cũ chưa có khối này thì để trống.
+      d.cotLoi = d.cotLoi && Array.isArray(d.cotLoi.bai) ? d.cotLoi : { vung: 0, gan: 0, go: 0, daGo: 0, bai: [] };
       d.khoa = bam.toString(36);
       // Gọi thêm một hàm của kho bằng mã của bạn (trang không giữ mã): THAT.goi("tn_ghi", {...}) → Promise kết quả.
       d.goi = function (ham, them) {
