@@ -3,7 +3,7 @@
 //
 // Mỗi số trên hồ sơ (trang Ba mẹ xem và Hành trình) đọc từ hàm public.ld_ho_so (cùng ld_dau_vao cho Đề đầu vào).
 // Công cụ này tính lại từng số thẳng từ các bảng gốc (bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de)
-// bằng mã JavaScript riêng, không dùng hàm ld_*, rồi so từng số. Bài viết và kỹ năng viết (G9): tinh-viet.mjs. Từ vựng (G3, tv_ho_so): tinh-tu-vung.mjs. Chỉ đọc: mọi câu SQL chạy trong giao dịch chỉ đọc.
+// bằng mã JavaScript riêng, không dùng hàm ld_*, rồi so từng số. Bài viết và kỹ năng viết (G9): tinh-viet.mjs. Từ vựng (G3, tv_ho_so): tinh-tu-vung.mjs. Kỹ năng phòng thi và điểm kiến thức (G12, ld_ho_so_diem): tinh-phong-thi.mjs. Chỉ đọc: mọi câu SQL chạy trong giao dịch chỉ đọc.
 //
 // Chạy:  node cong-cu/ho-so/doi-chieu.mjs              (đối chiếu hàm đang chạy trên web thật)
 //        node cong-cu/ho-so/doi-chieu.mjs --ban-moi    (đối chiếu bản hàm trong migration mới nhất của hồ sơ, chưa áp)
@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { SQL_VIET, tinhViet, soViet } from "./tinh-viet.mjs";
 import { SQL_TU_VUNG, soTuVung } from "./tinh-tu-vung.mjs";
+import { SQL_PHONG_THI, soPhongThi } from "./tinh-phong-thi.mjs";
 
 const DU_AN = "pqildzyhzpudfkjinhyx";
 const DAY = dirname(fileURLToPath(import.meta.url));
@@ -84,7 +85,7 @@ export function bieuThucBanMoi() {
   return "(" + b + ")";
 }
 
-const sqlChinh = (CO_VIET, CO_TV = false) => `
+const sqlChinh = (CO_VIET, CO_TV = false, CO_G12 = false) => `
 with ds as (
   select distinct on (hs.id) hs.*, m.ma from public.hoc_sinh hs join public.ma_thi m on m.hoc_sinh_id = hs.id
   where not hs.la_mau and hs.dang_hoc order by hs.id, m.ma
@@ -102,6 +103,7 @@ select hs.ma_hs, hs.ho_ten, hs.ma,
   (select coalesce(jsonb_object_agg(x.ma_chu_de, x.bac), '{}') from public.ld_bac_chu_de x where x.hoc_sinh_id = hs.id) as bac_goc,
   ${CO_VIET ? SQL_VIET("hs.id") : "null"} as viet,
   ${CO_TV ? SQL_TU_VUNG("hs.id") : "null"} as tv_goc,
+  ${CO_G12 ? SQL_PHONG_THI("hs.id") : "null"} as g12_goc,
   to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') as luc_kiem
 from ds hs order by hs.ma_hs`;
 
@@ -228,7 +230,10 @@ function doiChieu(r) {
   // Từ vựng (G3): khối tv_ho_so so với tv_hs_tu, tv_buoi.
   const coTv = !!(r.tv && r.tv_goc);
   if (coTv) lech.push(...soTuVung(r.tv, r.tv_goc));
-  return { lech, k, coGoc, coViet, coTv };
+  // Kỹ năng phòng thi, điểm kiến thức (G12): khối ld_ho_so_diem so với luot_thi, ld_cau_lam, cau_tra_loi.
+  const coG12 = !!(r.g12 && r.g12_goc);
+  if (coG12) lech.push(...soPhongThi(r.g12, r.g12_goc));
+  return { lech, k, coGoc, coViet, coTv, coG12 };
 }
 
 // ---------- Chạy ----------
@@ -238,12 +243,15 @@ if (!process.env.DOI_CHIEU_CHI_NHAP) {
 const CO_VIET = chayDoc("select to_regclass('public.viet_muc') is not null and to_regclass('public.viet_bai') is not null as co")[0]?.co === true;
 // Khối Từ vựng của hồ sơ (20261219200001) chưa áp thì bỏ qua phần từ vựng.
 const CO_TV = chayDoc("select to_regprocedure('public.tv_ho_so(text,date)') is not null as co")[0]?.co === true;
-const rows = chayDoc(sqlChinh(CO_VIET, CO_TV));
+// Khối G12 (20261221000001) chưa áp thì bỏ qua phần kỹ năng phòng thi, điểm kiến thức.
+const CO_G12 = chayDoc("select to_regprocedure('public.ld_ho_so_diem(text)') is not null as co")[0]?.co === true;
+const rows = chayDoc(sqlChinh(CO_VIET, CO_TV, CO_G12));
 const XUAT = process.env.DOI_CHIEU_XUAT;   // chỉ để thử trang: ghi gói số của từng bạn ra tệp JSON (không có mã)
 for (const r of rows) {
   if (!BAN_MOI) r.hoso = await goiRpc("ld_ho_so", r.ma);
   r.dv = await goiRpc("ld_dau_vao", r.ma);
   if (CO_TV) r.tv = await goiRpc("tv_ho_so", r.ma);
+  if (CO_G12) r.g12 = await goiRpc("ld_ho_so_diem", r.ma);
   if (XUAT) { r.moc = await goiRpc("ld_moc", r.ma); r.nghe = await goiRpc("ln_doi_tai", r.ma).catch(() => null); }
   delete r.ma;   // không giữ mã sau khi gọi xong
 }
@@ -255,7 +263,7 @@ const dong = [];
 dong.push(`# Đối chiếu hồ sơ với bảng bài làm thật · ${lucKiem.slice(8, 10)}/${lucKiem.slice(5, 7)}/${lucKiem.slice(0, 4)}`);
 dong.push("");
 dong.push(`- Giờ kiểm: ${lucKiem.slice(11)} (giờ Việt Nam), ${BAN_MOI ? `bản hàm mới trong migration ${TEN_MIG.slice(0, 14)} (chưa áp, chạy thử chỉ đọc)` : "hàm public.ld_ho_so đang chạy trên web thật"}.`);
-dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de${CO_VIET ? ", luot_thi, viet_bai, viet_muc, viet_ky_nang" : ""}${CO_TV ? ", tv_hs_tu, tv_buoi (so với hàm tv_ho_so)" : ""} (đọc trong giao dịch chỉ đọc). Công cụ: \`cong-tramtuduy/cong-cu/ho-so/doi-chieu.mjs\`.`);
+dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de${CO_VIET ? ", luot_thi, viet_bai, viet_muc, viet_ky_nang" : ""}${CO_TV ? ", tv_hs_tu, tv_buoi (so với hàm tv_ho_so)" : ""}${CO_G12 ? ", ld_cau_lam, luot_thi (so với hàm ld_ho_so_diem)" : ""} (đọc trong giao dịch chỉ đọc). Công cụ: \`cong-tramtuduy/cong-cu/ho-so/doi-chieu.mjs\`.`);
 dong.push(`- Kết quả: **${kq.length} học sinh, ${tongLech === 0 ? "khớp 100%" : tongLech + " chỗ lệch"}**.`);
 dong.push("");
 dong.push("| Học sinh | Bài | Câu | Chủ đề đã học | Chỗ lệch |");
@@ -267,6 +275,7 @@ for (const x of kq.filter((x) => x.lech.length)) {
   for (const l of x.lech) { const key = l.web + "|" + l.that; if (!gom.has(key)) gom.set(key, []); gom.get(key).push(l.cho); }
   for (const [key, cho] of gom) { const [w, t] = key.split("|"); dong.push(`| ${cho.length > 3 ? cho.slice(0, 3).join(", ") + ` và ${cho.length - 3} chỗ cùng kiểu` : cho.join(", ")} | ${w} | ${t} |`); }
 }
+if (!CO_G12) dong.push("", "Ghi chú: kho chưa có khối kỹ năng phòng thi, điểm kiến thức (migration 20261221000001), nên chưa kiểm phần này.");
 if (!CO_TV) dong.push("", "Ghi chú: kho chưa có khối Từ vựng của hồ sơ (migration 20261219200001), nên chưa kiểm phần từ vựng.");
 if (!CO_VIET) dong.push("", "Ghi chú: kho chưa có Sổ kỹ năng viết (migration 20261219000001), nên chưa kiểm phần bài viết và kỹ năng viết.");
 else if (kq.some((x) => !x.coViet)) dong.push("", "Ghi chú: hàm hồ sơ đang chạy chưa trả baiViet, kyNangViet, nên chưa kiểm phần bài viết. Phần này kiểm được khi migration 20261219000002 đã áp.");
