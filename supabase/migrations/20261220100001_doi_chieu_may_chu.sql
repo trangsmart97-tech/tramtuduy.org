@@ -53,7 +53,13 @@ revoke execute on function noi_bo.doi_chieu_goi() from public, anon, authenticat
 do $$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
+    -- Thiếu quyền bật pg_cron thì không làm hỏng cả migration (bảng, hàm ở trên vẫn tạo): báo cảnh báo, cô bật tay rồi chạy lại.
+    begin
+      create extension if not exists pg_cron with schema pg_catalog;
+    exception when others then
+      raise warning 'Chưa bật được pg_cron (%). Cô bật ở Supabase Dashboard → Database → Extensions → pg_cron, rồi chạy lại migration này.', sqlerrm;
+      return;
+    end;
     execute $q$select cron.schedule('doi-chieu-ho-so', '5 * * * *', 'select noi_bo.doi_chieu_goi()')$q$;
   else
     raise notice 'Không có pg_cron ở đây: bỏ qua hẹn giờ đối chiếu.';
