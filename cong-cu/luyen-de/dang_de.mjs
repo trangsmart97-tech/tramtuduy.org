@@ -80,6 +80,11 @@ const loai = thamSo.loai || (laTuKiem ? "tu_kiem" : ma === "dau-vao" ? "dau_vao"
 // (tầng 5 lần 2, đề đầu vào, việc 12). Công cụ không bao giờ tự bật xáo; tệp đề tự bật thì dừng, trừ khi cô đã cho phép.
 if (de.xaoPhuongAn && ["dau_vao", "moc", "thuc_chien"].includes(loai) && !thamSo["co-cho-xao"])
   dung(`đề ${ma} (loại ${loai}) đang bật xaoPhuongAn. Đề có giám sát giữ nguyên thứ tự phương án. Chỉ thêm --co-cho-xao khi cô Trang đã quyết khác.`);
+// QĐ-098 (13/12): Tầng 3, Bài viết, Mốc, đề luyện đóng lúc 31/07/2027 23:59 để các tuần đã qua luôn làm lại được.
+// Cốt lõi (tu_kiem) chờ cô chốt QĐ-094 nên bỏ qua. Muốn đóng sớm hơn phải ghi rõ --cho-dong-som (khi cô đã quyết).
+const DONG_CUOI = "2027-07-31T16:59:00.000Z", LOAI_DONG_CUOI = ["tang3", "bai_viet", "moc", "de"];
+if (LOAI_DONG_CUOI.includes(loai) && Date.parse(dong) < Date.parse(DONG_CUOI) && !thamSo["cho-dong-som"])
+  dung(`đề ${ma} (loại ${loai}) đóng lúc ${dong}, sớm hơn 2027-07-31T23:59:00+07:00 (QĐ-098). Sửa "dongDe" hoặc --dong; chỉ thêm --cho-dong-som khi cô Trang đã quyết khác.`);
 const doTinCay = Number(thamSo["do-tin-cay"] || (loai === "tang3" || loai === "tu_kiem" ? 2 : loai === "bai_viet" ? 3 : 1));
 // Bài viết ở nhà (QĐ-048): bạn gõ hoặc nộp ảnh bài viết tay, nên đề phải có câu "tuluan"; "soAnhToiDa" từ 1 đến 10.
 {
@@ -181,6 +186,11 @@ ${tep.map((t) => `insert into public.tep_de (ma_de, ten, loai, du_lieu) values (
 do $kiem$ declare n int; begin
   select count(*) into n from noi_bo.ld_kiem_de((select noi_dung from public.de_thi where ma = ${chuoi(ma)}), (select noi_dung from public.dap_an_de where ma_de = ${chuoi(ma)}));
   if n > 0 then raise exception 'Máy chủ kiểm đề ${ma} thấy % lỗi. Huỷ lần đăng.', n; end if;
+end $kiem$;
+do $kiem$ begin
+  if ${LOAI_DONG_CUOI.includes(loai) ? "true" : "false"} and (select dong from public.de_thi where ma = ${chuoi(ma)}) < timestamptz '${DONG_CUOI}' then
+    raise notice 'LƯU Ý (QĐ-098): đề ${ma} trên máy chủ đóng sớm hơn 31/07/2027 23:59. Muốn đổi thì đăng lại kèm --doi-gio.';
+  end if;
 end $kiem$;
 select ma, tieu_de, to_char(mo at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as mo_gio_vn,
   to_char(dong at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') as dong_gio_vn, ma_phong is not null as co_ma_phong
