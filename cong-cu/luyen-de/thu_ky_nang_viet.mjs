@@ -22,6 +22,7 @@ insert into public.nhan_su (email, ho_ten, vai, quan_tri) values ('trang@thu','C
 const HS = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-KV','Bạn thử viết','Thử','lop5') returning id`))[0].id;
 const HS2 = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-KV2','Bạn khác','Khác','lop5') returning id`))[0].id;
 await q(`insert into public.gia_dinh (email, hoc_sinh_id) values ('bame2@thu',$1)`, [HS2]);
+await q(`insert into public.gia_dinh (email, hoc_sinh_id) values ('bame@thu',$1)`, [HS]);
 const DE = "bai-viet-tuan-3-tieng-viet-2";
 await q(`insert into public.de_thi (ma, tieu_de, loai, mo, dong, noi_dung) values ($1,'Tiếng Việt tuần 3, phiếu 2: Bài viết ở nhà','bai_viet','2026-12-31T12:30:00Z','2027-07-31T16:59:00Z','{"phan":[]}')`, [DE]);
 await q(`insert into public.dap_an_de (ma_de, noi_dung) values ($1, $2)`, [DE, { cau: { v1: { loai: "tuluan", diem: 4, nhom: "Tiếng Việt", chuDe: "TV23" } } }]);
@@ -106,6 +107,24 @@ await la("yori@thu");
 kiem((await q(`select count(*)::int n from public.viet_muc`))[0].n === 24, "các cô thấy", null);
 await db.exec("reset role; set role anon;");
 kiem(!!(await goi(`select count(*) from public.viet_muc`)).loi, "khách không đọc được bảng mức", null);
+
+console.log("7b. Bài chưa duyệt: ba mẹ chưa thấy; cô chấm không tự duyệt được");
+await la("bame@thu");
+const chuaDuyet = async () => (await q(`select (select count(*) from public.viet_muc)::int m, (select count(*) from public.viet_bai)::int b`))[0];
+let xem = await chuaDuyet();
+kiem(xem.m === 0 && xem.b === 0, "ba mẹ của bạn thử chưa thấy mức, nhận xét khi bài chưa duyệt", xem);
+// Kho thật cấp sẵn quyền bảng cho authenticated (luật sua_bai_lam mở cho cham_bai); PGlite thì cấp tay cho giống.
+await db.exec("reset role; grant select, update on public.bai_lam to authenticated;");
+await la("nguyen@thu");
+const tuDuyet = await goi(`update public.bai_lam set duyet_luc = now(), duyet_boi = 'nguyen@thu' where id = $1 returning id`, [BAI]);
+kiem(/Chỉ cô Trang duyệt/.test(tuDuyet.loi ?? ""), "cô Nguyên (cham_bai) không tự đặt cờ duyệt được", tuDuyet);
+const tuGhi = await goi(`update public.bai_lam set duyet_boi = 'nguyen@thu' where id = $1 returning id`, [BAI]);
+kiem(/Chỉ cô Trang duyệt/.test(tuGhi.loi ?? ""), "cô Nguyên không tự ghi người duyệt được", tuGhi);
+kiem(!(await goi(`update public.bai_lam set duyet_luc = null, duyet_boi = null where id = $1 returning id`, [BAI])).loi, "đặt cờ về trống thì vẫn được", null);
+await la("trang@thu"); await goi(`select public.kv_co_duyet($1) x`, [[BAI]]);
+await la("bame@thu");
+xem = await chuaDuyet();
+kiem(xem.m === 24 && xem.b === 2, "cô Trang duyệt xong: ba mẹ thấy 24 dòng mức, 2 lần chấm", xem);
 
 console.log("8. Bàn làm việc");
 await la("nguyen@thu");

@@ -118,12 +118,41 @@ create index on public.viet_muc (bai_lam_id);
 
 alter table public.bai_lam add column duyet_luc timestamptz, add column duyet_boi text;
 
+-- Luật sua_bai_lam cho vai cham_bai sửa bai_lam: chặn tự đặt cờ duyệt, chỉ vai giang_day (cô Trang) đặt được.
+-- Đặt về null thì vẫn cho, để kv_co_ghi bỏ duyệt khi mức đổi.
+create function noi_bo.kv_chan_tu_duyet() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.duyet_luc is not null and new.duyet_luc is distinct from old.duyet_luc
+     and not noi_bo.co_vai('giang_day') then
+    raise exception 'Chỉ cô Trang duyệt được bài viết.' using errcode = '42501';
+  end if;
+  if new.duyet_boi is not null and new.duyet_boi is distinct from old.duyet_boi
+     and not noi_bo.co_vai('giang_day') then
+    raise exception 'Chỉ cô Trang duyệt được bài viết.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger kv_chan_tu_duyet before update of duyet_luc, duyet_boi on public.bai_lam
+  for each row execute function noi_bo.kv_chan_tu_duyet();
+
 alter table public.viet_ky_nang enable row level security;
 alter table public.viet_bai enable row level security;
 alter table public.viet_muc enable row level security;
 create policy doc_viet_ky_nang on public.viet_ky_nang for select using (true);
-create policy doc_viet_bai on public.viet_bai for select using (noi_bo.xem_duoc_hs(noi_bo.hs_cua_bai(bai_lam_id)));
-create policy doc_viet_muc on public.viet_muc for select using (noi_bo.xem_duoc_hs(noi_bo.hs_cua_bai(bai_lam_id)));
+-- Nhân sự đọc mọi bài; em và ba mẹ chỉ đọc bài cô Trang đã duyệt.
+create function noi_bo.kv_da_duyet(p_bai uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.bai_lam where id = p_bai and duyet_luc is not null)
+$$;
+revoke execute on function noi_bo.kv_da_duyet(uuid) from public, anon;
+grant execute on function noi_bo.kv_da_duyet(uuid) to authenticated;
+create policy doc_viet_bai on public.viet_bai for select using (noi_bo.la_nhan_su() or (
+  noi_bo.xem_duoc_hs(noi_bo.hs_cua_bai(bai_lam_id))
+  and noi_bo.kv_da_duyet(bai_lam_id)));
+create policy doc_viet_muc on public.viet_muc for select using (noi_bo.la_nhan_su() or (
+  noi_bo.xem_duoc_hs(noi_bo.hs_cua_bai(bai_lam_id))
+  and noi_bo.kv_da_duyet(bai_lam_id)));
 -- Không có luật ghi: chỉ ghi qua các hàm kv_co_* bên dưới.
 grant select on public.viet_ky_nang to anon, authenticated;
 grant select on public.viet_bai, public.viet_muc to authenticated;
