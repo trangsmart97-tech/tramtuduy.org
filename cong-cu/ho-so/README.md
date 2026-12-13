@@ -3,7 +3,7 @@
 Đối chiếu mọi số trên hồ sơ học tập với bảng bài làm thật (QĐ-082 điều 5). Chỉ đọc.
 
 **Một bản mã, hai nơi chạy (G5, QĐ-099):** phần tính và so ở `supabase/functions/_shared/ho-so/doi-chieu-loi.mjs`
-(cùng `tinh-viet.mjs`, `tinh-tu-vung.mjs`, `tinh-cot-loi.mjs`, `tinh-phong-thi.mjs` trong thư mục đó; `cong-cu/ho-so/tinh-*.mjs` chỉ là tệp chuyển tiếp).
+(cùng `tinh-viet.mjs`, `tinh-tu-vung.mjs`, `tinh-cot-loi.mjs`, `tinh-phong-thi.mjs`, `tinh-nghe.mjs` trong thư mục đó; `cong-cu/ho-so/tinh-*.mjs` chỉ là tệp chuyển tiếp).
 - **Máy chủ, mỗi giờ:** pg_cron (phút 5) → `noi_bo.doi_chieu_goi()` → Edge Function `doi-chieu-ho-so` → một dòng trong
   `noi_bo.doi_chieu_lan` (báo cáo + tóm tắt, không có mã học sinh, giữ 30 ngày). Máy cô tắt vẫn chạy.
 - **Máy cô:** `doi-chieu.mjs` (đọc bằng Supabase CLI, giao dịch chỉ đọc).
@@ -12,6 +12,10 @@ Phần so: bậc chủ đề, kỹ năng, từng chủ đề, bài Tầng 3 tron
 Từ vựng (G3); G4: bậc năm việc nghe (so `ln_doi_tai`), thẻ Mốc và thi thử (so `ld_moc`). Cốt lõi (G2, `tinh-cot-loi.mjs`): khối `cotLoi` tính lại từ bài tu_kiem `cot-loi-tuan-<n>-<môn>` (lần đầu là số đo, lần mới nhất từ `bai_lam.cac_lan`); thử `node cong-cu/luyen-de/thu_ho_so_cot_loi.mjs .`
 Phần "Cần cô để ý" (không tính là lệch): câu chờ cô chấm quá 2 ngày, bài viết chờ chấm hay duyệt kỹ năng quá 2 ngày,
 lượt làm bài bắt đầu quá 3 giờ mà chưa nộp.
+
+Khối nghe (câu 5–6, G8; `tinh-nghe.mjs` trong lõi chung): tính lại `sanSang`, `soDuHaiLuot`, `chac`, `tuiTu` của `ln_doi_tai` và bài đã nghe của `ln_vao`
+từ `bai_lam`, `ln_lam`, `cau_tra_loi`, `ln_cau`, `dap_an_nghe` rồi so. Migration `20261219300001` chưa áp thì chỉ so bài đã nghe.
+Thử trên PGlite: `node cong-cu/luyen-de/thu_nghe_san_sang.mjs .`
 
 ## Chạy trên máy cô
 - `node cong-cu/ho-so/doi-chieu.mjs`: đối chiếu ngay trên máy cô.
