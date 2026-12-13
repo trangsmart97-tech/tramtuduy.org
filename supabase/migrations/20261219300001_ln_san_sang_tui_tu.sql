@@ -12,6 +12,7 @@
 -- ln_tu_sua: chỉ còn MỘT bản 4 tham số (p_viet default null). Trang cũ gọi 3 tham số vẫn chạy; xoá bản 3 tham số để
 -- PostgREST không báo "could not choose the best candidate function".
 -- Bài nộp trước migration (chưa có tra): câu điền đúng lấy cách viết đầu tiên của đáp án.
+-- Sửa kèm: noi_bo.ln_bac đếm đúng câu chọn bấm "Chắc" mà sai (trước đây ra NULL nên bị bỏ qua).
 
 begin;
 
@@ -139,6 +140,51 @@ language sql stable security definer set search_path = '' as $$
     order by lower(btrim(cum)), luc desc, bai)
   select coalesce(jsonb_agg(jsonb_build_object('cum', cum, 'bai', bai, 'doan', doan, 'luc', luc) order by luc desc, cum), '[]'::jsonb)
   from (select * from gon order by luc desc, cum limit 60) t
+$$;
+
+-- ===== 5b. Sửa ln_bac (phiên Hồ sơ A báo 13/12): dung_nghe = (c.dung or loi = 'chinh-ta') ra NULL khi câu sai không có kiểu lỗi
+-- (câu chọn), nên "Chắc mà sai" của câu chọn không bị đếm và có thể nâng nhầm lên bậc 4. Thân hàm như 20261213000001, chỉ đổi dòng ấy.
+create or replace function noi_bo.ln_bac(p_hs uuid, p_w int) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with dau as (
+    select b.id, b.tao_luc, l.lan_nghe, l.cham,
+           (coalesce(l.giong, 'Mỹ') <> 'Mỹ' or coalesce(l.do_dai_giay, 0) >= 90 or coalesce(l.tu_moi_phut, 0) >= 140) kho
+    from public.bai_lam b join public.ln_lam l on l.bai_lam_id = b.id
+    where b.hoc_sinh_id = p_hs and b.loai = 'nghe' and l.lan = 1
+      and noi_bo.ln_tuan_lich(b.ngay) between p_w - 3 and p_w),
+  cau as (
+    select d.*, q.viec, q.loi, q.doi_cach, c.chac,
+           coalesce(c.dung or q.loi = 'chinh-ta', false) dung_nghe,   -- chính tả không hạ bậc nghe; câu sai chưa có kiểu lỗi (câu chọn) là sai, không phải NULL
+           (d.lan_nghe <= 2 and not d.cham) dk_thi
+    from dau d join public.cau_tra_loi c on c.bai_lam_id = d.id join public.ln_cau q on q.bai_lam_id = d.id and q.ma_cau = c.ma_cau
+    where q.viec is not null and c.dung is not null),
+  gan_nhat as (
+    select bool_or(loi in ('am-cuoi', 'mao-tu')) giai_ma from cau
+    where viec = 'NG2' and id = (select id from cau where viec = 'NG2' order by tao_luc desc limit 1)),
+  tinh as (
+    select viec, count(*) tong, count(*) filter (where dung_nghe) dung, count(distinct id) so_bai,
+      count(*) filter (where dk_thi) n_thi, count(distinct id) filter (where dk_thi) b_thi,
+      count(*) filter (where dk_thi and dung_nghe) d_thi,
+      count(*) filter (where dk_thi and coalesce(chac, '') <> 'doan') n_thi_kd,
+      count(*) filter (where dk_thi and dung_nghe and coalesce(chac, '') <> 'doan') d_thi_kd,
+      bool_or(dk_thi and kho) co_kho,
+      count(*) filter (where chac = 'chac') n_chac, count(*) filter (where chac = 'chac' and not dung_nghe) chac_sai,
+      bool_or(doi_cach = 'ca-cau' and dung_nghe) co_ca_cau
+    from cau group by viec),
+  bac as (
+    select t.viec, t.dung, t.tong, t.so_bai,
+      case when t.tong < 4 or t.so_bai < 2 then 0     -- luật 2: chưa đủ căn cứ
+      else least(
+        case
+          when t.n_thi >= 10 and t.b_thi >= 3 and t.co_kho and t.n_thi_kd > 0 and t.d_thi_kd >= 0.7 * t.n_thi_kd
+               and t.chac_sai <= 0.15 * t.n_chac and t.d_thi >= 0.7 * t.n_thi then 4
+          when t.n_thi >= 6 and t.b_thi >= 2 and t.d_thi >= 0.7 * t.n_thi then 3
+          when t.dung >= 0.7 * t.tong then 2
+          else 1 end,
+        case when t.viec = 'NG2' and coalesce((select giai_ma from gan_nhat), false) then 2
+             when t.viec = 'NG4' and not coalesce(t.co_ca_cau, false) then 3 else 4 end) end bac
+    from tinh t)
+  select coalesce(jsonb_object_agg(viec, jsonb_build_object('bac', bac, 'dung', dung, 'tong', tong, 'bai', so_bai)), '{}'::jsonb) from bac
 $$;
 
 -- ===== 6. Khối nghe chung: như bản 20261213000001, thêm sanSang, soDuHaiLuot, chac, tuiTu và lichSu[].sanSang =====

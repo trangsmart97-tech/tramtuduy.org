@@ -147,6 +147,24 @@ for (const f of ["noi_bo.ln_san_sang($1::uuid, 1)", "noi_bo.ln_tui_tu($1::uuid)"
 }
 await goc();
 
+console.log("8b. ln_bac đếm câu chọn bấm Chắc mà sai (không có kiểu lỗi)");
+// Bạn Bình: 3 bài khó (100 giây), nghe 2 lượt, không chậm; 12 câu chọn NG3, đều bấm Chắc; 10 đúng, 2 sai (16,7% > 15%) → bậc 3, không phải 4.
+const hsB = (await q(`select id from public.hoc_sinh where ma_hs='MAU-03'`))[0].id;
+await db.exec(`do $$ declare b uuid; i int; j int; begin
+  for i in 1..3 loop
+    insert into public.bai_lam (hoc_sinh_id, loai, ma_bai, ten_bai, ngay, tuan, do_tin_cay, diem, diem_toi_da)
+    values ('${hsB}', 'nghe', 'bai-b' || i, 'B' || i, current_date, 1, 2, 4, 4) returning id into b;
+    insert into public.ln_lam (bai_lam_id, lan, lan_nghe, cham, do_dai_giay) values (b, 1, 2, false, 100);
+    for j in 1..4 loop
+      insert into public.cau_tra_loi (bai_lam_id, ma_cau, nhom_mon, dung, diem, diem_toi_da, chac)
+      values (b, 'tn' || j, 'Tiếng Anh', not (i = 1 and j <= 2), 1, 1, 'chac');
+      insert into public.ln_cau (bai_lam_id, ma_cau, viec) values (b, 'tn' || j, 'NG3');
+    end loop;
+  end loop;
+end $$;`);
+const bacB = (await q(`select noi_bo.ln_khoi_nghe($1::uuid) r`, [hsB]))[0].r.viec.NG3;
+kiem(bacB?.bac === 3 && bacB?.dung === 10 && bacB?.tong === 12, "NG3: 10 trên 12, Chắc mà sai 2 trên 12 → bậc 3", bacB);
+
 console.log("9. Công cụ đối chiếu (tinh-nghe.mjs) tính lại từ bảng gốc khớp hàm mới");
 const gocN = (await q(`select ${SQL_NGHE("$1::uuid")} g`, [hs]))[0].g;
 await khach();
