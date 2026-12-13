@@ -12,6 +12,7 @@
 --         {id (8 ký tự), ma, tuan, mon (đuôi mã), ngay, soLan, dung, tong (lần đầu, mọi câu đã có đúng/sai),
 --          on: [đúng, số câu] câu ôn cách quãng lần đầu (loaiCau = 'on' trong đáp án),
 --          moi: {dung, tong, luc} lần mới nhất khi đã làm lại, không thì null,
+--          cacLan: [{lan, luc, dung, tong}] mọi lần làm theo bai_lam.cac_lan (dòng "các lần làm"; không có điểm cao nhất),
 --          the: [{cd, dung, tong, muc, daGo}] mỗi mã (chủ đề) của tuần, chỉ câu không phải câu ôn}
 --         muc theo lần đầu: đúng hết = 'vung' (3 trên 3 Vững), đúng từ hai phần ba = 'gan' (2 trên 3 Gần vững), còn lại 'go' (0–1 trên 3 Chỗ cần gỡ).
 --         daGo: thẻ chưa Vững mà ở lần mới nhất (đã làm lại) đúng mọi câu của mã ấy → "Đã gỡ".
@@ -33,6 +34,7 @@ create or replace function noi_bo.cl_khoi(p_hs uuid) returns jsonb
 language sql stable security definer set search_path = '' as $cl$
   with clb as (   -- mỗi bài Cốt lõi của bạn
     select b.id bai, b.ma_bai, b.ngay, b.tao_luc, coalesce(b.so_lan, 1) so_lan,
+           case when jsonb_typeof(b.cac_lan) = 'array' then b.cac_lan else '[]'::jsonb end cac_lan,
            (regexp_match(b.ma_bai, '^cot-loi-tuan-([0-9]+)-'))[1]::int tuan,
            (regexp_match(b.ma_bai, '^cot-loi-tuan-[0-9]+-(.+)$'))[1] mon,
            case when coalesce(b.so_lan, 1) > 1 and jsonb_typeof(b.cac_lan) = 'array' then b.cac_lan->-1 end lan_moi
@@ -67,6 +69,10 @@ language sql stable security definer set search_path = '' as $cl$
             select jsonb_build_object('dung', count(*) filter (where e.value = 'true'::jsonb),
                                       'tong', count(*) filter (where jsonb_typeof(e.value) = 'boolean'), 'luc', x.lan_moi->'luc')
             from jsonb_each(coalesce(x.lan_moi->'dungSai', '{}'::jsonb)) e) end,
+        'cacLan', coalesce((select jsonb_agg(jsonb_build_object('lan', l.v->'lan', 'luc', l.v->'luc',
+            'dung', (select count(*) from jsonb_each(coalesce(l.v->'dungSai', '{}'::jsonb)) e where e.value = 'true'::jsonb),
+            'tong', (select count(*) from jsonb_each(coalesce(l.v->'dungSai', '{}'::jsonb)) e where jsonb_typeof(e.value) = 'boolean')) order by l.o)
+          from jsonb_array_elements(x.cac_lan) with ordinality l(v, o)), '[]'::jsonb),
         'the', coalesce((select jsonb_agg(jsonb_build_object('cd', t.cd, 'dung', t.dung, 'tong', t.tong, 'muc', t.muc, 'daGo', t.da_go) order by t.cd)
                          from clt t where t.bai = x.bai), '[]'::jsonb))
       order by x.tuan, array_position(array['toan','tieng-viet','tieng-anh','khoa-hoc','ls-dl'], x.mon), x.tao_luc) from clb x), '[]'::jsonb))

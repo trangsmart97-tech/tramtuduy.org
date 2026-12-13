@@ -96,11 +96,12 @@ function KhoiCotLoi({ cl, chuDe }: { cl: CotLoi | null; chuDe: ChuDe[] }) {
             <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{cl.daGo}</div><div className="them">làm lại đúng hết mã ấy</div></div>
           </div>
           <div className="bang-bao"><table>
-            <thead><tr><th>Tuần</th><th>Môn</th><th className="so">Lần đầu</th><th className="so">Câu ôn</th><th className="so">Số lần</th><th className="so">Lần mới nhất</th><th>Từng mã</th></tr></thead>
+            <thead><tr><th>Tuần</th><th>Môn</th><th className="so">Lần đầu</th><th className="so">Câu ôn</th><th className="so">Số lần</th><th className="so">Lần mới nhất</th><th>Các lần làm</th><th>Từng mã</th></tr></thead>
             <tbody>{tuan.flatMap((t) => cl.bai.filter((b) => b.tuan === t).map((b) => (
               <tr key={b.id}><td>Tuần {b.tuan}</td><td>{MON_COT_LOI[b.mon] ?? b.mon}<div className="rat-nho">{ngayVN(b.ngay)}</div></td>
                 <td className="so">{b.dung} trên {b.tong}</td><td className="so">{b.on[1] ? `${b.on[0]} trên ${b.on[1]}` : "–"}</td>
                 <td className="so">{b.soLan}</td><td className="so">{b.moi ? `${b.moi.dung} trên ${b.moi.tong}` : "–"}</td>
+                <td className="nho">{(b.cacLan ?? []).map((l) => `Lần ${l.lan} (${new Date(l.luc).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}): ${l.dung} trên ${l.tong}`).join(" · ") || "Lần 1"}</td>
                 <td>{b.the.map((x) => (
                   <div key={x.cd} className="nho"><strong>{tenCd(x.cd)}</strong> {x.dung} trên {x.tong} · <span className={`tt ${lop[x.muc]}`}>{THE_COT_LOI[x.muc]}</span>
                     {x.daGo && <> · <span className="tt vung">Đã gỡ</span></>}</div>))}</td></tr>)))}</tbody>

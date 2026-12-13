@@ -95,6 +95,7 @@ const [bt, ba] = cl.bai;
 kiem(bt.tuan === 1 && bt.mon === "toan" && bt.soLan === 2 && bt.dung === 6 && bt.tong === 9, "Toán: lần đầu 6 trên 9, 2 lần", bt);
 kiem(JSON.stringify(bt.on) === "[2,3]", "Toán: câu ôn lần đầu 2 trên 3", bt.on);
 kiem(bt.moi && bt.moi.dung === 8 && bt.moi.tong === 9, "Toán: lần mới nhất 8 trên 9", bt.moi);
+kiem(bt.cacLan.map((l) => `${l.lan}:${l.dung}/${l.tong}`).join(" ") === "1:6/9 2:8/9", "Toán: dòng các lần làm: lần 1 6 trên 9, lần 2 8 trên 9", bt.cacLan);
 kiem(bt.the.map((t) => `${t.cd} ${t.dung}/${t.tong} ${t.muc} ${t.daGo}`).join("; ") === "TO01 3/3 vung false; TO02 1/3 go true",
   "Toán: TO01 Vững (3/3); TO02 Chỗ cần gỡ (1/3) và Đã gỡ (lần 2 đúng hết); câu ôn không thành thẻ", bt.the);
 kiem(ba.moi === null && ba.the.length === 1 && ba.the[0].muc === "gan" && !ba.the[0].daGo && JSON.stringify(ba.on) === "[0,0]", "Tiếng Anh: TA01 Gần vững (2/3), chưa làm lại", ba);
@@ -132,9 +133,9 @@ const dong = async (id, ma) => {
 };
 const r = await dong(HS, MA), dc = doiChieu(r);
 kiem(dc.coCl && dc.lech.length === 0, "tính lại khớp hồ sơ: 0 chỗ lệch (cả khối Cốt lõi)", dc.lech);
-const sai = JSON.parse(JSON.stringify(r)); sai.hoso.cotLoi.vung = 2; sai.hoso.cotLoi.bai[0].the[1].daGo = false; sai.hoso.cotLoi.bai[1].dung = 3;
+const sai = JSON.parse(JSON.stringify(r)); sai.hoso.cotLoi.vung = 2; sai.hoso.cotLoi.bai[0].the[1].daGo = false; sai.hoso.cotLoi.bai[1].dung = 3; sai.hoso.cotLoi.bai[0].cacLan[1].dung = 9;
 const lechSai = doiChieu(sai).lech;
-kiem(lechSai.length === 3, "sửa giả 3 số Cốt lõi: công cụ bắt đủ 3 chỗ lệch", lechSai.map((l) => l.cho));
+kiem(lechSai.length === 3, "sửa giả 4 số Cốt lõi (2 cùng bài Toán): công cụ bắt đủ 3 chỗ lệch", lechSai.map((l) => l.cho));
 const r0 = await dong(HS0, MA0); kiem(doiChieu(r0).lech.length === 0, "bạn chưa có Cốt lõi: khớp", doiChieu(r0).lech);
 const cuR = { ...r, hoso: cuHS }; const dcCu = doiChieu({ ...cuR, goc: (await dong(HS, MA)).goc });
 kiem(!dcCu.coCl && !dcCu.lech.some((l) => /Cốt lõi/.test(l.cho)), "hàm cũ (chưa có cotLoi): công cụ bỏ qua khối Cốt lõi, không báo lệch giả", dcCu.lech.filter((l) => /Cốt lõi/.test(l.cho)));
