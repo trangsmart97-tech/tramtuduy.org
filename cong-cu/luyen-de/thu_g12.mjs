@@ -193,7 +193,9 @@ const caA = (await hsd("THU-A")).cacLan[MOC];
 kiem(caA && caA.soDo.lan === 1 && caA.soDo.dung === 1 && caA.soDo.tong === 2 && caA.ganNhat.lan === 2 && caA.ganNhat.dung === 2, "An cacLan Mốc: lần đầu 1 trên 2, lần 2: 2 trên 2", caA);
 const mC = (await r1(`select public.ld_moc($1) r`, [HS["THU-C"].m]))[0];
 const caC = (await hsd("THU-C")).cacLan[MOC];
-kiem(mC && mC.chinhThuc === false && caC && caC.soDo === null && caC.luyenThem === 1 && caC.ganNhat.lan === 1,
+// Trước S3 957742a: lượt sau giờ là lan 1 (có bai_lam, thẻ Mốc ghi chinhThuc false). Từ 957742a: bắt đầu từ lan 2, không tạo
+// bai_lam, nên ld_moc không có thẻ; hồ sơ (cacLan) vẫn ghi: không có số đo, lần ấy là luyện thêm.
+kiem((!mC || mC.chinhThuc === false) && caC && caC.soDo === null && caC.luyenThem === 1 && [1, 2].includes(caC.ganNhat.lan),
   "Chi làm Mốc sau giờ thi: không có số đo chính thức, lần ấy ghi luyện thêm", { mC, caC });
 
 console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp đề; chạy lại 000004 đặt dấu nhẹ tay DL02.1");
