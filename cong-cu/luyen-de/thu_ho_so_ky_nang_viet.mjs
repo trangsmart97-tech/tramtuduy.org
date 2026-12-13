@@ -118,6 +118,11 @@ await la("ngoc@thu"); await ghi(BAI[2], "cham", M({ V1: 1 }));
 h2 = await hoSo();
 kiem(h2.baiViet.cham === 3 && !h2.baiViet.bai.some((b) => b.id === BAI[2].slice(0, 8)), "bài 3 đổi mức → bỏ duyệt → rời hồ sơ", h2.baiViet.bai.map((b) => b.id));
 kiem(soViet(h2, tinhViet(await goc())).length === 0, "đối chiếu vẫn khớp sau khi đổi", null);
+await db.exec("reset role");
+const ct3 = await q(`select tieu_chi, diem from public.cham_tay where bai_lam_id=$1`, [BAI[2]]);
+kiem(ct3.length === 1 && ct3[0].diem === null, "bài 3 bỏ duyệt: cham_tay về một dòng chưa chấm, không lộ điểm (45d3499)", ct3);
+const bl3 = (await q(`select diem from public.bai_lam where id=$1`, [BAI[2]]))[0];
+kiem(!Number(bl3.diem), "bài 3 bỏ duyệt: bai_lam.diem không còn điểm viết", bl3);
 
 console.log("7. Bạn chưa có bài viết nào, và bản --ban-moi của công cụ");
 const HS0 = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, ten_goi, nhom_lop) values ('THU-HV0','Bạn chưa viết','Chưa','lop5') returning id`))[0].id;
