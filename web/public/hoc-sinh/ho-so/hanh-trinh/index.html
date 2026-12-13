@@ -384,7 +384,7 @@ function veBanDo(){
   return '<div class="dau"><div><h1>Hành trình của ' + esc(TEN) + '</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
     duong() +
     '<div class="khung"><div><div class="dao rong" data-khoi="M1.2">' + daoSvg() + '</div><div class="dt-mon">' + theMonDt() + '</div></div>' +
-    '<div class="ben">' + loiKien() + xuatPhat() + vietHT() + chuGiai() + '</div></div>';
+    '<div class="ben">' + loiKien() + xuatPhat() + vietHT() + tuHT() + chuGiai() + '</div></div>';
 }
 /* Điểm xuất phát (Đề đầu vào) và từng Mốc, thi thử: so với chính bạn, mở bằng điều đã làm được (cô duyệt 09/12).
    Bản học sinh không ghi "đúng 0 trên N": môn chưa có câu đúng thì ghi "điểm bắt đầu". */
@@ -405,6 +405,12 @@ function xuatPhat(){
 /* Kỹ năng viết (G9, cô Trang duyệt 13/12): số kỹ năng đã vững trên 12, chỉ bài cô Trang đã duyệt; bấm để xem từng kỹ năng
    (màn "viet" của hồ sơ). Chưa nộp bài viết nào thì không hiện. Không %, không đỏ.
    Bản mẫu (khách, ?mau=1): số của bạn An, khớp màn "Kỹ năng viết" của hồ sơ mẫu (7 trên 12, 3 bài, bài gần nhất 9 trên 12). */
+/* Vốn từ (G3, cô Trang duyệt 14/12): lối vào màn "tu" của hồ sơ; số từ do tu-vung.js của hồ sơ tự gọi tv_ho_so. */
+function tuHT(){
+  return '<div class="kien xuat-phat" data-khoi="M1.7"><h3 style="font-size:16px;margin:0 0 6px">Vốn từ</h3>' +
+    '<p style="margin:0">Các từ bạn đã gặp, hiểu, chọn đúng và tự dùng.</p>' +
+    '<p style="margin:2px 0 0"><a href="../index.html?man=tu' + (THAT ? '' : '&mau=1') + '" style="color:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:44px">Xem vốn từ của bạn →</a></p></div>';
+}
 function vietHT(){
   var v = THAT ? THAT.baiViet : { nop:3, cham:3, bai:[{ diem:9 }] }, k = THAT ? THAT.kyNangViet : { vung:7 };
   if (!v || !v.nop) return '';

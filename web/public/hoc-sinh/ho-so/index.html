@@ -463,6 +463,7 @@ details.kv-mo summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="/phong-hoc/lich-khung-v2.js"></script>
 <script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="so-that.js"></script>
+<script src="tu-vung.js"></script>
 <script>
 taiHoSo(function chay(THAT){
 /* ============================================================
@@ -626,6 +627,8 @@ var lop = document.getElementById('lop');
 var TRUOC = THAT ? THAT.truoc : [0, 1, 14, 28, 7];
 var BAC_NGHIA = ['', 'Đã học trên lớp', 'Tự làm đúng lần đầu', 'Vẫn làm đúng sau 1 tuần', 'Làm được câu khó ở Mốc'];
 function T(con, bame){ return AI === 'ba-me' ? bame : con; }
+// Vốn từ (G3): khối riêng trong tu-vung.js, tự gọi tv_ho_so.
+var TV = window.TuVungHoSo ? TuVungHoSo({ that: THAT, T: T, ten: AN }) : null;
 // Mốc kế tiếp theo lịch khung v2 (Mốc nào cũng vào thứ Bảy): tuần 6 → Mốc 2, thứ Bảy 30/01.
 var MOC_TOI = ((window.LICH_KHUNG && window.LICH_KHUNG.moc) || []).filter(function(m){ return m.tuan > TUAN; })[0] || null;
 
@@ -633,11 +636,11 @@ function sangHanhTrinh(){ var q = new URLSearchParams(location.search); q.delete
 function ve(){
   if (THAT && AI === 'con' && MAN === 'ho-so') { sangHanhTrinh(); return; }
   if (MAN === 'noi') { app.innerHTML = veNoi(); gan(); return; }
-  var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe, viet:veViet }[MAN] || veHoSo;
+  var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe, viet:veViet, tu:function(){ return TV ? TV.man() : ''; } }[MAN] || veHoSo;
   var dau = MAN === 'ho-so'
     ? '<div class="dau-hs"><div><h1>' + T('Hồ sơ học tập của ' + AN + '', 'Hồ sơ học tập của ' + AN + '') + '</h1><p class="phu">' + (TUAN < 1 ? 'Trước tuần 1' : 'Tuần ' + TUAN) + ' · ' + NGAY_NAY + ' · chỉ so ' + AN + ' với chính ' + AN + '</p></div>' +
       '<div class="chon-ai" role="group" aria-label="Ai đang xem" data-diem="B0" data-ten="Chọn người xem: ' + AN + ' hay ba mẹ"><button data-ai="con" aria-pressed="' + (AI === 'con') + '">' + AN + ' xem</button><button data-ai="ba-me" aria-pressed="' + (AI === 'ba-me') + '">Ba mẹ xem</button></div></div>'
-    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết' }[MAN] + '</h1></div>';
+    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết', tu:TV ? TV.tieuDe() : 'Vốn từ' }[MAN] + '</h1></div>';
   app.innerHTML = dau + '<main class="than" id="khoi-' + MAN + '">' + f() + '</main>';
   gan();
 }
@@ -720,6 +723,7 @@ function veHoSo(){
       DV.mon.map(function(m){ return '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--vien)"><b style="min-width:150px">' + esc(m.mon) + '</b>' + cham(m.dung, m.tong) + '<span style="min-width:120px;text-align:right">' + m.dung + ' trên ' + m.tong + ' câu</span></div>'; }).join('') +
       (DV.choCham ? '<p class="nho" style="margin:10px 0 0">Còn ' + DV.choCham + ' câu tự luận cô đang chấm; chấm xong, số ở đây tự cập nhật.</p>' : '') +
       '<p class="nho" style="margin:8px 0 0">Cô dùng kết quả này để chọn chỗ cần củng cố cho ' + T('bạn', esc(AN)) + ' trong những tuần đầu.</p></section>' : '') +
+    (AI === 'ba-me' && TV ? TV.khoi() : '') +
     (VIET.nop ? veViet() : '') +
     (NGHE && NGHE.soBai ? '<nav class="xem-them" aria-label="Xem thêm"><button data-man="nghe"><b>Đôi tai của bạn</b><span>' + NGHE.soBai + ' bài nghe</span></button></nav>' : '');
 
@@ -789,9 +793,10 @@ function veHoSo(){
     '<button data-man="ky"><b>Kỹ năng làm bài</b><span>10 kỹ năng</span></button>' +
     '<button data-man="chu-de" data-loc="tat"><b>Từng chủ đề</b><span>' + n + ' chủ đề đã học</span></button>' +
     '<button data-man="nghe"><b>Đôi tai của bạn</b><span>' + (NGHE && NGHE.soBai ? NGHE.soBai + ' bài nghe' : 'Luyện nghe') + '</span></button>' +
-    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button></nav>';
+    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button>' +
+    (TV ? TV.nut() : '') + '</nav>';
 
-  if (AI === 'ba-me') return chao + mocBaMe() + dat + dau + go + veViet() + phanBaMe() + tiep;
+  if (AI === 'ba-me') return chao + mocBaMe() + dat + dau + go + (TV ? TV.khoi() : '') + veViet() + phanBaMe() + tiep;
   return chao + dat + dau + go + tiep + xemThem;
 }
 
@@ -1216,7 +1221,7 @@ function moO(diem, ten){
   document.getElementById('luu-gop').onclick = function(){ ghiGop(diem, ten, ta.value.trim()); };
   var x = document.getElementById('xoa-gop'); if (x) x.onclick = function(){ ghiGop(diem, ten, ''); };
 }
-function tenMan(){ return P ? P.tieuDe : ({ noi:'Cuối Soi lại', 'ho-so': AI === 'ba-me' ? 'Hồ sơ · ba mẹ xem' : 'Hồ sơ · ' + AN + ' xem', 'chu-de':'Từng chủ đề', ky:'Kỹ năng', so:'Sổ lỗi', nghe:'Đôi tai', viet:'Kỹ năng viết' }[MAN] || MAN); }
+function tenMan(){ return P ? P.tieuDe : ({ noi:'Cuối Soi lại', 'ho-so': AI === 'ba-me' ? 'Hồ sơ · ba mẹ xem' : 'Hồ sơ · ' + AN + ' xem', 'chu-de':'Từng chủ đề', ky:'Kỹ năng', so:'Sổ lỗi', nghe:'Đôi tai', viet:'Kỹ năng viết', tu:'Vốn từ' }[MAN] || MAN); }
 function ghiGop(diem, ten, loi){
   var d = new Date(), luc = d.getDate() + '/' + (d.getMonth() + 1) + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
   var ban = { diem:diem, ten:ten, man:tenMan(), loi:loi, luc:luc, xong:false };
