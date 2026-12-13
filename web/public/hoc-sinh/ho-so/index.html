@@ -717,9 +717,9 @@ var THE_CL = { vung:['Vững','xanh'], gan:['Gần vững','tim'], go:['Chỗ c�
 var CL = THAT ? (THAT.cotLoi || { vung:0, gan:0, go:0, daGo:0, bai:[] }) : (function(){
   var t = function(cd, dung, daGo){ return { cd:cd, dung:dung, tong:3, muc: dung === 3 ? 'vung' : dung === 2 ? 'gan' : 'go', daGo:!!daGo }; };
   var bai = [
-    { id:'m1', ma:'cot-loi-tuan-5-toan', tuan:5, mon:'toan', ngay:'2027-01-15', soLan:2, dung:7, tong:8, on:[1,2], moi:{ dung:8, tong:8 }, the:[t('TO07',3), t('TO08',2,true)] },
+    { id:'m1', ma:'cot-loi-tuan-5-toan', tuan:5, mon:'toan', ngay:'2027-01-15', soLan:2, dung:7, tong:8, on:[1,2], moi:{ dung:8, tong:8 }, cacLan:[{ lan:1, luc:Date.parse('2027-01-15T19:00:00+07:00'), dung:7, tong:8 }, { lan:2, luc:Date.parse('2027-01-17T09:30:00+07:00'), dung:8, tong:8 }], the:[t('TO07',3), t('TO08',2,true)] },
     { id:'m2', ma:'cot-loi-tuan-5-tieng-viet', tuan:5, mon:'tieng-viet', ngay:'2027-01-15', soLan:1, dung:7, tong:8, on:[2,2], moi:null, the:[t('TV04',3), t('TV24',2)] },
-    { id:'m3', ma:'cot-loi-tuan-5-tieng-anh', tuan:5, mon:'tieng-anh', ngay:'2027-01-15', soLan:2, dung:5, tong:8, on:[1,2], moi:{ dung:7, tong:8 }, the:[t('TA04',1), t('TA24',3)] },
+    { id:'m3', ma:'cot-loi-tuan-5-tieng-anh', tuan:5, mon:'tieng-anh', ngay:'2027-01-15', soLan:2, dung:5, tong:8, on:[1,2], moi:{ dung:7, tong:8 }, cacLan:[{ lan:1, luc:Date.parse('2027-01-15T20:00:00+07:00'), dung:5, tong:8 }, { lan:2, luc:Date.parse('2027-01-16T16:00:00+07:00'), dung:7, tong:8 }], the:[t('TA04',1), t('TA24',3)] },
     { id:'m4', ma:'cot-loi-tuan-5-khoa-hoc', tuan:5, mon:'khoa-hoc', ngay:'2027-01-16', soLan:1, dung:8, tong:8, on:[2,2], moi:null, the:[t('KH07',3), t('KH08',3)] },
     { id:'m5', ma:'cot-loi-tuan-5-ls-dl', tuan:5, mon:'ls-dl', ngay:'2027-01-16', soLan:1, dung:6, tong:8, on:[1,2], moi:null, the:[t('LS05',3), t('LS06',2)] }];
   var the = [].concat.apply([], bai.map(function(b){ return b.the; }));
@@ -735,6 +735,8 @@ function veCotLoi(){
     return '<div style="padding:10px 0;border-top:1px solid var(--vien)"><div style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">' +
       '<b style="min-width:150px">' + esc(MON_CL[b.mon] || b.mon) + '</b>' + cham(b.dung, b.tong) + '</div>' +
       '<p style="margin:4px 0 0">Lần đầu đúng ' + b.dung + ' trên ' + b.tong + ' câu' + (b.moi ? ' · lần mới nhất ' + b.moi.dung + ' trên ' + b.moi.tong + ' câu' : '') + '</p>' +
+      ((b.cacLan || []).length > 1 ? '<p class="ghi" style="margin:2px 0 0">Các lần làm: ' + b.cacLan.map(function(l){ var d = new Date(l.luc);
+        return 'lần ' + l.lan + ' (' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ') ' + l.dung + ' trên ' + l.tong; }).join(' · ') + '</p>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' + b.the.map(function(x){
         return '<span class="nhan ' + THE_CL[x.muc][1] + '" title="' + esc(ten(x.cd)) + ': lần đầu đúng ' + x.dung + ' trên ' + x.tong + ' câu">' + esc(ten(x.cd)) + ' · ' + THE_CL[x.muc][0] + '</span>' +
           (x.daGo ? '<span class="nhan xanh">✓ Đã gỡ</span>' : ''); }).join('') +

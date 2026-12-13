@@ -3,7 +3,7 @@
 Đối chiếu mọi số trên hồ sơ học tập với bảng bài làm thật (QĐ-082 điều 5). Chỉ đọc.
 
 **Một bản mã, hai nơi chạy (G5, QĐ-099):** phần tính và so ở `supabase/functions/_shared/ho-so/doi-chieu-loi.mjs`
-(cùng `tinh-viet.mjs`, `tinh-tu-vung.mjs` trong thư mục đó; `cong-cu/ho-so/tinh-*.mjs` chỉ là tệp chuyển tiếp).
+(cùng `tinh-viet.mjs`, `tinh-tu-vung.mjs`, `tinh-cot-loi.mjs`, `tinh-phong-thi.mjs` trong thư mục đó; `cong-cu/ho-so/tinh-*.mjs` chỉ là tệp chuyển tiếp).
 - **Máy chủ, mỗi giờ:** pg_cron (phút 5) → `noi_bo.doi_chieu_goi()` → Edge Function `doi-chieu-ho-so` → một dòng trong
   `noi_bo.doi_chieu_lan` (báo cáo + tóm tắt, không có mã học sinh, giữ 30 ngày). Máy cô tắt vẫn chạy.
 - **Máy cô:** `doi-chieu.mjs` (đọc bằng Supabase CLI, giao dịch chỉ đọc).
@@ -25,7 +25,7 @@ lượt làm bài bắt đầu quá 3 giờ mà chưa nộp.
   Tắt: `launchctl bootout gui/$(id -u)/org.tramtuduy.doi-chieu-ho-so`.
 - Thử trên PGlite: `cd cong-cu/luyen-de && node thu_doi_chieu_may_chu.mjs ../..` (G4, G5) và `node thu_ho_so_ky_nang_viet.mjs ../..` (G9).
 
-## Máy chủ: việc cô làm một lần (sau khi Review mã 2 đẩy nhánh lên main)
+## Máy chủ: việc cô làm một lần (sau khi phiên Review mã đẩy nhánh lên main)
 Chạy trong thư mục `cong-tramtuduy`, lần lượt:
 1. Đặt bí mật (máy tự sinh, không hiện ra màn hình, cùng một giá trị vào hai nơi):
    `K=$(openssl rand -hex 32) && supabase secrets set --project-ref pqildzyhzpudfkjinhyx DOI_CHIEU_KHOA=$K && printf "select vault.create_secret('%s', 'doi_chieu_khoa');" $K > /tmp/k.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/k.sql >/dev/null && rm /tmp/k.sql && unset K && echo "Đã đặt bí mật"`
@@ -36,3 +36,14 @@ Chạy trong thư mục `cong-tramtuduy`, lần lượt:
 Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
 `printf "select luc, so_hs, so_lech, so_de_y, loi from noi_bo.doi_chieu_lan order by luc desc limit 1; select jobname, schedule, active from cron.job;" > /tmp/x.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --read-only -f /tmp/x.sql && rm /tmp/x.sql`
 → một dòng mới, `loi` trống, `so_hs` = 9; hẹn giờ `doi-chieu-ho-so` `5 * * * *` `true`.
+
+## Kỹ năng phòng thi, điểm kiến thức, các lần làm (G12, G10)
+- Hàm `public.ld_ho_so_diem(p_ma)` (migration 20261221000001, 20261221000003): `phongThi` (KN03, KN06, KN07, KN08 dạng [đạt, quan sát]),
+  `khongCan`, `diemKT` (mỗi phiếu Tầng 3: điểm Đã nắm / Đang nắm / Cần gỡ, dấu Đã gỡ), `cacLan` (số đo, lần gần nhất, số lần luyện thêm).
+- `tinh-phong-thi.mjs` (lõi chung `supabase/functions/_shared/ho-so/`) tính lại cả bốn khối từ bảng gốc; đối chiếu (máy chủ và máy cô) tự bỏ qua khi kho chưa có hàm.
+- Tuần đã đăng chưa có diemKT: `python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tuan-n.json> <tệp .sql>` sinh migration chỉ thêm khoá.
+- Thử: `node cong-cu/luyen-de/thu_g12.mjs` (PGlite).
+
+## Ảnh chụp tiến trình (G11, QĐ-097)
+- `node cong-cu/ho-so/chup-tien-trinh.mjs [--chi THU-CO]` ghi `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/ANH TIEN TRINH <ngày>.md` và `.json`.
+- Lịch: `lich-chup.json` (23/12 THU-CO, 30/12 thật). launchd: `launchd/` (cách cài ghi trong `launchd/chup-tien-trinh.sh`).

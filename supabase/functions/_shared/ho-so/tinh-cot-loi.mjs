@@ -29,6 +29,8 @@ export function tinhCotLoi(goc) {
     return {
       id: b.id.slice(0, 8), ma: b.ma_bai, tuan: +m[1], mon: m[2], soLan, luc: b.luc,
       dung: cau.filter((c) => c.dung).length, tong: cau.length, on: [on.filter((c) => c.dung).length, on.length],
+      cacLan: (Array.isArray(b.cac_lan) ? b.cac_lan : []).map((l) => { const v = Object.values((l && l.dungSai) || {});
+        return { lan: l.lan, dung: v.filter((x) => x === true).length, tong: v.filter((x) => typeof x === "boolean").length }; }),
       moi: lanMoi ? { dung: vals.filter((v) => v === true).length, tong: vals.filter((v) => typeof v === "boolean").length } : null,
       the,
     };
@@ -46,7 +48,7 @@ export function soCotLoi(h, k) {
   const ten = { vung: "thẻ Vững", gan: "thẻ Gần vững", go: "thẻ Chỗ cần gỡ", daGo: "thẻ Đã gỡ" };
   for (const x of ["vung", "gan", "go", "daGo"]) if (Number(w[x]) !== k[x]) lech.push({ cho: `Cốt lõi: số ${ten[x]}`, web: String(w[x]), that: String(k[x]) });
   const tom = (b) => `${b.ma}: lần đầu ${b.dung} trên ${b.tong}, câu ôn ${b.on[0]} trên ${b.on[1]}, ${b.soLan} lần` +
-    (b.moi ? `, lần mới nhất ${b.moi.dung} trên ${b.moi.tong}` : "") + "; " + b.the.map((t) => `${t.cd} ${t.dung}/${t.tong} ${t.muc}${t.daGo ? " đã gỡ" : ""}`).join(", ");
+    (b.moi ? `, lần mới nhất ${b.moi.dung} trên ${b.moi.tong}` : "") + `, các lần ${(b.cacLan || []).map((l) => `${l.lan}:${l.dung}/${l.tong}`).join(" ")}` + "; " + b.the.map((t) => `${t.cd} ${t.dung}/${t.tong} ${t.muc}${t.daGo ? " đã gỡ" : ""}`).join(", ");
   const a = (w.bai || []).map(tom), b = k.bai.map(tom);
   for (let i = 0; i < Math.max(a.length, b.length); i++)
     if (a[i] !== b[i]) lech.push({ cho: `Cốt lõi: bài ${(w.bai[i] || k.bai[i]).ma}`, web: a[i] || "không hiện", that: b[i] || "không có bài" });

@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Sinh migration thêm diemKT cho đề Tầng 3 đã đăng mà chưa có mã điểm kiến thức (G12, đặc tả mục D, cách a).
+
+Chạy: python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tệp tuan-n.json> <tệp .sql ra>
+Tệp vào: do-phu-tang3/ma-diem-kt/tuan-n.json, dạng {ma_de: {danhMuc: [{ma, ten, trongTam, muc}], cau: {id: [mã]}}}.
+Migration chỉ THÊM khoá diemKT (de_thi.noi_dung.diemKT, dap_an_de.noi_dung.cau[id].diemKT) khi chưa có; không đổi câu, đáp án.
+Rồi điền cau_tra_loi.ma_diem_kt cho bài đã nộp. Chạy lại nhiều lần không sao.
+"""
+import json, sys
+
+vao, ra = sys.argv[1], sys.argv[2]
+d = json.load(open(vao, encoding="utf-8"))
+goi = {}
+for ma, v in d.items():
+    if not isinstance(v, dict) or "danhMuc" not in v:
+        continue
+    assert not v.get("cauChuaGan"), f"{ma}: còn câu chưa gắn mã"
+    goi[ma] = {"danhMuc": [{"ma": x["ma"], "ten": x["ten"], "trongTam": bool(x["trongTam"]), "muc": x.get("muc")} for x in v["danhMuc"]],
+               "cau": v["cau"]}
+lit = json.dumps(goi, ensure_ascii=False, separators=(",", ":"))
+assert "$DKT$" not in lit
+sql = f"""-- Thêm mã điểm kiến thức (diemKT) cho {len(goi)} đề Tầng 3 đã đăng (G12, đặc tả mục D, cách a). Sinh bằng
+-- cong-cu/ho-so/tao-diem-kt-tuan.py từ {vao.split('/')[-1]}; chạy sau 20261221000001_g12_phong_thi_diem_kt.sql.
+-- Chỉ thêm khoá khi chưa có; không đổi câu, đáp án. Điền ngược cau_tra_loi.ma_diem_kt cho bài đã nộp. Chạy lại được.
+with src as (select key ma_de, value v from jsonb_each($DKT${lit}$DKT$::jsonb))
+update public.de_thi d set noi_dung = d.noi_dung || jsonb_build_object('diemKT', src.v->'danhMuc')
+from src where d.ma = src.ma_de and not (d.noi_dung ? 'diemKT');
+
+with src as (select key ma_de, value v from jsonb_each($DKT${lit}$DKT$::jsonb))
+update public.dap_an_de a set noi_dung = jsonb_set(a.noi_dung, '{{cau}}',
+  (select jsonb_object_agg(t.k, case when (src.v->'cau') ? t.k and not (t.c ? 'diemKT') then t.c || jsonb_build_object('diemKT', src.v->'cau'->t.k) else t.c end)
+   from jsonb_each(a.noi_dung->'cau') t(k, c)))
+from src where a.ma_de = src.ma_de and jsonb_typeof(a.noi_dung->'cau') = 'object';
+
+update public.cau_tra_loi c set ma_diem_kt = noi_bo.ld_mang_kt(d.noi_dung->'cau'->c.ma_cau->'diemKT')
+from public.bai_lam b join public.dap_an_de d on d.ma_de = b.ma_bai
+where b.id = c.bai_lam_id and c.ma_diem_kt is null and b.ma_bai in ({", ".join("'" + m + "'" for m in goi)})
+  and noi_bo.ld_mang_kt(d.noi_dung->'cau'->c.ma_cau->'diemKT') is not null;
+"""
+open(ra, "w", encoding="utf-8").write(sql)
+print(f"Đã ghi {ra}: {len(goi)} đề, {sum(len(v['danhMuc']) for v in goi.values())} điểm, {sum(len(v['cau']) for v in goi.values())} câu")

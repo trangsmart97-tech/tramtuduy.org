@@ -126,7 +126,8 @@ export const MON_COT_LOI: Record<string, string> = { toan: "Toán", "tieng-viet"
 export const THE_COT_LOI = { vung: "Vững", gan: "Gần vững", go: "Chỗ cần gỡ" } as const;
 export type TheCotLoi = { cd: string; dung: number; tong: number; muc: keyof typeof THE_COT_LOI; daGo: boolean };
 export type BaiCotLoi = { id: string; ma: string; tuan: number; mon: string; ngay: string; soLan: number; dung: number; tong: number;
-  on: [number, number]; moi: { dung: number; tong: number; luc: number } | null; the: TheCotLoi[] };
+  on: [number, number]; moi: { dung: number; tong: number; luc: number } | null;
+  cacLan: { lan: number; luc: number; dung: number; tong: number }[]; the: TheCotLoi[] };
 export type CotLoi = { vung: number; gan: number; go: number; daGo: number; bai: BaiCotLoi[] };
 
 async function layHet<T>(q: () => any): Promise<T[]> {
