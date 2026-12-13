@@ -1,6 +1,7 @@
 -- Ảnh chụp tiến trình chạy trên máy chủ (G11, QĐ-097; cô Trang duyệt G2–G12 tối 13/12/2026, QĐ-102; QĐ-099: việc đo
 -- tự động phải chạy được khi máy cô ngủ hay tắt). CHƯA ÁP: cô Trang chạy một lệnh sau khi phiên Review mã soát.
--- Chạy SAU 20261220100001_doi_chieu_may_chu.sql (dùng chung bí mật doi_chieu_khoa trong Vault và pg_cron, pg_net).
+-- Chạy SAU 20261220100001_doi_chieu_may_chu.sql (dùng chung bí mật doi_chieu_khoa trong Vault và pg_cron, pg_net;
+-- khoá đặt bằng cong-cu/ho-so/may-chu/dat-khoa.sh của đối chiếu, G11 không đặt khoá riêng).
 -- Chạy lại vẫn an toàn.
 --
 -- 1. noi_bo.lich_chup: các lần chụp (ngày, giờ từ, chỉ một em hay cả lớp). Lần đầu: 23/12 bản thử THU-CO, 30/12 thật (giữa tuần 3).

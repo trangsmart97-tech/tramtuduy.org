@@ -52,16 +52,20 @@ function chayDoc(sql) {
   } finally { rmSync(tm, { recursive: true, force: true }); }
 }
 
+// Chỉ lấy khoá công khai từ trang; địa chỉ luôn là của dự án (DU_AN): trang bị sửa cũng không đưa được mã các em đi nơi khác.
+const DIA_CHI = `https://${DU_AN}.supabase.co`;
 let CH = null;
 async function goiRpc(ham, ma) {
   if (!CH) {
-    const js = await (await fetch("https://luyende.tramtuduy.org/cau-hinh.js")).text();
+    const js = await (await fetch("https://luyende.tramtuduy.org/cau-hinh.js", { signal: AbortSignal.timeout(20_000) })).text();
     const url = /supabase:\s*"([^"]+)"/.exec(js), khoa = /khoaCongKhai:\s*"([^"]+)"/.exec(js);
     if (!url || !khoa) throw new Error("Không đọc được cau-hinh.js của luyende.");
-    CH = { url: url[1], khoa: khoa[1] };
+    if (url[1].replace(/\/+$/, "") !== DIA_CHI) throw new Error("cau-hinh.js trỏ tới địa chỉ lạ, không gọi hồ sơ.");
+    CH = { url: DIA_CHI, khoa: khoa[1] };
   }
   const r = await fetch(`${CH.url}/rest/v1/rpc/${ham}`, { method: "POST",
-    headers: { "Content-Type": "application/json", apikey: CH.khoa, Authorization: "Bearer " + CH.khoa }, body: JSON.stringify({ p_ma: ma }) });
+    headers: { "Content-Type": "application/json", apikey: CH.khoa, Authorization: "Bearer " + CH.khoa }, body: JSON.stringify({ p_ma: ma }),
+    signal: AbortSignal.timeout(30_000) });
   const j = await r.json();
   if (!r.ok) throw new Error(j && j.message ? j.message : String(r.status));
   return j;

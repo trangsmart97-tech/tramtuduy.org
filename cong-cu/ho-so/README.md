@@ -58,7 +58,7 @@ Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
 - Máy cô: `node cong-cu/ho-so/chup-tien-trinh.mjs --keo` kéo bản máy chủ về `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/ANH TIEN TRINH <ngày>[ THU-CO].md` và `.json`;
   `node cong-cu/ho-so/chup-tien-trinh.mjs [--chi THU-CO]` chụp ngay trên máy cô.
 - Thêm lần chụp (chặng sau): `insert into noi_bo.lich_chup (ngay, tu_gio, chi, ghi_chu) values ('yyyy-mm-dd', '12:00', null, '…')` (cô chạy, qua Review mã).
-- Việc cô làm một lần, SAU các bước 1–3 mục "Máy chủ" ở trên (bí mật đã có):
+- Việc cô làm một lần, SAU các bước 1–3 mục "Máy chủ" ở trên (khoá chung đặt bằng `bash cong-cu/ho-so/may-chu/dat-khoa.sh`; G11 không đặt khoá riêng):
   `supabase functions deploy chup-tien-trinh --project-ref pqildzyhzpudfkjinhyx --no-verify-jwt --use-api`
   rồi `supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f supabase/migrations/20261221000005_g11_chup_may_chu.sql`.
   Kiểm (chỉ đọc): `select jobname, schedule, active from cron.job where jobname = 'chup-tien-trinh'` → `10 * * * *`, `true`; `select ngay, chi from noi_bo.lich_chup` → 2 dòng.
