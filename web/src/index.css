@@ -231,3 +231,25 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-spac
   .rat-nho, .the .nhan, .bang-chu-thich, .co-mau, .chi-so .o .ten, .chi-so .o .them, .phan .nguon, .ba-viec .so-tt, th, .tt, .tram, .tram .dong,
   .chu-giai, .goi-y, .nut-bang, .canh-bao .nhan-cb, .ln-bang td, .ln-bang th, .ln-bang th small, .ln-o small, .ln-cho, .ln-cot-so, .nho, svg text { font-size: 14px; }
 }
+
+/* Sổ kỹ năng viết (QĐ-095): Bàn làm việc → Kỹ năng viết */
+.kv-man { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
+.kv-ds { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 12px; }
+.kv-em { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--vien); border-radius: var(--bo-nho); background: var(--trang); font: inherit; font-size: 15px; color: var(--chu); cursor: pointer; text-align: left; }
+.kv-em.dang { box-shadow: 0 0 0 2px var(--tim) inset; font-weight: 700; }
+.kv-tt { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--tim-nen); color: var(--chu-phu); white-space: nowrap; }
+.kv-tt.xong { background: var(--bac-ha); color: var(--tt-vung); }
+.kv-hai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.kv-doan { white-space: pre-wrap; font-size: 16px; line-height: 1.7; background: var(--kem); border: 1px solid var(--vien); border-radius: var(--bo-nho); padding: 12px 14px; margin-top: 8px; }
+.kv-nhom { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--dat); margin: 14px 0 4px; }
+.kv-dong { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--vien); }
+.kv-ten { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.kv-ba { display: flex; border: 1px solid var(--vien); border-radius: var(--bo-nho); overflow: hidden; }
+.kv-ba button { font: inherit; font-size: 13px; min-height: 44px; min-width: 64px; padding: 0 8px; border: 0; background: var(--trang); color: var(--chu-phu); cursor: pointer; }
+.kv-ba button + button { border-left: 1px solid var(--vien); }
+.kv-ba button:focus-visible, .kv-em:focus-visible, .kv-chip:focus-visible { outline: 3px solid var(--tim); outline-offset: 2px; }
+.kv-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--vien); border-radius: 99px; background: var(--trang); font: inherit; font-size: 14px; color: var(--chu); cursor: pointer; }
+.kv-chip.dang { background: var(--tim); border-color: var(--tim); color: #fff; font-weight: 700; }
+.kv-tong { margin-top: 12px; padding: 12px 14px; border-radius: var(--bo); background: var(--dat-nen); }
+@media (max-width: 1000px) { .kv-hai { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .kv-man { grid-template-columns: minmax(0, 1fr); } .kv-ds { position: static; flex-direction: row; overflow-x: auto; } .kv-em { flex: none; } .kv-dong { grid-template-columns: minmax(0, 1fr); } }
