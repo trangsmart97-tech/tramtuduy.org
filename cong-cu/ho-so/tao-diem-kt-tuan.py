@@ -28,9 +28,11 @@ assert thay >= nhe, f"không thấy mã {nhe - thay}"
 lit = json.dumps(goi, ensure_ascii=False, separators=(",", ":"))
 assert "$DKT$" not in lit
 nhe_sql = "" if not thay else f"""-- Điểm đọc nhẹ tay ({", ".join(sorted(thay))}): đặt nheTay cả khi đề đã đăng kèm diemKT (đề đăng trước migration).
-update public.de_thi d set noi_dung = jsonb_set(d.noi_dung, '{{diemKT}}',
+-- LƯU Ý: dang_de đăng lại đề ghi đè cả de_thi lẫn dap_an_de, làm mất nheTay nếu tệp nguồn chưa có. Chạy tệp này SAU lần đăng lại
+-- cuối cùng của các đề trên, hoặc thêm "nheTay": true vào danhMuc trong tệp nguồn trước khi đăng.
+update public.de_thi d set noi_dung = jsonb_set(d.noi_dung, '{{diemKT}}', coalesce(
   (select jsonb_agg(case when e->>'ma' = any(array[{", ".join("'" + m + "'" for m in sorted(thay))}]) then e || '{{"nheTay": true}}'::jsonb else e end order by i)
-   from jsonb_array_elements(d.noi_dung->'diemKT') with ordinality t(e, i)))
+   from jsonb_array_elements(d.noi_dung->'diemKT') with ordinality t(e, i)), '[]'::jsonb))
 where d.ma in ({", ".join("'" + m + "'" for m in goi)}) and jsonb_typeof(d.noi_dung->'diemKT') = 'array';
 
 """
@@ -42,9 +44,9 @@ update public.de_thi d set noi_dung = d.noi_dung || jsonb_build_object('diemKT',
 from src where d.ma = src.ma_de and not (d.noi_dung ? 'diemKT');
 
 with src as (select key ma_de, value v from jsonb_each($DKT${lit}$DKT$::jsonb))
-update public.dap_an_de a set noi_dung = jsonb_set(a.noi_dung, '{{cau}}',
+update public.dap_an_de a set noi_dung = jsonb_set(a.noi_dung, '{{cau}}', coalesce(
   (select jsonb_object_agg(t.k, case when (src.v->'cau') ? t.k and not (t.c ? 'diemKT') then t.c || jsonb_build_object('diemKT', src.v->'cau'->t.k) else t.c end)
-   from jsonb_each(a.noi_dung->'cau') t(k, c)))
+   from jsonb_each(a.noi_dung->'cau') t(k, c)), '{{}}'::jsonb))
 from src where a.ma_de = src.ma_de and jsonb_typeof(a.noi_dung->'cau') = 'object';
 
 {nhe_sql}update public.cau_tra_loi c set ma_diem_kt = noi_bo.ld_mang_kt(d.noi_dung->'cau'->c.ma_cau->'diemKT')

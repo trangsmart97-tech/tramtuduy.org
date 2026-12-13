@@ -198,15 +198,22 @@ kiem(mC && mC.chinhThuc === false && caC && caC.soDo === null && caC.luyenThem =
 
 console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp đề; chạy lại 000004 đặt dấu nhẹ tay DL02.1");
 {
-  // Tệp đề thật trong thư mục dự án (kho mã nằm ở cong-tramtuduy hoặc cong-tramtuduy-nhanh/<nhánh>).
-  const GOC = ["..", "../.."].map((x) => path.join(KHO, x, "11 TRUYỀN THÔNG/THIẾT KẾ LẠI WEBSITE/LUYEN DE HOC SINH/do-phu-tang3/soan-lai/tuan-2")).find((x) => fs.existsSync(x));
+  // Tệp đề thật tuần 2: biến môi trường THU_DE_TUAN_2 (thư mục chứa tang3-tuan-2-dia-ly-1.json), không có thì tìm trong thư mục dự án
+  // phía trên kho mã (cong-tramtuduy hoặc cong-tramtuduy-nhanh/<nhánh>); không thấy thì bỏ qua mục này và báo.
+  const GOC = [process.env.THU_DE_TUAN_2, ...["..", "../..", "../../.."].map((x) => path.join(KHO, x, "11 TRUYỀN THÔNG/THIẾT KẾ LẠI WEBSITE/LUYEN DE HOC SINH/do-phu-tang3/soan-lai/tuan-2"))]
+    .find((x) => x && fs.existsSync(path.join(x, "tang3-tuan-2-dia-ly-1.json")));
+  if (!GOC) console.log("  BỎ QUA mục 13: không thấy tệp đề tuần 2 (đặt THU_DE_TUAN_2=<thư mục soan-lai/tuan-2>).");
+  else {
   const T2 = "tang3-tuan-2-dia-ly-1";
   const nd = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".json"), "utf8")), da = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".dapan.json"), "utf8"));
   delete nd.ma; delete nd.tieuDe; delete nd.dongDe; delete da.ma;
   await taoDe(T2, "tang3", nd, da);
   kiem(!nd.diemKT.some((x) => x.nheTay), "tệp đề tuần 2 chưa có dấu nhẹ tay", null);
+  await taoDe("tang3-tuan-2-toan-1", "tang3", { phan: [] }, { cau: {} });   // đề rỗng: không được biến noi_dung thành NULL
   await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
   await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
+  const rong = (await q(`select a.noi_dung da, d.noi_dung nd from public.dap_an_de a join public.de_thi d on d.ma = a.ma_de where a.ma_de = 'tang3-tuan-2-toan-1'`))[0];
+  kiem(rong.da && JSON.stringify(rong.da.cau) === "{}" && rong.nd && Array.isArray(rong.nd.phan), "đề rỗng: đáp án, đề không thành NULL", rong);
   const dm2 = (await q(`select noi_dung->'diemKT' d from public.de_thi where ma=$1`, [T2]))[0].d;
   kiem(dm2.length === 6 && dm2.filter((x) => x.nheTay).map((x) => x.ma).join() === "DL02.1", "000004 chạy hai lần: danh mục giữ 6 điểm, chỉ DL02.1 có nheTay", dm2);
   await t3.vao("THU-D", T2);
@@ -215,6 +222,7 @@ console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp �
   const tt = b2 && Object.fromEntries(b2.diem.map((d) => [d.ma, d.tt]));
   kiem(tt && tt["DL02.1"] === "dang" && b2.diem.find((d) => d.ma === "DL02.1").nheTay === true && tt["DL02.2"] === "can" && tt["DL01.3"] === "dang",
     "Dũng sai cả t5, t6: DL02.1 (nhẹ tay) là Đang nắm, không vào Cần gỡ; DL02.2 sai hết vẫn Cần gỡ", tt);
+  }
 }
 
 console.log("11. Công cụ đối chiếu (tinh-phong-thi.mjs) tính lại từ bảng gốc: khớp hàm; cố tình làm lệch thì bắt được");

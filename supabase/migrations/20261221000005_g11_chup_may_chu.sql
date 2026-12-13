@@ -84,10 +84,17 @@ end $$;
 revoke execute on function noi_bo.chup_can(timestamptz), noi_bo.chup_goi(bigint), noi_bo.chup_theo_lich() from public, anon, authenticated;
 
 -- ===== 4. Hẹn giờ =====
+-- Kho thật (kiểm 13/12 20:31): pg_cron có sẵn nhưng CHƯA bật. Dòng create extension dưới đây tự bật; nếu báo không đủ quyền thì
+-- cô bật tay ở Dashboard → Database → Extensions → pg_cron, rồi chạy lại migration này (chạy lại an toàn, hẹn giờ không nhân đôi).
 do $$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
+    begin
+      create extension if not exists pg_cron with schema pg_catalog;
+    exception when others then
+      raise warning 'Chưa bật được pg_cron (%): bật ở Dashboard → Database → Extensions → pg_cron rồi chạy lại migration này.', sqlerrm;
+      return;
+    end;
     execute $q$select cron.schedule('chup-tien-trinh', '10 * * * *', 'select noi_bo.chup_theo_lich()')$q$;
   else
     raise notice 'Không có pg_cron ở đây: bỏ qua hẹn giờ ảnh chụp.';

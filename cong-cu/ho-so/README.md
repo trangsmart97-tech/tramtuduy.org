@@ -48,7 +48,9 @@ Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
 - Hàm `public.ld_ho_so_diem(p_ma)` (migration 20261221000001, 20261221000003): `phongThi` (KN03, KN06, KN07, KN08 dạng [đạt, quan sát]),
   `khongCan`, `diemKT` (mỗi phiếu Tầng 3: điểm Đã nắm / Đang nắm / Cần gỡ, dấu Đã gỡ), `cacLan` (số đo, lần gần nhất, số lần luyện thêm).
 - `tinh-phong-thi.mjs` (lõi chung `supabase/functions/_shared/ho-so/`) tính lại cả bốn khối từ bảng gốc; đối chiếu (máy chủ và máy cô) tự bỏ qua khi kho chưa có hàm.
-- Tuần đã đăng chưa có diemKT: `python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tuan-n.json> <tệp .sql>` sinh migration chỉ thêm khoá.
+- Tuần đã đăng chưa có diemKT: `python3 cong-cu/ho-so/tao-diem-kt-tuan.py <tuan-n.json> <tệp .sql> [--nhe MA]` sinh migration chỉ thêm khoá.
+  Điểm đọc nhẹ tay (`nheTay`, ví dụ DL02.1 tuần 2): đăng lại đề bằng dang_de ghi đè cả đáp án, nên chạy migration tuần SAU lần đăng lại
+  cuối cùng, hoặc để `"nheTay": true` sẵn trong danhMuc của tệp nguồn.
 - Thử: `node cong-cu/luyen-de/thu_g12.mjs` (PGlite).
 
 ## Ảnh chụp tiến trình (G11, QĐ-097; chạy trên máy chủ, QĐ-099)
@@ -59,6 +61,8 @@ Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
   `node cong-cu/ho-so/chup-tien-trinh.mjs [--chi THU-CO]` chụp ngay trên máy cô.
 - Thêm lần chụp (chặng sau): `insert into noi_bo.lich_chup (ngay, tu_gio, chi, ghi_chu) values ('yyyy-mm-dd', '12:00', null, '…')` (cô chạy, qua Review mã).
 - Việc cô làm một lần, SAU các bước 1–3 mục "Máy chủ" ở trên (khoá chung đặt bằng `bash cong-cu/ho-so/may-chu/dat-khoa.sh`; G11 không đặt khoá riêng):
+  pg_cron: kho thật có sẵn nhưng chưa bật (13/12). Migration 000005 (và 20261220100001 của đối chiếu) tự bật; nếu báo "Chưa bật được pg_cron"
+  thì cô bật ở Dashboard → Database → Extensions → pg_cron rồi chạy lại migration ấy.
   `supabase functions deploy chup-tien-trinh --project-ref pqildzyhzpudfkjinhyx --no-verify-jwt --use-api`
   rồi `supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f supabase/migrations/20261221000005_g11_chup_may_chu.sql`.
   Kiểm (chỉ đọc): `select jobname, schedule, active from cron.job where jobname = 'chup-tien-trinh'` → `10 * * * *`, `true`; `select ngay, chi from noi_bo.lich_chup` → 2 dòng.
