@@ -4,8 +4,8 @@
 -- 2. viet_bai: mỗi bài, mỗi lần (cham = cô Ngọc chấm, doc_lai = cô Nguyên đọc lại): kiểu đề, lạc đề, thói quen làm bài, hai câu nhận xét.
 --    viet_muc: mức từng kỹ năng 0 Chưa thấy · 1 Đang tập · 2 Đã vững. Chốt = dòng doc_lai nếu có, không thì dòng cham.
 -- 3. bai_lam.duyet_luc, duyet_boi: cô Trang duyệt; hồ sơ chỉ hiện bài viết đã duyệt (phiên Hồ sơ làm ở migration sau).
--- 4. Hàm cho Bàn làm việc: kv_co_de (danh sách đề có đoạn văn), kv_co_bai (bài từng em), kv_co_ghi (ghi mức, tự cộng điểm
---    năm phần vào cham_tay), kv_co_duyet (cô Trang). Điểm tự cộng: Đã vững trọn, Đang tập một nửa, Chưa thấy 0; mỗi phần
+-- 4. Hàm cho Bàn làm việc: kv_co_de (danh sách đề có đoạn văn), kv_co_bai (bài từng em), kv_co_ghi (ghi mức, trả điểm
+--    năm phần cho màn chấm), kv_co_duyet (cô Trang; lúc duyệt mới ghi năm phần vào cham_tay, bỏ duyệt thì câu về chưa chấm). Điểm tự cộng: Đã vững trọn, Đang tập một nửa, Chưa thấy 0; mỗi phần
 --    làm tròn tới 0,5 trên thang 12, rồi đổi theo điểm tối đa của câu trong đề.
 
 -- ===== 1. Danh mục =====
@@ -183,21 +183,21 @@ language sql stable security definer set search_path = '' as $$
               when exists (select 1 from public.viet_bai where bai_lam_id = p_bai and lan = 'cham') then 'cham' end
 $$;
 
--- Ghi lại năm dòng điểm vào cham_tay theo lần chốt. Mỗi phần: điểm phần × (tổng mức / 2 × số kỹ năng), tròn 0,5 trên thang 12,
+-- Năm phần điểm theo lần chốt (chỉ tính, không ghi). Mỗi phần: điểm phần × (tổng mức / 2 × số kỹ năng), tròn 0,5 trên thang 12,
 -- rồi nhân (điểm tối đa của câu / 12). Lạc đề: phần Nội dung về 0.
-create function noi_bo.kv_ghi_diem(p_bai uuid) returns void
-language plpgsql volatile security definer set search_path = '' as $$
+create function noi_bo.kv_phan_diem(p_bai uuid)
+returns table (ma_cau text, tieu_chi text, muc text, diem numeric, diem_toi_da numeric, nhan_xet text, diem_hong text, nguoi_cham text)
+language plpgsql stable security definer set search_path = '' as $$
 declare v public.viet_bai; lan_c text := noi_bo.kv_lan_chot(p_bai); toi numeric; k numeric;
 begin
   if lan_c is null then return; end if;
-  select * into v from public.viet_bai where bai_lam_id = p_bai and lan = lan_c;
+  select * into v from public.viet_bai x where x.bai_lam_id = p_bai and x.lan = lan_c;
   select c.diem_toi_da into toi from public.cau_tra_loi c where c.bai_lam_id = p_bai and c.ma_cau = v.ma_cau;
   k := coalesce(toi, 12) / 12.0;
-  delete from public.cham_tay where bai_lam_id = p_bai and ma_cau = v.ma_cau;
-  insert into public.cham_tay (bai_lam_id, ma_cau, tieu_chi, muc, diem, diem_toi_da, nhan_xet, diem_hong, nguoi_cham, luc)
-  select p_bai, v.ma_cau, n.ten_nhom,
+  return query
+  select v.ma_cau, n.ten_nhom,
     case when v.lac_de and n.nhom = 'B' then 'Lạc đề' end,
-    case when v.lac_de and n.nhom = 'B' then 0
+    case when v.lac_de and n.nhom = 'B' then 0::numeric
          else round(round(n.diem_nhom * n.tong / (2.0 * n.so) * 2) / 2 * k, 2) end,
     -- điểm tối đa từng phần tròn 0,01; phần E nhận phần lẻ để năm phần cộng đúng bằng điểm tối đa của câu
     case when n.nhom = 'E' then round(coalesce(toi, 12), 2) - sum(round(n.diem_nhom * k, 2)) over () + round(n.diem_nhom * k, 2)
@@ -206,7 +206,7 @@ begin
       case when v.nhan_xet_tot is not null then 'Điều bạn làm tốt: ' || v.nhan_xet_tot end,
       case when v.nhan_xet_tiep is not null then 'Việc bạn làm tiếp: ' || v.nhan_xet_tiep end), '') end,
     n.chua_vung,
-    v.nguoi_ghi, now()
+    v.nguoi_ghi
   from (select kn.nhom, kn.ten_nhom, kn.diem_nhom, count(*) so, sum(m.muc) tong,
           string_agg(case when m.muc < 2 then kn.ten end, '; ' order by kn.thu_tu) chua_vung
         from public.viet_muc m
@@ -214,6 +214,42 @@ begin
         where m.bai_lam_id = p_bai and m.lan = lan_c
         group by kn.nhom, kn.ten_nhom, kn.diem_nhom) n
   order by n.nhom;
+end $$;
+
+-- Ghi năm phần vào cham_tay: chỉ gọi lúc cô Trang duyệt (kv_co_duyet), để ba mẹ không thấy điểm bài chưa duyệt.
+create function noi_bo.kv_ghi_diem(p_bai uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare cau text;
+begin
+  select v.ma_cau into cau from public.viet_bai v where v.bai_lam_id = p_bai and v.lan = noi_bo.kv_lan_chot(p_bai);
+  if cau is null then return; end if;
+  delete from public.cham_tay where bai_lam_id = p_bai and ma_cau = cau;
+  insert into public.cham_tay (bai_lam_id, ma_cau, tieu_chi, muc, diem, diem_toi_da, nhan_xet, diem_hong, nguoi_cham, luc)
+  select p_bai, d.ma_cau, d.tieu_chi, d.muc, d.diem, d.diem_toi_da, d.nhan_xet, d.diem_hong, d.nguoi_cham, now()
+  from noi_bo.kv_phan_diem(p_bai) d;
+end $$;
+
+-- Bỏ duyệt: câu đoạn văn trở về dạng chưa chấm như mọi câu tự luận (một dòng, diem trống); ld_cong_diem tự cộng lại bai_lam.diem.
+-- Chỉ động tới câu đoạn văn (kv_cau_viet) mà Sổ kỹ năng viết có ghi.
+create function noi_bo.kv_bo_diem(p_bai uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare r record;
+begin
+  for r in
+    select distinct c.ma_cau, c.diem_toi_da
+    from public.viet_bai v
+    join public.cau_tra_loi c on c.bai_lam_id = v.bai_lam_id and c.ma_cau = v.ma_cau
+    join public.luot_thi l on l.bai_lam_id = v.bai_lam_id
+    join noi_bo.kv_cau_viet(l.ma_de) k on k.ma_cau = v.ma_cau
+    where v.bai_lam_id = p_bai
+  loop
+    if exists (select 1 from public.cham_tay t where t.bai_lam_id = p_bai and t.ma_cau = r.ma_cau
+               and (t.diem is not null or t.tieu_chi <> 'Cả câu (chưa chấm)')) then
+      delete from public.cham_tay where bai_lam_id = p_bai and ma_cau = r.ma_cau;
+      insert into public.cham_tay (bai_lam_id, ma_cau, tieu_chi, diem_toi_da)
+      values (p_bai, r.ma_cau, 'Cả câu (chưa chấm)', coalesce(r.diem_toi_da, 0));
+    end if;
+  end loop;
 end $$;
 
 -- ===== 4. Hàm cho Bàn làm việc =====
@@ -257,8 +293,16 @@ begin
       where l.ma_de = p_de and l.nop is not null), '[]'::jsonb));
 end $$;
 
+-- Bản chốt của một bài (lần đọc lại nếu có, không thì lần chấm): cái cô Trang duyệt.
+create function noi_bo.kv_ban_chot(p_bai uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('maCau', v.ma_cau, 'kieu', v.kieu, 'lacDe', v.lac_de, 'tot', v.nhan_xet_tot, 'tiep', v.nhan_xet_tiep,
+    'muc', (select jsonb_object_agg(m.ma_kn, m.muc) from public.viet_muc m where m.bai_lam_id = p_bai and m.lan = v.lan))
+  from public.viet_bai v where v.bai_lam_id = p_bai and v.lan = noi_bo.kv_lan_chot(p_bai)
+$$;
+
 -- Ghi một lần chấm (cô Ngọc: lan = 'cham') hoặc đọc lại (cô Nguyên: lan = 'doc_lai'). p_muc: {"V1":2,…,"V12":1}, đủ 12 kỹ năng.
--- Ghi xong thì cộng lại điểm năm phần theo lần chốt. Mức đã chốt đổi thì bỏ dấu duyệt, để cô Trang duyệt lại.
+-- Trả điểm năm phần tính theo lần chốt cho màn chấm; chưa ghi vào cham_tay.
 create function public.kv_co_ghi(p_bai uuid, p_lan text, p_ma_cau text, p_kieu text, p_muc jsonb,
   p_lac_de boolean default false, p_dan_y boolean default false, p_tu_soat boolean default false,
   p_tot text default null, p_tiep text default null, p_ghi_chu text default null,
@@ -284,8 +328,7 @@ begin
     if m not between 0 and 2 then raise exception 'Mức của % phải là 0, 1 hoặc 2.', ma; end if;
   end loop;
 
-  select jsonb_object_agg(ma_kn, muc) into truoc from public.viet_muc
-   where bai_lam_id = p_bai and lan = coalesce(noi_bo.kv_lan_chot(p_bai), p_lan);
+  truoc := noi_bo.kv_ban_chot(p_bai);
 
   insert into public.viet_bai (bai_lam_id, lan, ma_cau, kieu, lac_de, dan_y, tu_soat, nhan_xet_tot, nhan_xet_tiep, tot_ma, tiep_ma, ghi_chu, nguoi_ghi, luc)
   values (p_bai, p_lan, p_ma_cau, p_kieu, coalesce(p_lac_de, false), coalesce(p_dan_y, false), coalesce(p_tu_soat, false),
@@ -298,32 +341,41 @@ begin
   select p_bai, p_lan, 'V' || i, (p_muc->>('V' || i))::smallint, toi, now() from generate_series(1, 12) i
   on conflict (bai_lam_id, ma_kn, lan) do update set muc = excluded.muc, nguoi_ghi = excluded.nguoi_ghi, luc = excluded.luc;
 
-  perform noi_bo.kv_ghi_diem(p_bai);
-
-  select jsonb_object_agg(ma_kn, muc) into sau from public.viet_muc where bai_lam_id = p_bai and lan = noi_bo.kv_lan_chot(p_bai);
-  if truoc is not null and truoc is distinct from sau then
-    update public.bai_lam set duyet_luc = null, duyet_boi = null where id = p_bai and duyet_luc is not null;
+  -- Không ghi cham_tay ở đây: điểm chỉ vào cham_tay lúc cô Trang duyệt.
+  -- Bài đã duyệt mà bản chốt đổi (mức, lạc đề, kiểu đề, nhận xét) thì bỏ duyệt và đưa câu về chưa chấm, chờ cô Trang duyệt lại.
+  sau := noi_bo.kv_ban_chot(p_bai);
+  if truoc is distinct from sau and exists (select 1 from public.bai_lam where id = p_bai and duyet_luc is not null) then
+    update public.bai_lam set duyet_luc = null, duyet_boi = null where id = p_bai;
+    perform noi_bo.kv_bo_diem(p_bai);
   end if;
   select count(*) into lech from public.viet_muc a join public.viet_muc b on b.bai_lam_id = a.bai_lam_id and b.ma_kn = a.ma_kn
    where a.bai_lam_id = p_bai and a.lan = 'cham' and b.lan = 'doc_lai' and a.muc <> b.muc;
   return jsonb_build_object('ok', true, 'lech', lech,
-    'diem', (select sum(diem) from public.cham_tay where bai_lam_id = p_bai and ma_cau = p_ma_cau),
-    'diemToiDa', (select sum(diem_toi_da) from public.cham_tay where bai_lam_id = p_bai and ma_cau = p_ma_cau));
+    'diem', (select sum(d.diem) from noi_bo.kv_phan_diem(p_bai) d),
+    'diemToiDa', (select sum(d.diem_toi_da) from noi_bo.kv_phan_diem(p_bai) d),
+    'duyet', exists (select 1 from public.bai_lam where id = p_bai and duyet_luc is not null));
 end $$;
 
 -- Cô Trang duyệt (hoặc bỏ duyệt) các bài đã chấm. Chỉ bài đã có lần chấm mới duyệt được.
+-- Duyệt: ghi năm phần vào cham_tay (ba mẹ thấy điểm từ đây). Bỏ duyệt: câu đoạn văn về dạng chưa chấm.
 create function public.kv_co_duyet(p_bai uuid[], p_co boolean default true) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare n int;
+declare n int := 0; v_id uuid;
 begin
   if not noi_bo.co_vai('giang_day') then raise exception 'Chỉ cô Trang duyệt được bài viết.'; end if;
-  update public.bai_lam b set duyet_luc = case when p_co then now() end, duyet_boi = case when p_co then noi_bo.toi_email() end
-   where b.id = any(p_bai) and (not p_co or noi_bo.kv_lan_chot(b.id) is not null);
-  get diagnostics n = row_count;
+  for v_id in select b.id from public.bai_lam b
+            where b.id = any(p_bai) and (not p_co or noi_bo.kv_lan_chot(b.id) is not null)
+  loop
+    update public.bai_lam set duyet_luc = case when p_co then now() end, duyet_boi = case when p_co then noi_bo.toi_email() end
+     where bai_lam.id = v_id;
+    if p_co then perform noi_bo.kv_ghi_diem(v_id); else perform noi_bo.kv_bo_diem(v_id); end if;
+    n := n + 1;
+  end loop;
   return jsonb_build_object('ok', true, 'so', n);
 end $$;
 
-revoke execute on function noi_bo.kv_cau_viet(text), noi_bo.kv_lan_chot(uuid), noi_bo.kv_ghi_diem(uuid) from public, anon, authenticated;
+revoke execute on function noi_bo.kv_cau_viet(text), noi_bo.kv_lan_chot(uuid), noi_bo.kv_ghi_diem(uuid),
+  noi_bo.kv_phan_diem(uuid), noi_bo.kv_bo_diem(uuid), noi_bo.kv_ban_chot(uuid) from public, anon, authenticated;
 revoke execute on function public.kv_co_de(), public.kv_co_bai(text),
   public.kv_co_ghi(uuid, text, text, text, jsonb, boolean, boolean, boolean, text, text, text, text, text),
   public.kv_co_duyet(uuid[], boolean) from public, anon;

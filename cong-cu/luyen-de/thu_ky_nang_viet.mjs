@@ -33,11 +33,38 @@ await q(`insert into public.cau_tra_loi (bai_lam_id, ma_cau, nhom_mon, ma_chu_de
 await q(`insert into public.luot_thi (hoc_sinh_id, ma_de, bai_lam_id, tra_loi, nop) values ($1,$2,$3,'{"v1":"Em rất tán thành việc nói lời cảm ơn."}', now())`, [HS, DE, BAI]);
 await q(`insert into public.cham_tay (bai_lam_id, ma_cau, tieu_chi, diem_toi_da) values ($1,'v1','Cả câu (chưa chấm)',4)`, [BAI]);
 
+// Kho thật cấp sẵn quyền bảng cho authenticated (RLS mới là hàng rào); PGlite thì cấp tay cho giống.
+await db.exec("grant select, update on public.bai_lam to authenticated; grant select on public.cham_tay to authenticated;");
 const la = async (email) => { await db.exec(`reset role; set request.jwt.claims = '${JSON.stringify({ email })}'; set role authenticated;`); };
 const goi = async (sql, p) => { try { return { kq: (await q(sql, p))[0] }; } catch (e) { return { loi: e.message }; } };
 const MUC = { V1: 2, V2: 2, V3: 2, V4: 1, V5: 1, V6: 2, V7: 2, V8: 2, V9: 1, V10: 2, V11: 0, V12: 1 };
 const ghi = (lan, muc, them = {}) => goi(`select public.kv_co_ghi($1,$2,'v1',$3,$4,$5,$6,$7,$8,$9,null,$10,$11) x`,
   [BAI, lan, them.kieu ?? "y_kien", muc, them.lacDe ?? false, true, false, "bạn nêu ý kiến rõ ngay câu đầu.", "mỗi dẫn chứng thêm một kết quả thấy được.", "V3", "V5"]);
+// Trước duyệt (và sau bỏ duyệt): câu viết ở dạng chưa chấm, ba mẹ không thấy điểm hay nhận xét ở đâu cả.
+const truocDuyet = async (nhan) => {
+  await db.exec("reset role");
+  const ct = await q(`select tieu_chi, diem, nhan_xet from public.cham_tay where bai_lam_id=$1 and ma_cau='v1'`, [BAI]);
+  const bl = (await q(`select diem::float d from public.bai_lam where id=$1`, [BAI]))[0];
+  const pv = (await q(`select noi_bo.ld_goi_ket_qua($1)->'phanViet' x`, [BAI]))[0].x;
+  await la("bame@thu");
+  const ph = (await q(`select count(*)::int n from public.cham_tay where ma_cau='v1' and (diem is not null or nhan_xet is not null)`))[0].n;
+  await db.exec("reset role");
+  kiem(ct.length === 1 && ct[0].tieu_chi === "Cả câu (chưa chấm)" && ct[0].diem === null && ct[0].nhan_xet === null, `${nhan}: câu viết ở dạng chưa chấm (một dòng, điểm trống)`, ct);
+  kiem(bl.d === 0, `${nhan}: bai_lam.diem chưa cộng điểm viết`, bl);
+  kiem(pv?.length === 1 && pv[0].daCham === false && pv[0].diem == null && pv[0].nhanXet == null, `${nhan}: phanViet (ld_moc, ld_dau_vao) không có điểm, nhận xét`, pv);
+  kiem(ph === 0, `${nhan}: ba mẹ đọc cham_tay câu viết: 0 dòng có điểm hay nhận xét`, ph);
+};
+// Sau duyệt: năm phần đúng như barem.
+const sauDuyet = async (diem, nhan) => {
+  const ct = await diemCham();
+  const tong = +ct.reduce((s, r) => s + r.d, 0).toFixed(2);
+  kiem(ct.length === 5 && !ct.some((r) => r.tieu_chi.startsWith("Cả câu")), `${nhan}: năm dòng điểm thay dòng 'Cả câu (chưa chấm)'`, ct);
+  kiem(tong === diem, `${nhan}: năm phần cộng ${diem}`, { tong, ct });
+  kiem(+ct.reduce((s, r) => s + r.t, 0).toFixed(2) === 4, `${nhan}: tổng điểm tối đa năm phần = 4`, ct);
+  const bl = (await q(`select diem::float d from public.bai_lam where id=$1`, [BAI]))[0];
+  kiem(Math.abs(bl.d - diem) < 0.01, `${nhan}: bai_lam.diem tự cộng theo cham_tay`, bl);
+  return ct;
+};
 const diemCham = async () => { await db.exec("reset role"); return q(`select tieu_chi, diem::float d, diem_toi_da::float t from public.cham_tay where bai_lam_id=$1 order by tieu_chi`, [BAI]); };
 
 console.log("1. Danh mục");
@@ -50,15 +77,9 @@ console.log("2. Cô Ngọc chấm lần 1 (đề thang 4)");
 await la("ngoc@thu");
 const g1 = await ghi("cham", MUC);
 kiem(!g1.loi, "cô Ngọc ghi được", g1);
-let ct = await diemCham();
-const tong = +ct.reduce((s, r) => s + r.d, 0).toFixed(2);
-kiem(ct.length === 5 && !ct.some((r) => r.tieu_chi.startsWith("Cả câu")), "năm dòng điểm thay dòng 'Cả câu (chưa chấm)'", ct);
-kiem(tong === 2.67, "điểm tự cộng 8 trên 12, đổi sang thang 4 = 2,67", { tong, ct });
-kiem(+ct.reduce((s, r) => s + r.t, 0).toFixed(2) === 4, "tổng điểm tối đa năm phần = 4", ct);
-const bl = (await q(`select diem::float d from public.bai_lam where id=$1`, [BAI]))[0];
-kiem(Math.abs(bl.d - 2.67) < 0.01, "bai_lam.diem tự cộng theo cham_tay", bl);
-const nx = (await q(`select nhan_xet from public.cham_tay where bai_lam_id=$1 and tieu_chi='Đúng đề'`, [BAI]))[0];
-kiem(/^Điều bạn làm tốt: .*Việc bạn làm tiếp:/.test(nx?.nhan_xet ?? ""), "nhận xét hai câu nằm ở dòng Đúng đề", nx);
+kiem(g1.kq?.x?.diem == 2.67 && g1.kq?.x?.diemToiDa == 4 && g1.kq?.x?.duyet === false, "màn chấm nhận điểm tự cộng 8 trên 12 = 2,67 trên 4", g1);
+let ct;
+await truocDuyet("chấm xong, chưa duyệt");
 
 console.log("3. Chặn ghi sai");
 await la("yori@thu");
@@ -78,27 +99,36 @@ kiem(!!(await goi(`select public.kv_co_duyet($1) x`, [[BAI]])).loi, "cô Ngọc 
 await la("trang@thu");
 const d1 = await goi(`select public.kv_co_duyet($1) x`, [[BAI]]);
 kiem(d1.kq?.x?.so === 1, "cô Trang duyệt 1 bài", d1);
+await sauDuyet(2.67, "duyệt xong");
+const nx = (await q(`select nhan_xet from public.cham_tay where bai_lam_id=$1 and tieu_chi='Đúng đề'`, [BAI]))[0];
+kiem(/^Điều bạn làm tốt: .*Việc bạn làm tiếp:/.test(nx?.nhan_xet ?? ""), "nhận xét hai câu nằm ở dòng Đúng đề", nx);
 await la("ngoc@thu"); await ghi("cham", MUC);
 await db.exec("reset role");
 kiem((await q(`select duyet_luc from public.bai_lam where id=$1`, [BAI]))[0].duyet_luc !== null, "ghi lại đúng mức cũ: vẫn đã duyệt", null);
+kiem((await diemCham()).length === 5, "ghi lại đúng mức cũ: năm phần giữ nguyên", null);
 await la("ngoc@thu"); await ghi("cham", { ...MUC, V11: 1 });
 await db.exec("reset role");
 kiem((await q(`select duyet_luc from public.bai_lam where id=$1`, [BAI]))[0].duyet_luc === null, "đổi V11: bỏ duyệt, chờ cô Trang duyệt lại", null);
+await truocDuyet("đổi mức sau khi duyệt");
 
 console.log("5. Cô Nguyên đọc lại, lệch 3 kỹ năng; chốt theo lần đọc lại");
 await la("nguyen@thu");
 const g2 = await ghi("doc_lai", { ...MUC, V11: 1, V4: 2, V5: 2, V12: 2 });
 kiem(g2.kq?.x?.lech === 3, "báo lệch 3 kỹ năng", g2);
-ct = await diemCham();
-const tong2 = +ct.reduce((s, r) => s + r.d, 0).toFixed(2);
-kiem(tong2 === 3.67, "điểm theo lần đọc lại: 11 trên 12 = 3,67 trên 4", { tong2, ct });
+kiem(g2.kq?.x?.diem == 3.67, "điểm theo lần đọc lại: 11 trên 12 = 3,67 trên 4", g2);
 kiem((await q(`select count(*)::int n from public.viet_muc where bai_lam_id=$1`, [BAI]))[0].n === 24, "giữ cả hai lần: 24 dòng mức", null);
 
 console.log("6. Lạc đề: phần Nội dung về 0");
 await la("nguyen@thu");
 await ghi("doc_lai", { ...MUC, V11: 1, V4: 2, V5: 2, V12: 2 }, { lacDe: true });
+await la("trang@thu"); await goi(`select public.kv_co_duyet($1) x`, [[BAI]]);
+await db.exec("reset role");
 ct = await diemCham();
-kiem(ct.find((r) => r.tieu_chi === "Nội dung")?.d === 0, "Nội dung = 0", ct);
+kiem(ct.find((r) => r.tieu_chi === "Nội dung")?.d === 0, "duyệt bài lạc đề: Nội dung = 0", ct);
+await la("trang@thu");
+const bo = await goi(`select public.kv_co_duyet($1, false) x`, [[BAI]]);
+kiem(bo.kq?.x?.so === 1, "cô Trang bỏ duyệt", bo);
+await truocDuyet("bỏ duyệt");
 
 console.log("7. Ai xem được mức");
 await la("bame2@thu");
@@ -113,8 +143,6 @@ await la("bame@thu");
 const chuaDuyet = async () => (await q(`select (select count(*) from public.viet_muc)::int m, (select count(*) from public.viet_bai)::int b`))[0];
 let xem = await chuaDuyet();
 kiem(xem.m === 0 && xem.b === 0, "ba mẹ của bạn thử chưa thấy mức, nhận xét khi bài chưa duyệt", xem);
-// Kho thật cấp sẵn quyền bảng cho authenticated (luật sua_bai_lam mở cho cham_bai); PGlite thì cấp tay cho giống.
-await db.exec("reset role; grant select, update on public.bai_lam to authenticated;");
 await la("nguyen@thu");
 const tuDuyet = await goi(`update public.bai_lam set duyet_luc = now(), duyet_boi = 'nguyen@thu' where id = $1 returning id`, [BAI]);
 kiem(/Chỉ cô Trang duyệt/.test(tuDuyet.loi ?? ""), "cô Nguyên (cham_bai) không tự đặt cờ duyệt được", tuDuyet);
@@ -125,6 +153,7 @@ await la("trang@thu"); await goi(`select public.kv_co_duyet($1) x`, [[BAI]]);
 await la("bame@thu");
 xem = await chuaDuyet();
 kiem(xem.m === 24 && xem.b === 2, "cô Trang duyệt xong: ba mẹ thấy 24 dòng mức, 2 lần chấm", xem);
+kiem((await q(`select count(*)::int n from public.cham_tay where ma_cau='v1' and diem is not null`))[0].n === 5, "duyệt xong: ba mẹ thấy năm phần điểm", null);
 
 console.log("8. Bàn làm việc");
 await la("nguyen@thu");

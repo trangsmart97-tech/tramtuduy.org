@@ -259,7 +259,7 @@ function Duyet({ dl, kn, coQuyen, daLuu }: { dl: DuLieuDe; kn: KyNang[]; coQuyen
   };
   return (
     <div>
-      <p className="nho">Cô đọc lời nhận xét của cả lớp, rồi duyệt. Bài đã duyệt mới hiện trên hồ sơ của con. Cô Ngọc hoặc cô Nguyên sửa mức sau khi duyệt thì bài cần duyệt lại.</p>
+      <p className="nho">Cô đọc lời nhận xét của cả lớp, rồi duyệt. Bài đã duyệt mới có điểm và hiện trên hồ sơ của con. Cô Ngọc hoặc cô Nguyên sửa mức, nhận xét hay lạc đề sau khi duyệt thì bài cần duyệt lại.</p>
       <div className="bang-bao"><table>
         <thead><tr><th>Bạn</th><th>Điểm</th><th>Đã vững</th><th>Nhận xét</th><th>Trạng thái</th></tr></thead>
         <tbody>{dl.bai.map((b) => { const c = chot(b); const ds = kn.filter((k) => k.kieu === "chung" || k.kieu === c?.kieu);
