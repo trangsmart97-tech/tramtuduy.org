@@ -1,6 +1,7 @@
 // Đưa một đề từ "08 CHỜ ĐĂNG WEB/" lên luyende (Supabase).
 //
 //   node dang_de.mjs --de "<thư mục dự án>/08 CHỜ ĐĂNG WEB/de-dau-vao.json" \   (đề Tầng 3 tang3-tuan-n-…: không cần --mo, --dong)
+//                                                                              (Cốt lõi cot-loi-tuan-n-<môn>: cũng không cần)
 //     --mo 2026-12-09T19:45+07:00 --dong 2026-12-09T21:15+07:00 [--ma-phong 1234] [--loai dau_vao] [--tuan 0] [--do-tin-cay 1]
 //     [--doi-gio] [--doi-tieu-de]
 //
@@ -53,15 +54,28 @@ const moc = (s, ten) => { const t = Date.parse(s); if (isNaN(t) || !/[+-]\d\d:?\
     thamSo.dong = thamSo.dong || "2027-07-31T23:59:00+07:00";
   }
 }
+// Cốt lõi (QĐ-094, QĐ-103): mã cot-loi-tuan-n-<môn>, môn là toan, tieng-anh, tieng-viet, khoa-hoc, ls-dl (S4 chỉ tính đúng dạng này).
+// Mở 08:00 thứ Sáu tuần n (tuần 1 = 18/12/2026; từ tuần 8 lùi hai tuần nghỉ Tết như noi_bo.ld_mo_tuan), mở tới 31/07/2027,
+// làm lại nhiều lần (migration 20261219210001). Ba bài cũ mã cot-loi-tuan-n (không có môn) đã đóng theo QĐ-103 Q4.
+const MON_COT_LOI = ["toan", "tieng-anh", "tieng-viet", "khoa-hoc", "ls-dl"];
+const laCotLoi = new RegExp(`^cot-loi-tuan-[1-9]\\d*-(${MON_COT_LOI.join("|")})$`).test(ma);
+if (/^cot-loi-/.test(ma) && !laCotLoi)
+  dung(`mã ${ma} chưa đúng dạng cot-loi-tuan-n-<môn> (môn: ${MON_COT_LOI.join(", ")}). Ba bài cũ cot-loi-tuan-n đã đóng (QĐ-103), không đăng lại.`);
+if (laCotLoi) {
+  const n = Number(ma.match(/^cot-loi-tuan-(\d+)-/)[1]);
+  if (!thamSo.mo && !de.moDe) thamSo.mo = new Date(Date.UTC(2026, 11, 18, 1) + ((n - 1) * 7 + (n >= 8 ? 14 : 0)) * 86400000).toISOString();
+  if (!thamSo.dong && !de.dongDe) thamSo.dong = "2027-07-31T23:59:00+07:00";
+}
 // Giờ mở, giờ đóng: lấy từ lệnh (--mo, --dong) nếu có, không thì từ tệp đề ("moDe", "dongDe").
 if (!thamSo.mo && !de.moDe) dung("thiếu giờ mở: ghi --mo hoặc \"moDe\" trong tệp đề.");
 if (!thamSo.dong && !de.dongDe) dung("thiếu giờ đóng: ghi --dong hoặc \"dongDe\" trong tệp đề.");
 const mo = moc(thamSo.mo || de.moDe, "mo"), dong = moc(thamSo.dong || de.dongDe, "dong");
 const phutAnh = Number((de.phan || []).slice(-1)[0]?.phutNopAnh) || 0;
 if (dong <= mo) dung("--dong phải sau --mo.");
-// Bài tự kiểm Phần B của CỐT LÕI TUẦN n (QĐ-063): mã cot-loi-tuan-n, "khongBamGio": true, không bấm giờ.
+// Bài Cốt lõi (loại tu_kiem): "khongBamGio": true, không bấm giờ, số câu tuỳ phiên Cốt lõi (QĐ-103 Q1, bỏ luật 10 câu của QĐ-063).
 // Phần nào không ghi "phut" thì lấy trọn khoảng mở đề; mọi câu phải để máy chấm (không câu "tuluan"), bạn xem đáp án ngay khi nộp.
-const laTuKiem = thamSo.loai ? thamSo.loai === "tu_kiem" : /^cot-loi-tuan-\d+$/.test(ma);
+const laTuKiem = thamSo.loai ? thamSo.loai === "tu_kiem" : laCotLoi;
+if (laTuKiem && !laCotLoi) dung(`bài tự kiểm (tu_kiem) phải có mã cot-loi-tuan-n-<môn> (môn: ${MON_COT_LOI.join(", ")}); mã ${ma} chưa đúng dạng.`);
 if (laTuKiem) {
   if (de.khongBamGio !== true) dung(`đề tự kiểm ${ma} phải ghi "khongBamGio": true ở gốc tệp đề.`);
   const cuaSo = Math.floor((Date.parse(dong) - Date.parse(mo)) / 60000);
@@ -70,9 +84,12 @@ if (laTuKiem) {
     if (p.phut === undefined) p.phut = cuaSo;
     for (const m of p.muc || []) if (m.loai === "tuluan") dung(`đề tự kiểm ${ma}: câu ${m.id} là "tuluan"; bài tự kiểm chỉ có câu máy chấm (chon, dien, viet).`);
   }
-  const soCauTk = (de.phan || []).reduce((s, p) => s + (p.muc || []).filter((m) => m.loai !== "doan").length, 0);
-  if (soCauTk !== 10) console.warn(`LƯU Ý: đề tự kiểm ${ma} có ${soCauTk} câu (QĐ-063 ghi 10 câu).`);
-} else if (de.khongBamGio) dung(`chỉ đề tự kiểm (mã cot-loi-tuan-n) mới được ghi "khongBamGio".`);
+  // Làm lại thì đảo thứ tự câu (lần 1 giữ thứ tự gốc; trang thi xếp theo mã riêng của bạn và số lần, xem thi.html xepCau).
+  // Câu trả lời lưu theo mã câu; nếu tệp đề bật "xaoPhuongAn" thì lựa chọn vẫn lưu theo số gốc của phương án, nên máy chấm không đổi.
+  // Muốn giữ thứ tự câu khi làm lại thì tệp đề ghi "xaoCau": false.
+  if (de.xaoCau === undefined) de.xaoCau = true;
+} else if (de.khongBamGio) dung(`chỉ bài Cốt lõi (mã cot-loi-tuan-n-<môn>) mới được ghi "khongBamGio".`);
+else if (de.xaoCau) dung(`chỉ bài Cốt lõi (mã cot-loi-tuan-n-<môn>) mới được ghi "xaoCau".`);
 const tongPhut = (de.phan || []).reduce((s, p) => s + Number(p.phut || 0), 0) + phutAnh;
 if ((Date.parse(dong) - Date.parse(mo)) / 60000 < tongPhut) console.warn(`LƯU Ý: khoảng mở đề ngắn hơn tổng thời gian các phần (${tongPhut} phút).`);
 const loai = thamSo.loai || (laTuKiem ? "tu_kiem" : ma === "dau-vao" ? "dau_vao" : /^moc-/.test(ma) ? "moc" : /^thuc-chien/.test(ma) ? "thuc_chien" : /^tang3-/.test(ma) ? "tang3" : /^bai-viet-/.test(ma) ? "bai_viet" : "de");

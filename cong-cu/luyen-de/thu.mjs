@@ -613,7 +613,7 @@ console.log("13. Theo dõi tuần và bài tự kiểm CỐT LÕI (QĐ-063, QĐ-
   kiem(bTk.length === 1 && bTk[0].loai === "tu_kiem" && bTk[0].do_tin_cay === 2 && bTk[0].tuan === 1 && Number(bTk[0].diem) === 1 && !/sau giờ/.test(bTk[0].ghi_chu || ""), "điểm vào hồ sơ: loại tu_kiem, độ tin cậy 2, tuần 1, không ghi nộp muộn", bTk);
   kiem((await mot(`select count(*)::int n from public.cau_tra_loi where bai_lam_id=$1 and ma_chu_de='TO04'`, [bTk[0].id]))[0].n === 2, "câu tự kiểm đủ nhãn chủ đề");
 
-  // 13f. dang_de.mjs với mã cot-loi-tuan-n.
+  // 13f. dang_de.mjs với mã Cốt lõi cot-loi-tuan-n-<môn> (QĐ-103): mở 08:00 thứ Sáu, đóng 31/07/2027, đảo câu khi làm lại.
   const { execFileSync } = await import("child_process"); const os = await import("os");
   const tam = fs.mkdtempSync(path.join(os.tmpdir(), "thu-tu-kiem-"));
   const chay = (d, a) => {
@@ -621,15 +621,23 @@ console.log("13. Theo dõi tuần và bài tự kiểm CỐT LÕI (QĐ-063, QĐ-
     try { return { ra: execFileSync(process.execPath, [path.join(REPO, "cong-cu/luyen-de/dang_de.mjs"), "--de", path.join(tam, d.ma + ".json"), "--thu"], { encoding: "utf8", stdio: "pipe" }) }; }
     catch (e) { return { loi: String(e.stderr || e.message) }; }
   };
-  const deTk2 = { ...deTk, ma: "cot-loi-tuan-92", moDe: "2026-12-25T06:00:00+07:00", dongDe: "2027-01-03T22:00:00+07:00" };
-  r = chay(deTk2, daTk); kiem(/loại tu_kiem, độ tin cậy 2, tuần 92/.test(r.ra || ""), "mã cot-loi-tuan-92 (bài thử) đăng thành loại tu_kiem, độ tin cậy 2, tuần 92", r);
-  const sqlTk = path.join(REPO, "supabase/.temp/dang-de-cot-loi-tuan-92.sql");
-  kiem(fs.existsSync(sqlTk) && /"phut":13920/.test(fs.readFileSync(sqlTk, "utf8")), "phần không ghi phút thì lấy trọn khoảng mở đề (13920 phút)");
+  const deTk2 = { ...deTk, ma: "cot-loi-tuan-2-toan" };
+  r = chay(deTk2, daTk); kiem(/loại tu_kiem, độ tin cậy 2, tuần 2\b/.test(r.ra || "") && /mở 2026-12-25T01:00:00.000Z, đóng 2027-07-31T16:59:00.000Z/.test(r.ra || ""),
+    "mã cot-loi-tuan-2-toan đăng thành loại tu_kiem, độ tin cậy 2, tuần 2, mở 08:00 thứ Sáu 25/12, đóng 31/07/2027", r);
+  const sqlTk = path.join(REPO, "supabase/.temp/dang-de-cot-loi-tuan-2-toan.sql");
+  const phutTk = (Date.parse("2027-07-31T16:59:00Z") - Date.parse("2026-12-25T01:00:00Z")) / 60000;
+  kiem(fs.existsSync(sqlTk) && fs.readFileSync(sqlTk, "utf8").includes(`"phut":${phutTk}`), `phần không ghi phút thì lấy trọn khoảng mở đề (${phutTk} phút)`);
+  kiem(fs.existsSync(sqlTk) && fs.readFileSync(sqlTk, "utf8").includes(`"xaoCau":true`), "bài Cốt lõi tự ghi xaoCau: true (đảo câu khi làm lại)");
   fs.rmSync(sqlTk, { force: true });
+  r = chay({ ...deTk2, ma: "cot-loi-tuan-92" }, daTk); kiem(/chưa đúng dạng cot-loi-tuan-n-<môn>/.test(r.loi || ""), "mã cũ cot-loi-tuan-n (không môn) thì dừng", r);
+  r = chay({ ...deTk2, ma: "cot-loi-tuan-3-lich-su" }, daTk); kiem(/chưa đúng dạng cot-loi-tuan-n-<môn>/.test(r.loi || ""), "môn ngoài năm môn thì dừng", r);
+  r = chay({ ...deTk2, ma: "cot-loi-tuan-8-ls-dl" }, daTk); kiem(/mở 2027-02-19T01:00:00.000Z/.test(r.ra || ""), "tuần 8 mở 08:00 thứ Sáu 19/02/2027 (lùi hai tuần Tết)", r);
+  fs.rmSync(path.join(REPO, "supabase/.temp/dang-de-cot-loi-tuan-8-ls-dl.sql"), { force: true });
+  r = chay({ ...deTk2, dongDe: "2027-01-03T22:00:00+07:00" }, daTk); kiem(/sớm hơn 2027-07-31/.test(r.loi || ""), "Cốt lõi đóng sớm hơn 31/07/2027 thì dừng", r);
   r = chay({ ...deTk2, khongBamGio: undefined }, daTk); kiem(/phải ghi "khongBamGio": true/.test(r.loi || ""), "thiếu khongBamGio thì dừng", r);
   const deTl = JSON.parse(JSON.stringify(deTk2)); deTl.phan[0].muc[1].loai = "tuluan";
   r = chay(deTl, { cau: { b1: daTk.cau.b1, b2: { ...goc, loai: "tuluan" } } }); kiem(/chỉ có câu máy chấm/.test(r.loi || ""), "câu tự luận trong bài tự kiểm thì dừng", r);
-  r = chay({ ...deTk2, ma: "tang3-tuan-2-thu-kbg", phan: [{ ...deTk2.phan[0], phut: 20 }] }, daTk); kiem(/chỉ đề tự kiểm/.test(r.loi || ""), "đề thường ghi khongBamGio thì dừng", r);
+  r = chay({ ...deTk2, ma: "tang3-tuan-2-thu-kbg", phan: [{ ...deTk2.phan[0], phut: 20 }] }, daTk); kiem(/chỉ bài Cốt lõi/.test(r.loi || ""), "đề thường ghi khongBamGio thì dừng", r);
   fs.rmSync(tam, { recursive: true, force: true });
 
   // 13g. Trang web: luyende không bấm giờ; luyennghe gắn ✚ và cữ sáng tự chọn; cổng gắn ✚ cho Trạm kiến thức mới.
