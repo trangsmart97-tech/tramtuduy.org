@@ -3,7 +3,7 @@
 //
 // Mỗi số trên hồ sơ (trang Ba mẹ xem và Hành trình) đọc từ hàm public.ld_ho_so (cùng ld_dau_vao cho Đề đầu vào).
 // Công cụ này tính lại từng số thẳng từ các bảng gốc (bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de)
-// bằng mã JavaScript riêng, không dùng hàm ld_*, rồi so từng số. Chỉ đọc: mọi câu SQL chạy trong giao dịch chỉ đọc.
+// bằng mã JavaScript riêng, không dùng hàm ld_*, rồi so từng số. Bài viết và kỹ năng viết (G9): tinh-viet.mjs. Chỉ đọc: mọi câu SQL chạy trong giao dịch chỉ đọc.
 //
 // Chạy:  node cong-cu/ho-so/doi-chieu.mjs              (đối chiếu hàm đang chạy trên web thật)
 //        node cong-cu/ho-so/doi-chieu.mjs --ban-moi    (đối chiếu bản hàm trong migration mới nhất của hồ sơ, chưa áp)
@@ -17,11 +17,14 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
+import { SQL_VIET, tinhViet, soViet } from "./tinh-viet.mjs";
 
 const DU_AN = "pqildzyhzpudfkjinhyx";
 const DAY = dirname(fileURLToPath(import.meta.url));
 const KHO = resolve(DAY, "../..");
-const MIGRATION = join(KHO, "supabase/migrations/20261218120001_ho_so_thoi_gian_thuc.sql");
+// Bản hàm mới nhất của hồ sơ (G9: thêm baiViet, kyNangViet). Bản trước: 20261218120001_ho_so_thoi_gian_thuc.sql.
+const TEN_MIG = "20261219000002_ho_so_ky_nang_viet.sql";
+const MIGRATION = join(KHO, "supabase/migrations", TEN_MIG);
 const args = new Set(process.argv.slice(2));
 const BAN_MOI = args.has("--ban-moi");
 
@@ -54,7 +57,7 @@ function chayDoc(sql) {
 // Bản hàm mới (chưa áp): lấy biểu thức sau "return (" trong migration, chạy thử bằng SQL chỉ đọc.
 // Vai chỉ đọc không được gọi các hàm noi_bo, nên thay chúng bằng đúng thân hàm (ld_ten_gon, ld_tuan_1, ld_cau_sau_cham);
 // phần sổ lỗi (soLoi) không đổi so với bản đang chạy nên bỏ qua ở chế độ này.
-function bieuThucBanMoi() {
+export function bieuThucBanMoi() {
   const s = readFileSync(MIGRATION, "utf8");
   const dau = s.indexOf("  return (\n"), cuoi = s.indexOf("  ));\nend $$;");
   if (dau < 0 || cuoi < 0) throw new Error("Không đọc được thân hàm trong " + MIGRATION);
@@ -80,7 +83,7 @@ function bieuThucBanMoi() {
   return "(" + b + ")";
 }
 
-const SQL = `
+const sqlChinh = (CO_VIET) => `
 with ds as (
   select distinct on (hs.id) hs.*, m.ma from public.hoc_sinh hs join public.ma_thi m on m.hoc_sinh_id = hs.id
   where not hs.la_mau and hs.dang_hoc order by hs.id, m.ma
@@ -96,6 +99,7 @@ select hs.ma_hs, hs.ho_ten, hs.ma,
              from public.cau_tra_loi c left join public.dap_an_de d on d.ma_de = b.ma_bai where c.bai_lam_id = b.id))), '[]')
    from public.bai_lam b where b.hoc_sinh_id = hs.id) as goc,
   (select coalesce(jsonb_object_agg(x.ma_chu_de, x.bac), '{}') from public.ld_bac_chu_de x where x.hoc_sinh_id = hs.id) as bac_goc,
+  ${CO_VIET ? SQL_VIET("hs.id") : "null"} as viet,
   to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') as luc_kiem
 from ds hs order by hs.ma_hs`;
 
@@ -216,11 +220,18 @@ function doiChieu(r) {
       if (x.length !== v[1] || x.filter((c) => c.d).length !== v[0]) ghi(`Bấm vào kỹ năng ${kn}`, `${v[0]} trên ${v[1]}`, `bài gốc cho ${x.filter((c) => c.d).length} trên ${x.length}`);
     }
   }
-  return { lech, k, coGoc };
+  // Bài viết và kỹ năng viết (G9): tính lại từ viet_bai, viet_muc, cham_tay, luot_thi; chỉ bài cô Trang đã duyệt.
+  const coViet = !!(r.viet && h.baiViet && h.kyNangViet);
+  if (coViet) lech.push(...soViet(h, tinhViet(r.viet)));
+  return { lech, k, coGoc, coViet };
 }
 
 // ---------- Chạy ----------
-const rows = chayDoc(SQL);
+// Bài thử PGlite đặt DOI_CHIEU_CHI_NHAP=1 rồi chỉ nhập bieuThucBanMoi, không chạy phần dưới. Gọi bình thường (hẹn giờ 23:00) thì chạy.
+if (!process.env.DOI_CHIEU_CHI_NHAP) {
+// Sổ kỹ năng viết (20261219000001) chưa áp trên kho thì bỏ qua phần bài viết, không làm hỏng cả lần đối chiếu.
+const CO_VIET = chayDoc("select to_regclass('public.viet_muc') is not null and to_regclass('public.viet_bai') is not null as co")[0]?.co === true;
+const rows = chayDoc(sqlChinh(CO_VIET));
 const XUAT = process.env.DOI_CHIEU_XUAT;   // chỉ để thử trang: ghi gói số của từng bạn ra tệp JSON (không có mã)
 for (const r of rows) {
   if (!BAN_MOI) r.hoso = await goiRpc("ld_ho_so", r.ma);
@@ -235,8 +246,8 @@ const tongLech = kq.reduce((s, x) => s + x.lech.length, 0);
 const dong = [];
 dong.push(`# Đối chiếu hồ sơ với bảng bài làm thật · ${lucKiem.slice(8, 10)}/${lucKiem.slice(5, 7)}/${lucKiem.slice(0, 4)}`);
 dong.push("");
-dong.push(`- Giờ kiểm: ${lucKiem.slice(11)} (giờ Việt Nam), ${BAN_MOI ? "bản hàm mới trong migration 20261218120001 (chưa áp, chạy thử chỉ đọc)" : "hàm public.ld_ho_so đang chạy trên web thật"}.`);
-dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de (đọc trong giao dịch chỉ đọc). Công cụ: \`cong-tramtuduy/cong-cu/ho-so/doi-chieu.mjs\`.`);
+dong.push(`- Giờ kiểm: ${lucKiem.slice(11)} (giờ Việt Nam), ${BAN_MOI ? `bản hàm mới trong migration ${TEN_MIG.slice(0, 14)} (chưa áp, chạy thử chỉ đọc)` : "hàm public.ld_ho_so đang chạy trên web thật"}.`);
+dong.push(`- Nguồn: Supabase dự án tramtuduy, bảng bai_lam, cau_tra_loi, cham_tay, dap_an_de, ld_bac_chu_de${CO_VIET ? ", luot_thi, viet_bai, viet_muc, viet_ky_nang" : ""} (đọc trong giao dịch chỉ đọc). Công cụ: \`cong-tramtuduy/cong-cu/ho-so/doi-chieu.mjs\`.`);
 dong.push(`- Kết quả: **${kq.length} học sinh, ${tongLech === 0 ? "khớp 100%" : tongLech + " chỗ lệch"}**.`);
 dong.push("");
 dong.push("| Học sinh | Bài | Câu | Chủ đề đã học | Chỗ lệch |");
@@ -248,6 +259,8 @@ for (const x of kq.filter((x) => x.lech.length)) {
   for (const l of x.lech) { const key = l.web + "|" + l.that; if (!gom.has(key)) gom.set(key, []); gom.get(key).push(l.cho); }
   for (const [key, cho] of gom) { const [w, t] = key.split("|"); dong.push(`| ${cho.length > 3 ? cho.slice(0, 3).join(", ") + ` và ${cho.length - 3} chỗ cùng kiểu` : cho.join(", ")} | ${w} | ${t} |`); }
 }
+if (!CO_VIET) dong.push("", "Ghi chú: kho chưa có Sổ kỹ năng viết (migration 20261219000001), nên chưa kiểm phần bài viết và kỹ năng viết.");
+else if (kq.some((x) => !x.coViet)) dong.push("", "Ghi chú: hàm hồ sơ đang chạy chưa trả baiViet, kyNangViet, nên chưa kiểm phần bài viết. Phần này kiểm được khi migration 20261219000002 đã áp.");
 if (kq.some((x) => !x.coGoc)) dong.push("", "Ghi chú: hàm đang chạy chưa trả bài gốc (baiGoc), nên chưa kiểm được phần bấm vào số để xem bài gốc. Phần này kiểm được khi migration 20261218120001 đã áp.");
 const md = dong.join("\n") + "\n";
 console.log(md);
@@ -259,3 +272,4 @@ if (!args.has("--khong-ghi")) {
   console.log("Đã ghi: " + tep);
 }
 process.exitCode = tongLech ? 1 : 0;
+}

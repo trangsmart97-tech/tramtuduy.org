@@ -153,6 +153,12 @@ tr:last-child td { border-bottom: 0; }
 td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .thanh-nho { height: 8px; background: #efedf3; border-radius: 4px; min-width: 80px; position: relative; overflow: hidden; }
 .thanh-nho span { position: absolute; inset: 0 auto 0 0; background: var(--tim); border-radius: 4px; }
+/* Kỹ năng viết (G9): ba chấm tròn cho ba bài gần nhất; Đã vững đầy, Đang tập nửa, Chưa thấy rỗng. Không màu đỏ. */
+.ba-cham { display: inline-flex; gap: 5px; vertical-align: middle; }
+.ba-cham i { width: 15px; height: 15px; border-radius: 50%; display: inline-block; border: 2px solid var(--tt-chua); background: #fff; }
+.ba-cham i.v { background: var(--tt-vung); border-color: var(--tt-vung); }
+.ba-cham i.p { background: linear-gradient(90deg, var(--tt-luyen) 50%, #fff 50%); border-color: var(--tt-luyen); }
+.loi-co-viet { background: #f6f3fb; border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
 
 /* Trạng thái chủ đề */
 .tt { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1.5px solid currentColor; white-space: nowrap; background: #fff; }

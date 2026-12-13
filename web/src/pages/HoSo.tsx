@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import {
-  BLOOM, LOAI_LOI, NHOM_MON, TEN_TT, baViec, gomTheo, ngayVN, phanTram, taiHoSo, tinhChuDe, trungVi, tuanTheoNgay,
+  BLOOM, LOAI_LOI, MUC_VIET, NHOM_MON, TEN_TT, baViec, gomTheo, ngayVN, phanTram, taiHoSo, tinhChuDe, tinhViet, trungVi, tuanTheoNgay,
   type HoSoDayDu, type KetQuaChuDe,
 } from "../lib/hoSo";
 import { CotDon, DuongDiem, ThanhDich, useGoiY } from "../components/BieuDo";
@@ -38,8 +38,47 @@ function TT({ tt }: { tt: KetQuaChuDe["tt"] }) {
   return <span className={`tt ${tt}`}><span aria-hidden>{TEN_TT[tt].ky}</span>{TEN_TT[tt].ten}</span>;
 }
 
+// Số có phần lẻ viết kiểu Việt: 8,5
+const soVN = (x: number) => String(+x.toFixed(2)).replace(".", ",");
+const viHoa = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Ba chấm tròn: mức của ba bài gần nhất (cũ trước), Đã vững đầy, Đang tập nửa, Chưa thấy rỗng.
+function BaCham({ muc }: { muc: number[] }) {
+  return <span className="ba-cham" role="img" aria-label={muc.map((m) => MUC_VIET[m]).join(", ")}>{muc.map((m, i) => <i key={i} className={m === 2 ? "v" : m === 1 ? "p" : ""} />)}</span>;
+}
+
+// Kỹ năng viết (G9, QĐ-095): trang cô và ba mẹ, lời gọi "con". Chỉ bài cô Trang đã duyệt.
+function KhoiKyNangViet({ v }: { v: ReturnType<typeof tinhViet> }) {
+  const [mo, setMo] = useState(false);
+  const moi = v.bai[0], n = v.bai.length;
+  return (
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Kỹ năng viết</h2><span className="nguon">Cô Ngọc chấm 12 kỹ năng mỗi bài, cô Trang duyệt · {n} bài đã chấm</span></div>
+      {!moi ? <p className="nho">Chưa có bài viết nào cô đã chấm và duyệt. Khi cô duyệt bài viết đầu tiên của con, kết quả hiện ở đây.</p> : <>
+        <div className="chi-so">
+          <div className="o"><div className="ten">Kỹ năng viết đã vững</div><div className="gt">{v.vung} trên 12</div><div className="them">vững khi hai bài gần nhất đều vững</div></div>
+          <div className="o"><div className="ten">Bài gần nhất</div><div className="gt">{soVN(moi.diem)} trên 12</div><div className="them">điểm · {ngayVN(moi.ngay)}</div></div>
+          <div className="o"><div className="ten">Có dàn ý</div><div className="gt">{v.bai.filter((b) => b.danY).length} trên {n}</div><div className="them">bài</div></div>
+          <div className="o"><div className="ten">Có tự soát, tự sửa</div><div className="gt">{v.bai.filter((b) => b.tuSoat).length} trên {n}</div><div className="them">bài</div></div>
+        </div>
+        {(moi.totCon || moi.tiepCon) && <div className="loi-co-viet"><strong>Lời cô Ngọc:</strong> {moi.totCon ? viHoa(moi.totCon) + " " : ""}{moi.tiepCon ? (/^[a-zà-ỹđ]/.test(moi.tiepCon) ? `Tuần tới, ${moi.tiepCon}` : moi.tiepCon) : ""}</div>}
+        <button className="nut-bang" onClick={() => setMo(!mo)}>{mo ? "Ẩn từng kỹ năng" : "Xem từng kỹ năng"}</button>
+        {mo && <div className="bang-bao"><table>
+          <thead><tr><th>Kỹ năng</th><th>Ba bài gần nhất</th><th>Mức</th></tr></thead>
+          <tbody>{v.kn.map((k) => (
+            <tr key={k.ma}><td><strong>{k.ten}</strong><div className="rat-nho">{k.nhom}</div></td><td><BaCham muc={k.muc} /></td>
+              <td><span className={`tt ${k.tt === "vung" ? "vung" : k.tt === "tap" ? "luyen" : "chua"}`}>{k.tt === "vung" ? "Đã vững" : k.tt === "tap" ? "Đang tập" : "Chưa thấy"}</span></td></tr>
+          ))}</tbody>
+        </table>
+          <p className="rat-nho" style={{ marginTop: 8 }}>Chấm đầy: Đã vững · nửa chấm: Đang tập · chấm rỗng: Chưa thấy. Chấm bên phải là bài mới nhất.</p></div>}
+      </>}
+    </div></section>
+  );
+}
+
 function HoSoView({ d }: { d: HoSoDayDu }) {
   const { hs, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet } = d;
+  const kv = useMemo(() => tinhViet(baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang), [baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang]);
   const tuanNay = tuanTheoNgay(ngayXet);
   const [bang, setBang] = useState<Record<string, boolean>>({});
   const doi = (k: string) => setBang((b) => ({ ...b, [k]: !b[k] }));
@@ -99,7 +138,15 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       }),
     };
   };
-  const viet = tieuChi("bai_viet"), toan = tieuChi("loi_giai");
+  const toan = tieuChi("loi_giai");
+  // Bài viết đoạn: chỉ bài cô Trang đã duyệt, năm phần đổi về thang 12 (G9). Hồ sơ mẫu chưa có Sổ kỹ năng viết thì giữ cách cũ.
+  const viet = kv.bai.length || !hs.la_mau ? {
+    bais: kv.bai, dong: (kv.bai[0]?.phan ?? []).map(([t, , toi]) => {
+      const xs = kv.bai.map((b) => b.phan.find((p) => p[0] === t)).filter((p): p is [string, number, number] => !!p);
+      const dd = xs.reduce((s, p) => s + p[1], 0), td = xs.reduce((s, p) => s + p[2], 0), m = kv.bai[0].phan.find((p) => p[0] === t)!;
+      return { t, tb: phanTram(dd, td), d: +dd.toFixed(1), td: +td.toFixed(1), toi, moi: { muc: `${soVN(m[1])} trên ${soVN(m[2])}`, diem_hong: null as string | null } };
+    }),
+  } : tieuChi("bai_viet");
 
   const coMat = chuyenCan.filter((c) => c.co_mat).length;
   const tuongTac = chuyenCan.filter((c) => c.tuong_tac);
@@ -236,6 +283,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <PhanLuyenNghe hsId={hs.id} />
+
+      <KhoiKyNangViet v={kv} />
 
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Bài viết và lời giải Toán</h2><span className="nguon">Cô Nguyên chấm theo khung barem của trạm</span></div>

@@ -383,6 +383,20 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
 .buoc-tiep{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
 .buoc-tiep li{display:grid;grid-template-columns:170px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--vien)}
 .xem-them{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+/* Kỹ năng viết (G9): ba chấm tròn cho ba bài gần nhất; đầy Đã vững, nửa Đang tập, rỗng Chưa thấy. Không %, không đỏ. */
+.ba-cham{display:inline-flex;gap:5px;flex:none}
+.ba-cham i{width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--b2)}
+.ba-cham i.v{background:var(--b3);box-shadow:none}
+.ba-cham i.p{background:linear-gradient(90deg,var(--b2) 50%,#fff 50%);box-shadow:inset 0 0 0 2px var(--b2)}
+.kv-dong{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--vien)}
+.kv-dong b{font-weight:600}.kv-dong small{display:block;font-size:13.5px;color:var(--nhat)}
+.kv-dong .muc{font-size:14.5px;color:var(--cham);min-width:76px;text-align:right}
+.kv-so{font-size:30px;font-weight:700;line-height:1.1}
+.bai-viet{padding:10px 0;border-top:1px solid var(--vien)}
+.bai-viet .phan5{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14.5px;color:var(--nhat);margin-top:4px}
+.kv-chu-giai{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--nhat);margin-top:10px}
+.kv-chu-giai span{display:inline-flex;align-items:center;gap:6px}
+details.kv-mo summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--cham)}
 /* Màn "Đôi tai của bạn" (Luyện nghe, ln_doi_tai) */
 .nghe-hai{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
 .nghe-hai .khoi{margin-bottom:0}
@@ -619,11 +633,11 @@ function sangHanhTrinh(){ var q = new URLSearchParams(location.search); q.delete
 function ve(){
   if (THAT && AI === 'con' && MAN === 'ho-so') { sangHanhTrinh(); return; }
   if (MAN === 'noi') { app.innerHTML = veNoi(); gan(); return; }
-  var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe }[MAN] || veHoSo;
+  var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe, viet:veViet }[MAN] || veHoSo;
   var dau = MAN === 'ho-so'
     ? '<div class="dau-hs"><div><h1>' + T('Hồ sơ học tập của ' + AN + '', 'Hồ sơ học tập của ' + AN + '') + '</h1><p class="phu">' + (TUAN < 1 ? 'Trước tuần 1' : 'Tuần ' + TUAN) + ' · ' + NGAY_NAY + ' · chỉ so ' + AN + ' với chính ' + AN + '</p></div>' +
       '<div class="chon-ai" role="group" aria-label="Ai đang xem" data-diem="B0" data-ten="Chọn người xem: ' + AN + ' hay ba mẹ"><button data-ai="con" aria-pressed="' + (AI === 'con') + '">' + AN + ' xem</button><button data-ai="ba-me" aria-pressed="' + (AI === 'ba-me') + '">Ba mẹ xem</button></div></div>'
-    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN) }[MAN] + '</h1></div>';
+    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết' }[MAN] + '</h1></div>';
   app.innerHTML = dau + '<main class="than" id="khoi-' + MAN + '">' + f() + '</main>';
   gan();
 }
@@ -706,6 +720,7 @@ function veHoSo(){
       DV.mon.map(function(m){ return '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--vien)"><b style="min-width:150px">' + esc(m.mon) + '</b>' + cham(m.dung, m.tong) + '<span style="min-width:120px;text-align:right">' + m.dung + ' trên ' + m.tong + ' câu</span></div>'; }).join('') +
       (DV.choCham ? '<p class="nho" style="margin:10px 0 0">Còn ' + DV.choCham + ' câu tự luận cô đang chấm; chấm xong, số ở đây tự cập nhật.</p>' : '') +
       '<p class="nho" style="margin:8px 0 0">Cô dùng kết quả này để chọn chỗ cần củng cố cho ' + T('bạn', esc(AN)) + ' trong những tuần đầu.</p></section>' : '') +
+    (VIET.nop ? veViet() : '') +
     (NGHE && NGHE.soBai ? '<nav class="xem-them" aria-label="Xem thêm"><button data-man="nghe"><b>Đôi tai của bạn</b><span>' + NGHE.soBai + ' bài nghe</span></button></nav>' : '');
 
   var chao = '<section class="chao" data-diem="B1" data-ten="Câu tóm tắt đầu trang">' +
@@ -773,10 +788,65 @@ function veHoSo(){
     '<button data-man="so"><b>Sổ lỗi</b><span>' + SO_LOI.length + ' câu · đã sửa ' + sua + '</span></button>' +
     '<button data-man="ky"><b>Kỹ năng làm bài</b><span>10 kỹ năng</span></button>' +
     '<button data-man="chu-de" data-loc="tat"><b>Từng chủ đề</b><span>' + n + ' chủ đề đã học</span></button>' +
-    '<button data-man="nghe"><b>Đôi tai của bạn</b><span>' + (NGHE && NGHE.soBai ? NGHE.soBai + ' bài nghe' : 'Luyện nghe') + '</span></button></nav>';
+    '<button data-man="nghe"><b>Đôi tai của bạn</b><span>' + (NGHE && NGHE.soBai ? NGHE.soBai + ' bài nghe' : 'Luyện nghe') + '</span></button>' +
+    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button></nav>';
 
-  if (AI === 'ba-me') return chao + mocBaMe() + dat + dau + go + phanBaMe() + tiep;
+  if (AI === 'ba-me') return chao + mocBaMe() + dat + dau + go + veViet() + phanBaMe() + tiep;
   return chao + dat + dau + go + tiep + xemThem;
+}
+
+/* ---------- Kỹ năng viết (G9, QĐ-095; cô Trang duyệt 13/12) ----------
+   Số thật: ld_ho_so → THAT.baiViet, THAT.kyNangViet, chỉ bài cô Trang đã duyệt; mỗi bài lấy lần chốt (cô Nguyên đọc lại nếu có).
+   Một kỹ năng Đã vững khi hai bài gần nhất đều Đã vững; ba chấm tròn là ba bài gần nhất (chấm phải là bài mới nhất).
+   Bạn xem: lời Kiên gọi "bạn". Ba mẹ xem: lời cô gọi "con" (totCon, tiepCon). Không %, không màu đỏ.
+   Khách: bản mẫu bạn An, ba bài viết đã chấm (tuần 3 đến tuần 5). */
+var VIET = THAT ? THAT.baiViet : { nop:3, cham:3, bai:[
+  { id:'mau3', ten:'Tiếng Việt tuần 5, bài viết', ngay:'2027-01-14', kieu:'y_kien', danY:true, tuSoat:true, kipGio:true, diem:9, toi:12,
+    phan:[['Đúng đề',1.5,1.5],['Nội dung',2.5,4],['Tổ chức đoạn',1.5,1.5],['Diễn đạt',2,2.5],['Sáng tạo',1.5,2.5]],
+    tot:'bạn nêu ý kiến rõ ngay câu đầu.', tiep:'mỗi dẫn chứng thêm một kết quả thấy được, như "bác cười thật tươi".',
+    totCon:'con nêu ý kiến rõ ngay câu đầu.', tiepCon:'mỗi dẫn chứng con thêm một kết quả thấy được, như "bác cười thật tươi".' },
+  { id:'mau2', ten:'Tiếng Việt tuần 4, bài viết', ngay:'2027-01-07', kieu:'y_kien', danY:true, tuSoat:false, kipGio:true, diem:8, toi:12,
+    phan:[['Đúng đề',1.5,1.5],['Nội dung',2.5,4],['Tổ chức đoạn',1.5,1.5],['Diễn đạt',1.5,2.5],['Sáng tạo',1,2.5]], tot:null, tiep:null, totCon:null, tiepCon:null },
+  { id:'mau1', ten:'Tiếng Việt tuần 3, bài viết', ngay:'2026-12-31', kieu:'y_kien', danY:true, tuSoat:false, kipGio:true, diem:6.5, toi:12,
+    phan:[['Đúng đề',1,1.5],['Nội dung',2,4],['Tổ chức đoạn',1,1.5],['Diễn đạt',1.5,2.5],['Sáng tạo',1,2.5]], tot:null, tiep:null, totCon:null, tiepCon:null }] };
+var KNV = THAT ? THAT.kyNangViet : { vung:7, tong:12, kn:[
+  ['V1','Đúng kiểu đoạn, đúng đề tài, đủ ý gợi ý','Đúng đề',[2,2,2]], ['V2','Đúng độ dài, một đoạn liền','Đúng đề',[1,2,2]],
+  ['V3','Ý kiến rõ ngay câu mở','Nội dung',[2,2,2]], ['V4','Hai lý do khác nhau','Nội dung',[1,1,1]],
+  ['V5','Dẫn chứng cụ thể ngay sau lý do','Nội dung',[0,1,1]], ['V6','Có mở, triển khai, kết','Tổ chức đoạn',[2,2,2]],
+  ['V7','Từ nối giữa các câu','Tổ chức đoạn',[1,2,2]], ['V8','Câu trọn vẹn, đúng ngữ pháp','Diễn đạt',[2,2,2]],
+  ['V9','Dùng từ đúng nghĩa, không lặp từ','Diễn đạt',[1,1,1]], ['V10','Chính tả và dấu câu','Diễn đạt',[1,2,2]],
+  ['V11','Hình ảnh: so sánh, nhân hoá, tả bằng giác quan','Sáng tạo',[0,0,1]], ['V12','Ý riêng, liên hệ bản thân','Sáng tạo',[0,1,1]]
+].map(function(x){ var m = x[3], a = m[m.length - 1], b = m[m.length - 2]; return { ma:x[0], ten:x[1], nhom:x[2], muc:m, tt: a === 2 && b === 2 ? 'vung' : a === 0 ? 'chua' : 'tap' }; }) };
+var MUC_VIET = ['Chưa thấy', 'Đang tập', 'Đã vững'], TT_VIET = { vung:'Đã vững', tap:'Đang tập', chua:'Chưa thấy' };
+function soVN(x){ return String(Math.round(x * 100) / 100).replace('.', ','); }
+function baCham(muc){ return '<span class="ba-cham" role="img" aria-label="' + muc.map(function(m){ return MUC_VIET[m]; }).join(', ') + '">' +
+  muc.map(function(m){ return '<i class="' + (m === 2 ? 'v' : m === 1 ? 'p' : '') + '"></i>'; }).join('') + '</span>'; }
+function hoaDau(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+function boCham(s){ return String(s || '').replace(/[.。]\s*$/, ''); }
+function veViet(){
+  var bai = VIET.bai || [], moi = bai[0], n = bai.length, kn = KNV.kn || [];
+  if (!n) return '<section class="khoi" id="khoi-viet" data-diem="V1" data-ten="Kỹ năng viết"><h2>Kỹ năng viết</h2><p class="ghi">' +
+    (VIET.nop ? T('Cô đang chấm bài viết của bạn. Chấm xong, cô Trang duyệt, mỗi kỹ năng hiện ở đây.', 'Cô đang chấm bài viết của ' + esc(AN) + '. Chấm xong và được cô Trang duyệt, kết quả hiện ở đây.')
+      : T('Bạn chưa có bài viết nào. Nộp bài viết đầu tiên, cô chấm 12 kỹ năng và ghi ở đây.', esc(AN) + ' chưa có bài viết nào. Mỗi bài viết, cô chấm 12 kỹ năng và ghi ở đây.')) + '</p></section>';
+  var dem = function(f){ return bai.filter(function(b){ return b[f]; }).length; };
+  var loi = AI === 'ba-me'
+    ? ((moi.totCon || moi.tiepCon) ? '<div class="loi-co" style="margin-top:12px;display:block"><b>Lời cô Ngọc:</b> ' + esc(moi.totCon ? hoaDau(moi.totCon) + ' ' : '') +
+        esc(moi.tiepCon ? (/^[a-zà-ỹđ]/.test(moi.tiepCon) ? 'Tuần tới, ' + moi.tiepCon : moi.tiepCon) : '') + '</div>' : '')
+    : '<div class="loi-co" style="margin-top:12px"><img src="img/ong.webp" alt="" style="width:52px;height:auto"><div><b>Kiên:</b> ' +
+        (KNV.vung ? 'Bạn đã vững <b>' + KNV.vung + ' trên 12</b> kỹ năng viết rồi đó!' : 'Bạn đã có <b>' + n + ' bài viết</b> được cô chấm. Hai bài liền nhau cùng vững là kỹ năng ấy thành Đã vững.') +
+        (moi.tiep ? ' Tuần này ' + (/^bạn\b/.test(moi.tiep) ? '' : 'bạn thử: ') + esc(boCham(moi.tiep)) + ' nhé.' : ' Kiên khuyến khích bạn viết trọn bài tiếp theo nhé!') + '</div></div>';
+  var dong = kn.map(function(k){ return '<div class="kv-dong"><span><b>' + esc(k.ten) + '</b><small>' + esc(k.nhom) + '</small></span>' + baCham(k.muc) +
+    '<span class="muc">' + TT_VIET[k.tt] + '</span></div>'; }).join('');
+  var bang = '<p class="ghi" style="margin-top:10px">Ba chấm tròn là ba bài gần nhất, chấm bên phải là bài mới nhất. Một kỹ năng thành Đã vững khi hai bài gần nhất đều vững.</p>' + dong +
+    '<div class="kv-chu-giai"><span>' + baCham([2]) + 'Đã vững</span><span>' + baCham([1]) + 'Đang tập</span><span>' + baCham([0]) + 'Chưa thấy</span></div>';
+  var dsBai = bai.slice(0, 6).map(function(b){ return '<div class="bai-viet"><b>' + esc(b.ten || 'Bài viết') + '</b> · ' + ngayVN(b.ngay) + ' · <b>' + soVN(b.diem) + ' trên 12</b> điểm' +
+    '<div class="phan5">' + (b.phan || []).map(function(p){ return '<span>' + esc(p[0]) + ' ' + soVN(p[1]) + ' trên ' + soVN(p[2]) + '</span>'; }).join('') + '</div></div>'; }).join('');
+  return '<section class="khoi" id="khoi-viet" data-diem="V1" data-ten="Kỹ năng viết"><h2>Kỹ năng viết<small>' + n + ' bài đã chấm' + (VIET.nop > n ? ' · ' + (VIET.nop - n) + ' bài cô đang chấm' : '') + '</small></h2>' +
+    '<div class="kv-so">' + KNV.vung + ' trên 12</div><p class="ghi">kỹ năng viết ' + T('bạn', esc(AN)) + ' đã vững</p>' +
+    (AI === 'ba-me' ? '<p style="margin:10px 0 4px">Bài gần nhất: <b>' + soVN(moi.diem) + ' trên 12 điểm</b> theo khung barem của trạm.</p>' +
+      '<p style="margin:0">Thói quen làm bài: có dàn ý <b>' + dem('danY') + ' trên ' + n + '</b> bài · kịp giờ <b>' + dem('kipGio') + ' trên ' + n + '</b> · có tự soát <b>' + dem('tuSoat') + ' trên ' + n + '</b>.</p>' : '') +
+    loi + (AI === 'ba-me' ? '<details class="kv-mo"><summary>Xem từng kỹ năng</summary>' + bang + '</details>' : bang) + '</section>' +
+    '<section class="khoi" id="khoi-bai-viet" data-diem="V2" data-ten="Các bài viết đã chấm"><h2>Các bài viết đã chấm<small>năm phần điểm, thang 12</small></h2>' + dsBai + '</section>';
 }
 
 /* ---------- Đôi tai của bạn (Luyện nghe, cô Trang duyệt 08/12) ----------
@@ -1146,7 +1216,7 @@ function moO(diem, ten){
   document.getElementById('luu-gop').onclick = function(){ ghiGop(diem, ten, ta.value.trim()); };
   var x = document.getElementById('xoa-gop'); if (x) x.onclick = function(){ ghiGop(diem, ten, ''); };
 }
-function tenMan(){ return P ? P.tieuDe : ({ noi:'Cuối Soi lại', 'ho-so': AI === 'ba-me' ? 'Hồ sơ · ba mẹ xem' : 'Hồ sơ · ' + AN + ' xem', 'chu-de':'Từng chủ đề', ky:'Kỹ năng', so:'Sổ lỗi', nghe:'Đôi tai' }[MAN] || MAN); }
+function tenMan(){ return P ? P.tieuDe : ({ noi:'Cuối Soi lại', 'ho-so': AI === 'ba-me' ? 'Hồ sơ · ba mẹ xem' : 'Hồ sơ · ' + AN + ' xem', 'chu-de':'Từng chủ đề', ky:'Kỹ năng', so:'Sổ lỗi', nghe:'Đôi tai', viet:'Kỹ năng viết' }[MAN] || MAN); }
 function ghiGop(diem, ten, loi){
   var d = new Date(), luc = d.getDate() + '/' + (d.getMonth() + 1) + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
   var ban = { diem:diem, ten:ten, man:tenMan(), loi:loi, luc:luc, xong:false };

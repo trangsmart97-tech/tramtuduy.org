@@ -5,12 +5,18 @@ export type ChuDe = { ma: string; ten_tre: string; nhom_mon: string; tuan: numbe
 export type KyNang = { ma: string; ten: string; loi_cho_tre: string | null };
 export type BaiLam = { id: string; hoc_sinh_id: string; loai: string; ma_bai: string; ten_bai: string | null; ngay: string; tuan: number | null; do_tin_cay: number; diem: number | null; diem_toi_da: number | null; thoi_gian_phut: number | null;
   // Tầng 3 làm lại nhiều lần (05/12/2026): diem là lần đầu; các lần sau ghi ở đây.
-  so_lan?: number | null; diem_tot_nhat?: number | null; cac_lan?: { lan: number; luc: number; diem: number; toiDa: number; dungSai: Record<string, boolean | null> }[] | null };
+  so_lan?: number | null; diem_tot_nhat?: number | null; cac_lan?: { lan: number; luc: number; diem: number; toiDa: number; dungSai: Record<string, boolean | null> }[] | null;
+  tao_luc?: string; duyet_luc?: string | null };
 export type Cau = { id: string; bai_lam_id: string; ma_cau: string; nhom_mon: string; ma_chu_de: string | null; ma_ky_nang: string | null; bloom: string | null; dung: boolean | null; diem: number | null; diem_toi_da: number | null; loai_loi: string | null; giay: number | null };
 export type ChamTay = { id: string; bai_lam_id: string; ma_cau: string; tieu_chi: string; muc: string | null; diem: number | null; diem_toi_da: number | null; nhan_xet: string | null; diem_hong: string | null };
 export type ChuyenCan = { id: string; hoc_sinh_id: string; ngay: string; buoi: string | null; co_mat: boolean; tuong_tac: number | null; ghi_chu: string | null };
 export type GhiChuCoach = { id: string; hoc_sinh_id: string; ngay: string; van_de: string; ke_hoach: string | null; chia_se_phu_huynh: boolean };
 export type BaoCao = { id: string; hoc_sinh_id: string; tuan: number; tu_ngay: string | null; den_ngay: string | null; noi_dung: Record<string, unknown>; trang_thai: string };
+// Sổ kỹ năng viết (QĐ-095, migration 20261219000001): lần chấm (cham = cô Ngọc, doc_lai = cô Nguyên đọc lại), mức 0/1/2 từng kỹ năng.
+export type VietBai = { bai_lam_id: string; lan: "cham" | "doc_lai"; ma_cau: string; kieu: string; lac_de: boolean; dan_y: boolean; tu_soat: boolean;
+  nhan_xet_tot: string | null; nhan_xet_tiep: string | null; tot_ma: string | null; tiep_ma: string | null };
+export type VietMuc = { bai_lam_id: string; lan: string; ma_kn: string; muc: number };
+export type VietKyNang = { ma: string; kieu: string; thu_tu: number; nhom: string; ten_nhom: string; ten: string; tot_con: string; tiep_con: string };
 export type NhanSu = { email: string; ho_ten: string; vai: string; mo_ta_vai: string | null; quan_tri: boolean; thu_tu: number };
 
 export const NHOM_MON = ["Toán", "Tiếng Anh", "Tiếng Việt", "Khoa học", "Lịch sử và Địa lý"] as const;
@@ -105,6 +111,7 @@ export const homNayVN = () => new Date(Date.now() + 7 * 3600000).toISOString().s
 export type HoSoDayDu = {
   hs: HocSinh; chuDe: ChuDe[]; kyNang: KyNang[]; baiLam: BaiLam[]; cau: Cau[]; chamTay: ChamTay[];
   chuyenCan: ChuyenCan[]; coach: GhiChuCoach[]; baoCao: BaoCao[]; ngayXet: string;
+  vietBai: VietBai[]; vietMuc: VietMuc[]; vietKyNang: VietKyNang[];
 };
 
 async function layHet<T>(q: () => any): Promise<T[]> {
@@ -132,7 +139,10 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
     layHet<BaoCao>(() => sb.from("bao_cao_tuan").select("*").eq("hoc_sinh_id", hsId).order("tuan", { ascending: false })),
   ]);
   const ids = baiLam.map((b) => b.id);
-  const cau: Cau[] = []; const chamTay: ChamTay[] = [];
+  const cau: Cau[] = []; const chamTay: ChamTay[] = []; const vietBai: VietBai[] = []; const vietMuc: VietMuc[] = [];
+  // Sổ kỹ năng viết: kho chưa có hai bảng này (trước khi chạy migration 20261219000001) thì để trống, không chặn hồ sơ.
+  const coViet = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
+  const vietKyNang = await coViet(layHet<VietKyNang>(() => sb.from("viet_ky_nang").select("*").order("thu_tu")));
   for (let i = 0; i < ids.length; i += 150) {
     const phan = ids.slice(i, i + 150);
     const [c, t] = await Promise.all([
@@ -140,9 +150,68 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
       layHet<ChamTay>(() => sb.from("cham_tay").select("*").in("bai_lam_id", phan)),
     ]);
     cau.push(...c); chamTay.push(...t);
+    // Chỉ cần bài cô Trang đã duyệt (hồ sơ chỉ hiện bài đã duyệt)
+    const duyet = phan.filter((id) => baiLam.find((b) => b.id === id)?.duyet_luc);
+    if (duyet.length && vietKyNang.length) {
+      const [v, m] = await Promise.all([
+        coViet(layHet<VietBai>(() => sb.from("viet_bai").select("*").in("bai_lam_id", duyet))),
+        coViet(layHet<VietMuc>(() => sb.from("viet_muc").select("*").in("bai_lam_id", duyet))),
+      ]);
+      vietBai.push(...v); vietMuc.push(...m);
+    }
   }
   const ngayXet = (hs as HocSinh).la_mau ? NGAY_XET_MAU : homNayVN();
-  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet };
+  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang };
+}
+
+// ---------- Kỹ năng viết trên hồ sơ (G9, cô Trang duyệt 13/12/2026) ----------
+// Cùng luật với khối baiViet, kyNangViet của hàm ld_ho_so (migration 20261219000002) và cong-cu/ho-so/tinh-viet.mjs:
+// chỉ bài cô Trang đã duyệt; mỗi bài lấy lần chốt (đọc lại nếu có, không thì lần chấm); điểm năm phần đổi về thang 12, tròn 0,5;
+// mỗi kỹ năng: mức của ba bài gần nhất; Đã vững khi hai bài gần nhất đều Đã vững; Chưa thấy khi bài gần nhất Chưa thấy; còn lại Đang tập.
+export const MUC_VIET = ["Chưa thấy", "Đang tập", "Đã vững"] as const;
+export type BaiVietHS = { id: string; ten: string | null; ngay: string; kieu: string; lacDe: boolean; danY: boolean; tuSoat: boolean;
+  diem: number; phan: [string, number, number][]; totCon: string | null; tiepCon: string | null; dangTap: string | null };
+export type KyNangVietHS = { ma: string; ten: string; nhom: string; muc: number[]; tt: "vung" | "tap" | "chua" };
+const HOA = "A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ";
+const DUNG_SAU = `(?![a-zA-Z])(?! (bè|[${HOA}]))`;
+// Câu cô tự gõ (không lấy từ kho): đổi chữ "bạn" xưng hô thành "con"; giữ "bạn bè" và "bạn Lan".
+export const sangCon = (s: string | null) => s ? s.replace(new RegExp("bạn" + DUNG_SAU, "g"), "con").replace(new RegExp("Bạn" + DUNG_SAU, "g"), "Con") : null;
+const tron05 = (x: number) => Math.round(x * 2 + 1e-9) / 2;
+
+export function tinhViet(baiLam: BaiLam[], chamTay: ChamTay[], vietBai: VietBai[], vietMuc: VietMuc[], dm: VietKyNang[]) {
+  const chot = new Map<string, VietBai>();
+  for (const v of vietBai) {
+    const b = baiLam.find((x) => x.id === v.bai_lam_id);
+    if (!b?.duyet_luc) continue;
+    if (!chot.has(b.id) || v.lan === "doc_lai") chot.set(b.id, v);
+  }
+  const bais = baiLam.filter((b) => chot.has(b.id))
+    .sort((a, b) => b.ngay.localeCompare(a.ngay) || (b.tao_luc ?? "").localeCompare(a.tao_luc ?? "") || b.id.localeCompare(a.id));
+  const thuTu = (ten: string) => Math.min(...dm.filter((k) => k.ten_nhom === ten).map((k) => k.thu_tu), 1e9);
+  const kho = (ma: string | null, kieu: string, cot: "tot_con" | "tiep_con") => (ma && dm.find((k) => k.ma === ma && (k.kieu === "chung" || k.kieu === kieu))?.[cot]) || null;
+  const bai: BaiVietHS[] = bais.map((b) => {
+    const v = chot.get(b.id)!;
+    const ct = chamTay.filter((c) => c.bai_lam_id === b.id && c.ma_cau === v.ma_cau);
+    const toi = ct.reduce((s, c) => s + Number(c.diem_toi_da ?? 0), 0);
+    const phan = ct.slice().sort((x, y) => thuTu(x.tieu_chi) - thuTu(y.tieu_chi) || (x.tieu_chi < y.tieu_chi ? -1 : 1))
+      .map((c) => [c.tieu_chi, toi ? tron05(Number(c.diem ?? 0) * 12 / toi) : 0, toi ? tron05(Number(c.diem_toi_da ?? 0) * 12 / toi) : 0] as [string, number, number]);
+    return { id: b.id, ten: b.ten_bai, ngay: b.ngay, kieu: v.kieu, lacDe: v.lac_de, danY: v.dan_y, tuSoat: v.tu_soat,
+      diem: phan.reduce((s, p) => s + p[1], 0), phan,
+      totCon: kho(v.tot_ma, v.kieu, "tot_con") ?? sangCon(v.nhan_xet_tot), tiepCon: kho(v.tiep_ma, v.kieu, "tiep_con") ?? sangCon(v.nhan_xet_tiep),
+      dangTap: ct.map((c) => c.diem_hong).filter(Boolean).join("; ") || null };
+  });
+  const kn: KyNangVietHS[] = [];
+  for (let i = 1; i <= 12; i++) {
+    const ma = "V" + i;
+    const ds = bais.map((b) => ({ b, m: vietMuc.find((m) => m.bai_lam_id === b.id && m.lan === chot.get(b.id)!.lan && m.ma_kn === ma) }))
+      .filter((x) => x.m).slice(0, 3);
+    if (!ds.length) continue;
+    const m1 = ds[0].m!.muc, m2 = ds[1]?.m!.muc;
+    const kieu = chot.get(ds[0].b.id)!.kieu;
+    const d = dm.find((k) => k.ma === ma && k.kieu === (["V3", "V4", "V5"].includes(ma) ? kieu : "chung"));
+    kn.push({ ma, ten: d?.ten ?? ma, nhom: d?.ten_nhom ?? "", muc: ds.map((x) => x.m!.muc).reverse(), tt: m1 === 2 && m2 === 2 ? "vung" : m1 === 0 ? "chua" : "tap" });
+  }
+  return { bai, kn, vung: kn.filter((k) => k.tt === "vung").length };
 }
 
 // Ba việc của tuần này: rút từ dữ liệu, nói điều con làm được trước rồi mới nói việc cần làm.

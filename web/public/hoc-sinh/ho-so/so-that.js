@@ -52,6 +52,8 @@
     }).then(function (d) {
       d.bac = d.bac || {}; d.truoc = d.truoc || [0, 0, 0, 0, 0]; d.nghen = d.nghen || {}; d.kyNang = d.kyNang || {};
       d.soLoi = d.soLoi || []; d.baiTuan = d.baiTuan || []; d.cdBai = d.cdBai || {};
+      // Bài viết và kỹ năng viết (G9): chỉ bài cô Trang đã duyệt. Hàm cũ chưa có hai khối này thì để trống.
+      d.baiViet = d.baiViet || { nop: 0, cham: 0, bai: [] }; d.kyNangViet = d.kyNangViet || { vung: 0, tong: 12, kn: [] };
       d.khoa = bam.toString(36);
       // Gọi thêm một hàm của kho bằng mã của bạn (trang không giữ mã): THAT.goi("tn_ghi", {...}) → Promise kết quả.
       d.goi = function (ham, them) {
