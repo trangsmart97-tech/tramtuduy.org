@@ -27,7 +27,7 @@ Thử trên PGlite: `node cong-cu/luyen-de/thu_nghe_san_sang.mjs .`
 - Kết quả: `00 ĐIỀU PHỐI/BẢNG SỰ THẬT/DOI CHIEU HO SO <yyyy-mm-dd>.md` và `DOI CHIEU GAN NHAT.md` (một dòng);
   Bảng sự thật (`cong-cu/bang-su-that/tao.mjs`) ghi ở dòng đầu "Đối chiếu gần nhất lúc…", quá 26 giờ thì điều phối báo cô.
 - Hẹn giờ: `may-co/doi-chieu-ho-so.sh` (chép vào `~/.local/bin/`) và `may-co/org.tramtuduy.doi-chieu-ho-so.plist`
-  (chép vào `~/Library/LaunchAgents/`): 23:00 mỗi đêm và mỗi lần mở máy. Nhật ký `~/Library/Logs/doi-chieu-ho-so.log`.
+  (chép vào `~/Library/LaunchAgents/`): 21:45 mỗi tối (QĐ-104 câu 3) và mỗi lần mở máy. Nhật ký `~/Library/Logs/doi-chieu-ho-so.log`.
   Tắt: `launchctl bootout gui/$(id -u)/org.tramtuduy.doi-chieu-ho-so`.
 - Thử trên PGlite: `cd cong-cu/luyen-de && node thu_doi_chieu_may_chu.mjs ../..` (G4, G5) và `node thu_ho_so_ky_nang_viet.mjs ../..` (G9).
 
