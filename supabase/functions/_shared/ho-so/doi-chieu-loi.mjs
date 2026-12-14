@@ -406,8 +406,10 @@ export function thuBao(kqChay, { thu = false } = {}) {
     ? `${dau}Đối chiếu hồ sơ ${ngayVi(luc)}: ${tong} chỗ lệch (${lech.map((x) => x.r.ma_hs).join(", ")})`
     : `${dau}Đối chiếu hồ sơ ${ngayVi(luc)}: ${that.length} bạn, khớp hết`;
   const chu = [
-    thu ? "Đây là thư thử, để cô biết đường thư từ máy chủ đã thông. Từ nay máy chủ chỉ gửi thư khi có chỗ lệch." : null,
-    `Máy chủ đối chiếu hồ sơ lúc ${luc.slice(11)} ngày ${ngayVi(luc)}: tính lại mọi số trên hồ sơ của ${that.length} bạn từ bài làm thật, rồi so với số trang web đang hiện.`,
+    "Cô Trang ơi, Ong Vàng báo cô kết quả đối chiếu hồ sơ ạ.",
+    thu ? "Đây là thư thử, để cô biết thư đối chiếu đã đến được hộp thư của cô. Từ nay Ong Vàng chỉ gửi thư khi có chỗ lệch." : null,
+    "",
+    `Lúc ${luc.slice(11)} ngày ${ngayVi(luc)}, Ong Vàng tính lại mọi số trên hồ sơ của ${that.length} bạn từ bài làm thật, rồi so với số trang web đang hiện.`,
     "",
     lech.length ? `Hồ sơ của ${lech.length} bạn có số khác với bài làm thật:` : "Hồ sơ của mọi bạn đều khớp với bài làm thật.",
     ...lech.map((x) => `- ${x.r.ma_hs}: ${x.lech.length} chỗ (${[...new Set(x.lech.map((l) => nhomCho(l.cho)))].slice(0, 3).join("; ")})`),
@@ -421,7 +423,7 @@ export function thuBao(kqChay, { thu = false } = {}) {
 // Lần chạy hỏng: thư ngắn báo không chạy được (lời lỗi không chứa mã học sinh).
 export function thuLoi(loi, luc) {
   return { tieuDe: `Đối chiếu hồ sơ ${ngayVi(luc)}: không chạy được`,
-    chu: [`Máy chủ không đối chiếu được hồ sơ lúc ${luc.slice(11)} ngày ${ngayVi(luc)}.`, "", `Lời báo của máy: ${String(loi).slice(0, 300)}`, "",
+    chu: ["Cô Trang ơi, Ong Vàng báo cô ạ.", "", `Lúc ${luc.slice(11)} ngày ${ngayVi(luc)}, việc đối chiếu hồ sơ chưa chạy được.`, "", `Lỗi ghi nhận được: ${String(loi).slice(0, 300)}`, "",
       "Cô không cần làm gì ngay: phiên Hồ sơ xem và sửa. Nguồn: Supabase, bảng noi_bo.doi_chieu_lan."].join("\n") };
 }
 

@@ -176,6 +176,7 @@ console.log("6b. Thư cho cô khi lệch (QĐ-099 câu 1, QĐ-104)");
   kiem(tt && tt.tieuDe.startsWith("[Thư thử]") && /khớp hết/.test(tt.tieuDe), "thư thử: gửi cả khi khớp", tt && tt.tieuDe);
   const tl = LOI.thuLoi("ld_ho_so: timeout", "2026-12-14 23:00");
   kiem(/không chạy được/.test(tl.tieuDe) && /timeout/.test(tl.chu), "chạy hỏng: thư báo không chạy được", tl.tieuDe);
+  kiem([t, tt, tl].every((x) => !/[Mm]áy/.test(x.tieuDe + x.chu) && /Ong Vàng/.test(x.chu)), "thư do Ong Vàng báo, không để \"máy\" làm chủ ngữ (cô dặn 10/12)", null);
   const thuThat = LOI.thuBao({ ...ch, kq: ch.kq.map((x) => ({ ...x, r: { ...x.r, ma_hs: "HS-09" }, lech: [{ cho: "Kỹ năng KN01" }] })) });
   kiem(thuThat && !(thuThat.tieuDe + thuThat.chu).includes(MA), "thư không có mã riêng của học sinh", null);
   const ts0 = fs.readFileSync(path.join(REPO, "supabase/functions/doi-chieu-ho-so/index.ts"), "utf8");
