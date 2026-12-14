@@ -2,7 +2,7 @@
 // Đối chiếu hồ sơ học tập với bảng bài làm thật trên Supabase (QĐ-082 điều 5, cô Trang 11/12/2026), bản chạy trên máy cô.
 //
 // Phần tính và so nằm ở supabase/functions/_shared/ho-so/doi-chieu-loi.mjs, dùng chung với Edge Function doi-chieu-ho-so
-// (pg_cron gọi mỗi giờ, máy cô tắt vẫn chạy; G5, QĐ-099). Công cụ này chỉ lo phần của máy cô:
+// (pg_cron gọi 23:00 mỗi đêm, máy cô tắt vẫn chạy, lệch thì gửi thư cho cô; G5, QĐ-099 câu 1, QĐ-104). Công cụ này chỉ lo phần của máy cô:
 // đọc kho bằng Supabase CLI (giao dịch chỉ đọc), gọi hàm hồ sơ như trang web gọi, ghi báo cáo vào BẢNG SỰ THẬT.
 //
 // Chạy:  node cong-cu/ho-so/doi-chieu.mjs              (đối chiếu hàm đang chạy trên web thật, ngay trên máy cô)
@@ -32,7 +32,7 @@ const TEN_MIG = "20261220000001_ho_so_cot_loi.sql";
 const MIGRATION = join(KHO, "supabase/migrations", TEN_MIG);
 const args = new Set(process.argv.slice(2));
 const BAN_MOI = args.has("--ban-moi");
-const MOI_TRONG_GIO = 2;   // --tu-dong: bản máy chủ chạy trong 2 giờ qua thì dùng luôn
+const MOI_TRONG_GIO = 12;  // --tu-dong: bản máy chủ chạy trong 12 giờ qua (bản 23:00 đêm trước, khi cô mở máy buổi sáng) thì dùng luôn
 
 function timThuMucGoc() {
   // Thư mục "DỰ ÁN TÀI LIỆU LUYỆN THI TRẦN ĐẠI NGHĨA": đi lên tới khi gặp "00 ĐIỀU PHỐI".

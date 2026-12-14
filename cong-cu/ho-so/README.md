@@ -4,8 +4,10 @@
 
 **Một bản mã, hai nơi chạy (G5, QĐ-099):** phần tính và so ở `supabase/functions/_shared/ho-so/doi-chieu-loi.mjs`
 (cùng `tinh-viet.mjs`, `tinh-tu-vung.mjs`, `tinh-cot-loi.mjs`, `tinh-phong-thi.mjs`, `tinh-nghe.mjs` trong thư mục đó; `cong-cu/ho-so/tinh-*.mjs` chỉ là tệp chuyển tiếp).
-- **Máy chủ, mỗi giờ:** pg_cron (phút 5) → `noi_bo.doi_chieu_goi()` → Edge Function `doi-chieu-ho-so` → một dòng trong
+- **Máy chủ, 23:00 mỗi đêm (QĐ-104):** pg_cron (16:00 UTC) → `noi_bo.doi_chieu_goi()` → Edge Function `doi-chieu-ho-so` → một dòng trong
   `noi_bo.doi_chieu_lan` (báo cáo + tóm tắt, không có mã học sinh, giữ 30 ngày). Máy cô tắt vẫn chạy.
+  Hồ sơ học sinh thật (HS-…) có chỗ lệch, hoặc lần chạy hỏng: gửi thư từ Gmail của cô tới chính cô (bí mật Gmail dùng chung với
+  thư báo yêu cầu; muốn đổi người nhận thì đặt `DOI_CHIEU_NHAN`). Thư chỉ ghi mã HS-xx, không ghi tên.
 - **Máy cô:** `doi-chieu.mjs` (đọc bằng Supabase CLI, giao dịch chỉ đọc).
 
 Phần so: bậc chủ đề, kỹ năng, từng chủ đề, bài Tầng 3 trong 7 ngày, chỗ cần gỡ, Đề đầu vào, bài gốc, bài viết và kỹ năng viết (G9),
@@ -38,11 +40,12 @@ Chạy trong thư mục `cong-tramtuduy`, lần lượt:
    Kho thật chưa bật pg_cron (kiểm 13/12): migration tự chạy `create extension if not exists pg_cron`. Nếu thấy cảnh báo
    "Chưa bật được pg_cron" (bảng và hàm vẫn tạo xong, chỉ thiếu hẹn giờ), cô bật tay: Supabase Dashboard → Database → Extensions → tìm `pg_cron` → bật, rồi chạy lại bước 3
    (chạy lại an toàn: hẹn giờ cùng tên được thay, không nhân đôi).
-4. Gọi thử một lần: `printf "select noi_bo.doi_chieu_goi();" > /tmp/g.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/g.sql && rm /tmp/g.sql`
+4. Gọi thử một lần, kèm một thư thử vào Gmail của cô: `printf "select noi_bo.doi_chieu_goi(true);" > /tmp/g.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --yes -f /tmp/g.sql && rm /tmp/g.sql`
 
 Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
 `printf "select luc, so_hs, so_lech, so_de_y, loi from noi_bo.doi_chieu_lan order by luc desc limit 1; select jobname, schedule, active from cron.job;" > /tmp/x.sql && supabase db query --remote=pqildzyhzpudfkjinhyx --read-only -f /tmp/x.sql && rm /tmp/x.sql`
-→ một dòng mới, `loi` trống, `so_hs` = 9; hẹn giờ `doi-chieu-ho-so` `5 * * * *` `true`.
+→ một dòng mới, `loi` trống, `so_hs` = 9; hẹn giờ `doi-chieu-ho-so` `0 16 * * *` (23:00 giờ Việt Nam) `true`;
+   Gmail của cô có thư "[Thư thử] Đối chiếu hồ sơ …". Không thấy thư: xem `tom_tat->>'thu'` của dòng ấy (`chua_cau_hinh`: thiếu bí mật Gmail của hàm thư báo).
 
 ## Kỹ năng phòng thi, điểm kiến thức, các lần làm (G12, G10)
 - Hàm `public.ld_ho_so_diem(p_ma)` (migration 20261221000001, 20261221000003): `phongThi` (KN03, KN06, KN07, KN08 dạng [đạt, quan sát]),

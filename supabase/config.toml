@@ -22,7 +22,7 @@ verify_jwt = false
 [functions.thu-bao-loi-ngo]
 verify_jwt = false
 
-# Đối chiếu hồ sơ mỗi giờ (G5, cô Trang duyệt 13/12): pg_cron gọi (noi_bo.doi_chieu_goi), không mang khoá đăng nhập;
+# Đối chiếu hồ sơ 23:00 mỗi đêm (G5, cô Trang duyệt 13–14/12, QĐ-104): pg_cron gọi (noi_bo.doi_chieu_goi), không mang khoá đăng nhập;
 # hàm tự kiểm bí mật DOI_CHIEU_KHOA ở đầu x-doi-chieu-khoa.
 [functions.doi-chieu-ho-so]
 verify_jwt = false

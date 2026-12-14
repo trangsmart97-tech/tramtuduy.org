@@ -65,7 +65,7 @@ const ls = (p) => { try { return fs.readdirSync(path.join(DU_AN, p)).filter((f) 
 const L = [];
 const t0 = new Date();
 L.push(`# BẢNG SỰ THẬT — ${homNay.split("-").reverse().join("/")} (chạy lúc ${gio(t0)})`);
-// Dòng đầu: lần đối chiếu hồ sơ gần nhất (G5, QĐ-099). Máy chủ chạy mỗi giờ (bảng noi_bo.doi_chieu_lan); máy cô ghi
+// Dòng đầu: lần đối chiếu hồ sơ gần nhất (G5, QĐ-099). Máy chủ chạy 23:00 mỗi đêm (bảng noi_bo.doi_chieu_lan); máy cô ghi
 // "DOI CHIEU GAN NHAT.md" mỗi lần chạy hay kéo bản máy chủ về. Lấy lần mới hơn; quá 26 giờ thì điều phối báo cô.
 {
   const ds = [];   // [{ms, nguon, chu}]
@@ -73,7 +73,7 @@ L.push(`# BẢNG SỰ THẬT — ${homNay.split("-").reverse().join("/")} (chạ
   if (co && co[0] && co[0].co === true) {
     const r = sql(`select extract(epoch from luc) * 1000 as ms, so_hs, so_lech from noi_bo.doi_chieu_lan
       where nguon = 'may_chu' and loi is null order by luc desc limit 1`);
-    if (r && r[0]) ds.push({ ms: Number(r[0].ms), nguon: "máy chủ, mỗi giờ; nguồn: Supabase noi_bo.doi_chieu_lan",
+    if (r && r[0]) ds.push({ ms: Number(r[0].ms), nguon: "máy chủ, 23:00 mỗi đêm; nguồn: Supabase noi_bo.doi_chieu_lan",
       chu: `${r[0].so_hs} học sinh, ${Number(r[0].so_lech) === 0 ? "khớp 100%" : r[0].so_lech + " chỗ lệch"}` });
   }
   const BST = "00 ĐIỀU PHỐI/BẢNG SỰ THẬT";
