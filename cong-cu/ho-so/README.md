@@ -55,7 +55,8 @@ Cách kiểm (chỉ đọc), khoảng 1 phút sau bước 4:
   Điểm đọc nhẹ tay (`nheTay`, ví dụ DL02.1 tuần 2): đăng lại đề bằng dang_de ghi đè cả đáp án, nên chạy migration tuần SAU lần đăng lại
   cuối cùng, hoặc để `"nheTay": true` sẵn trong danhMuc của tệp nguồn.
   Đề soạn lại giữ mã mà đổi câu (tuần 3): thêm `--khop <thư mục soan-lai/tuan-n>`; migration chỉ gắn vào đề có đáp án khớp bản mới từng câu,
-  nên chạy trước lần đăng thì không gắn nhầm (`20261221000006_diem_kt_tuan_3.sql`; tệp đề tuần 3 đã mang sẵn diemKT, migration là dự phòng).
+  nên chạy trước lần đăng thì không gắn nhầm (`20261221000004_diem_kt_tuan_2.sql`, `20261221000006_diem_kt_tuan_3.sql`; tệp đề soạn lại đã mang sẵn diemKT,
+  migration là dự phòng). Tuần 1 chưa soạn lại, bộ câu trên kho khớp tệp điểm (kiểm 14/12), nên 000002 không cần điều kiện.
 - Thử: `node cong-cu/luyen-de/thu_g12.mjs` (PGlite).
 
 ## Ảnh chụp tiến trình (G11, QĐ-097; chạy trên máy chủ, QĐ-099)

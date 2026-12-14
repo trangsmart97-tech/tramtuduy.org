@@ -209,7 +209,17 @@ console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp �
   const T2 = "tang3-tuan-2-dia-ly-1";
   const nd = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".json"), "utf8")), da = JSON.parse(fs.readFileSync(path.join(GOC, T2 + ".dapan.json"), "utf8"));
   delete nd.ma; delete nd.tieuDe; delete nd.dongDe; delete da.ma;
-  await taoDe(T2, "tang3", nd, da);
+  // Kho còn bản đề cũ (trên kho thật 14/12: khác bản soạn lại ở hầu hết các câu): 000004 không gắn gì.
+  const cu2 = JSON.parse(JSON.stringify(da.cau)); for (const c of Object.values(cu2)) { delete c.diemKT; if ("dung" in c) c.dung = 9; }
+  await taoDe(T2, "tang3", { phan: [] }, { cau: cu2 });
+  await db.exec(fs.readFileSync(path.join(mig, "20261221000004_diem_kt_tuan_2.sql"), "utf8"));
+  const cu2Sau = (await q(`select d.noi_dung ? 'diemKT' co, (select count(*)::int from jsonb_each(a.noi_dung->'cau') t where t.value ? 'diemKT') n
+    from public.de_thi d join public.dap_an_de a on a.ma_de = d.ma where d.ma = $1`, [T2]))[0];
+  kiem(!cu2Sau.co && cu2Sau.n === 0, "kho còn đề tuần 2 cũ: 000004 không gắn điểm nào, không đặt nheTay", cu2Sau);
+  // Đăng bản mới (giả lập tệp chưa mang diemKT ở đáp án, chưa có nheTay ở đề).
+  const daKhong = JSON.parse(JSON.stringify(da)); for (const c of Object.values(daKhong.cau)) delete c.diemKT;
+  await q(`update public.de_thi set noi_dung = $2 where ma = $1`, [T2, nd]);
+  await q(`update public.dap_an_de set noi_dung = $2 where ma_de = $1`, [T2, daKhong]);
   kiem(nd.diemKT.filter((x) => x.nheTay).map((x) => x.ma).join() === "DL02.1", "tệp đề tuần 2 (nguồn) đã mang dấu nhẹ tay DL02.1", nd.diemKT);
   // Giả lập đề đăng từ tệp cũ chưa có dấu (dang_de ghi đè): migration 000004 phải đặt lại.
   for (const x of nd.diemKT) delete x.nheTay;
@@ -220,6 +230,8 @@ console.log("13. Tuần 2: đề đăng SAU migration, kèm diemKT trong tệp �
   kiem(rong.da && JSON.stringify(rong.da.cau) === "{}" && rong.nd && Array.isArray(rong.nd.phan), "đề rỗng: đáp án, đề không thành NULL", rong);
   const dm2 = (await q(`select noi_dung->'diemKT' d from public.de_thi where ma=$1`, [T2]))[0].d;
   kiem(dm2.length === 6 && dm2.filter((x) => x.nheTay).map((x) => x.ma).join() === "DL02.1", "000004 chạy hai lần: danh mục giữ 6 điểm, chỉ DL02.1 có nheTay", dm2);
+  const da2 = (await q(`select noi_dung d from public.dap_an_de where ma_de = $1`, [T2]))[0].d;
+  kiem(Object.entries(da.cau).every(([k, c]) => JSON.stringify(da2.cau[k].diemKT) === JSON.stringify(c.diemKT)), "sau khi đăng bản mới: mã điểm từng câu đúng như tệp soạn lại", null);
   await t3.vao("THU-D", T2);
   await t3.nop("THU-D", { t1: { chon: 1 }, t2: { dien: "280" }, t3: { chon: 0 }, t4: { chon: 0 }, t5: { chon: 1 }, t6: { chon: 0 }, t7: { chon: 0 }, t8: { chon: 1 } }, false, T2);
   const b2 = (await hsd("THU-D")).diemKT.find((x) => x.ma === T2);
