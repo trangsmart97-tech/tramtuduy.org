@@ -4,6 +4,7 @@
 // Dùng lại bí mật đã có: DOI_CHIEU_KHOA (khoá gọi), GMAIL_NGUOI_GUI, GMAIL_MAT_KHAU. THU_KIEM_DE_NHAN (không bắt buộc): địa chỉ nhận.
 import postgres from "npm:postgres@3.4.5";
 import nodemailer from "npm:nodemailer@6";
+import { thuKiemDe } from "./thu.mjs";
 
 const tra = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -30,9 +31,7 @@ Deno.serve(async (req) => {
       const nguoiGui = Deno.env.get("GMAIL_NGUOI_GUI") ?? "";
       const matKhau = (Deno.env.get("GMAIL_MAT_KHAU") ?? "").replace(/\s+/g, "");
       if (!nguoiGui || !matKhau) throw new Error("chưa cấu hình Gmail");
-      const tieuDe = dong.length ? `Tầng 3: ${dong.length} chỗ cần xem trước giờ làm bài` : "Thư thử: kiểm đề Tầng 3 đang chạy";
-      const chu = [`${tieuDe}.`, "", ...(dong.length ? dong.map((d: string) => `- ${d}`) : ["Đề 7 ngày tới đủ câu hỏi, đáp án và giờ mở."]),
-        "", "Cô chuyển thư này cho phiên soạn đề để sửa."].join("\n");
+      const { tieuDe, chu } = thuKiemDe(dong);
       const may = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: nguoiGui, pass: matKhau } });
       await may.sendMail({ from: `"Trạm Tư Duy" <${nguoiGui}>`, to: Deno.env.get("THU_KIEM_DE_NHAN") || nguoiGui, subject: tieuDe, text: chu });
       daGui = true;

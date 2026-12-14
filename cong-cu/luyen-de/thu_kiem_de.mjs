@@ -66,6 +66,7 @@ const ma = readFileSync(join(KHO, "supabase/functions/kiem-de-tang3/index.ts"), 
   .replace(/^import postgres .*$/m, "const postgres = globalThis.__sql;")
   .replace(/^import nodemailer .*$/m, "const nodemailer = globalThis.__mail;");
 writeFileSync(join(tm, "f.ts"), ma);
+writeFileSync(join(tm, "thu.mjs"), readFileSync(join(KHO, "supabase/functions/kiem-de-tang3/thu.mjs"), "utf8"));
 await import(pathToFileURL(join(tm, "f.ts")));
 const goi = async (khoa, than = {}) => (await xuLy(new Request("http://x", { method: "POST", headers: { "x-doi-chieu-khoa": khoa }, body: JSON.stringify(than) }))).status;
 
@@ -74,7 +75,9 @@ kiem("đề đủ: không gửi thư, vẫn ghi lần chạy", (await goi(env.DO
 dong = ["a (mở 15/12 18:00): chưa có đáp án"];
 kiem("có lỗi: gửi đúng một thư cho cô", (await goi(env.DOI_CHIEU_KHOA)) === 200 && thu.length === 1 && thu[0].to === "co@vi.du" && thu[0].text.includes("chưa có đáp án"));
 dong = [];
-kiem("thư thử", (await goi(env.DOI_CHIEU_KHOA, { thuThu: true })) === 200 && thu.length === 2 && thu[1].subject.startsWith("Thư thử"));
+kiem("thư thử", (await goi(env.DOI_CHIEU_KHOA, { thuThu: true })) === 200 && thu.length === 2 && thu[1].subject.startsWith("[Thư thử]"));
+kiem("thư do Ong Vàng báo, mở bằng \"Cô Trang ơi\", không để \"máy\" làm chủ ngữ (cô dặn 10/12)",
+  thu.every((m) => m.text.startsWith("Cô Trang ơi, Ong Vàng báo cô") && !/[Mm]áy/.test(m.subject + m.text)));
 rmSync(tm, { recursive: true, force: true });
 console.log(`\n${dat} đạt, ${hong} hỏng`);
 process.exit(hong ? 1 : 0);
