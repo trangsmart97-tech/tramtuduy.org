@@ -255,7 +255,7 @@
     return '<li class="ngay-tu' + (!n.con.length ? " du" : !n.mo ? " chua-mo" : "") + '">' +
       (n.mo ? '<details class="mo-ngay"><summary>' + dau + "</summary><ul class=\"tu-ngay\">" + tu + "</ul></details>" : '<div class="mo-ngay">' + dau + "</div>") + nutHangNgay(n, do_, gap) + "</li>";
   }
-  // Đường dọc 18 tuần (cô Trang 19/12): mỗi tuần nén một dòng, chỉ tuần này mở sẵn; các tuần còn xa gộp một dòng.
+  // Thanh 18 tuần đứng dọc sát mép trái, cùng kiểu thanh tuần ở trang Bài của bạn (cô Trang 19/12). Chọn tuần nào thì thẻ tuần đó hiện bên phải.
   var TUAN_CUOI = 18;
   function ngayLich(t, k) {
     var w = ((window.LICH_KHUNG && window.LICH_KHUNG.tuan) || []).filter(function (x) { return x.tuan === t; })[0]; if (!w) return "";
@@ -263,21 +263,34 @@
     return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2);
   }
   function ngayMoTuan(t) { var d = ngayLich(t, 1); return d ? "thứ Hai " + d : ""; }
-  function theCacNgay() {
-    var cur = S.tuan.tuan || (S.xemTruoc ? 1 : 0), s = "", t;
-    function nut(lop, so, than) { return '<li class="tuan-duong ' + lop + '"><span class="moc" aria-hidden="true">' + so + "</span>" + than + "</li>"; }
-    function dong(ten, phu) { return '<b>' + ten + '</b><span class="tt">' + phu + "</span>"; }
-    for (t = 1; t <= Math.min(cur, TUAN_CUOI); t++) {
-      var ds = cacNgay(t), tong = 0, con = 0;
-      ds.forEach(function (n) { tong += n.muc.length; con += n.con.length; });
-      if (!tong) { if (t === cur) s += nut("nay", t, '<div class="dong-tuan">' + dong("Tuần " + t, "Từ của tuần này đang được chuẩn bị") + "</div>"); continue; }
-      var phu = !con ? "Đã học đủ " + tong + " từ" : t === cur ? "Đã gặp " + (tong - con) + " trên " + tong + " từ" : "Còn " + con + " từ chưa gặp";
-      s += nut((t === cur ? "nay" : "cu") + (con ? "" : " du"), con ? t : "✓", '<details class="mo-tuan" name="tv-tuan" data-tuan-duong="' + t + '"' + (t === cur ? " open" : "") + '><summary class="dong-tuan">' + dong("Tuần " + t + (t === cur ? " · tuần này" : ""), phu) + '</summary><ul class="cac-ngay">' + ds.map(hangNgay).join("") + "</ul></details>");
+  function tuanNay() { return S.tuan.tuan || (S.xemTruoc ? 1 : 0); }
+  function soTu(t) { var o = { tong: 0, con: 0 }; cacNgay(t).forEach(function (n) { o.tong += n.muc.length; o.con += n.con.length; }); return o; }
+  function tuanXem() { return S.xemTuan && S.xemTuan < tuanNay() && soTu(S.xemTuan).tong ? S.xemTuan : Math.min(tuanNay(), TUAN_CUOI); }
+  function chuTuan(t) {
+    var o = soTu(t);
+    return t > tuanNay() ? (ngayMoTuan(t) ? "Mở " + ngayMoTuan(t) : "Sắp mở") : !o.tong ? (t === tuanNay() ? "Từ của tuần này đang được chuẩn bị" : "Tuần này không có từ")
+      : !o.con ? "Đã học đủ " + o.tong + " từ" : t === tuanNay() ? "Đã gặp " + (o.tong - o.con) + " trên " + o.tong + " từ" : "Còn " + o.con + " từ chưa gặp";
+  }
+  function thanhTuan() {
+    var cur = tuanNay(), xem = tuanXem(), s = "";
+    if (!cur) return "";
+    for (var t = 1; t <= TUAN_CUOI; t++) {
+      var o = soTu(t), chu = "Tuần " + t + (t === cur ? ", tuần này" : "") + ": " + chuTuan(t), du = o.tong && !o.con;
+      var lop = "ray-tuan" + (t === cur ? " nay" : "") + (t === xem ? " dang-xem" : "") + (du ? " du" : "");
+      s += "<li>" + (t <= cur && (o.tong || t === cur)
+        ? '<button type="button" class="' + lop + '" data-h="xem-tuan" data-t="' + t + '" style="--p:' + (o.tong ? ((o.tong - o.con) / o.tong).toFixed(3) : 0) + '" aria-label="' + esc(chu) + '" title="' + esc(chu) + '"' + (t === xem ? ' aria-current="true"' : "") + "><span>" + t + "</span></button>"
+        : '<span class="ray-tuan khoa" role="img" aria-label="' + esc(chu) + '" title="' + esc(chu) + '"><span>' + t + "</span></span>") +
+        (t === cur ? '<span class="ray-o-day">Bạn ở đây</span>' : "") + "</li>";
     }
-    if (!s) return "";
-    if (cur < TUAN_CUOI) s += nut("sap", cur + 1, '<div class="dong-tuan">' + dong("Tuần " + (cur + 1), ngayMoTuan(cur + 1) ? "Mở " + ngayMoTuan(cur + 1) : "Sắp mở") + "</div>");
-    if (cur + 2 <= TUAN_CUOI) s += nut("sap", "…", '<div class="dong-tuan">' + dong(cur + 2 === TUAN_CUOI ? "Tuần " + TUAN_CUOI : "Tuần " + (cur + 2) + " đến tuần " + TUAN_CUOI, "Mỗi thứ Hai mở thêm một tuần") + "</div>");
-    return '<div class="the the-ngay" id="cac-ngay"><h2>Đường từ vựng của bạn</h2><div class="nho">Bạn chọn một tuần để mở ra, chọn một ngày để xem lại từ.</div><ol class="duong-doc">' + s + "</ol></div>";
+    return '<nav class="ray" id="ray" aria-label="Đường từ vựng 18 tuần"><p class="ray-dau" aria-hidden="true">Tuần</p><ol>' + s + "</ol></nav>";
+  }
+  function theCacNgay() {
+    var t = tuanXem(), cur = tuanNay(); if (!cur) return "";
+    var ds = cacNgay(t), o = soTu(t);
+    return '<div class="the the-ngay" id="cac-ngay" data-tuan-xem="' + t + '"><h2 tabindex="-1">Tuần ' + t + (t === cur ? " · tuần này" : "") + '</h2><div class="tt-tuan' + (o.tong && !o.con ? " du" : "") + '">' + chuTuan(t) + "</div>" +
+      (ds.length ? '<ul class="cac-ngay">' + ds.map(hangNgay).join("") + "</ul>" : "") +
+      (t < cur ? '<button type="button" class="nut phu nho-lai ve-tuan-nay" data-h="xem-tuan" data-t="' + cur + '">Về tuần này</button>'
+        : t < TUAN_CUOI ? '<div class="nho tuan-ke">Tuần ' + (t + 1) + ": " + chuTuan(t + 1).replace(/^./, function (c) { return c.toLowerCase(); }) + "</div>" : "") + "</div>";
   }
   // Đổi sang buổi khác trong cùng một ngày: buổi đang dở được cất trong "cho" và mở lại sau; "lan" để máy khác biết bản nào mới nhất
   function moBuoi(b, cu) {
@@ -389,7 +402,6 @@
         '<div class="nho" style="margin-top:8px"><b>Kiên khuyến khích bạn học trọn bài này nhé!</b> ' + (S.khach ? "Về đích là bạn đã biết một buổi học từ vựng của Trạm diễn ra thế nào. Bài học thử không được lưu." : kh.moi.length ? "Về đích là " + kh.moi.length + " người bạn chữ mới được ghi vào sổ của bạn." : "Về đích là mỗi người bạn chữ được hẹn ngày gặp lại.") + "</div>" +
         phim("<kbd>Enter</kbd> để bắt đầu") + "</div>" : "");
     }
-    if (!S.khach && !chuaMo) trai += theCacNgay();
     // cột phải: Ong Vàng, sổ từ
     var den = S.khach ? 0 : keHoach(false).den.length;
     phai = loiOng(S.khach ? "Ong Vàng gom sẵn các câu thật trong bài học của lớp. Học thật thì kết quả được ghi vào sổ từ của bạn đấy!"
@@ -397,7 +409,8 @@
       : S.cauCho ? "Ong Vàng đã mang " + S.cauCho + " câu của bạn đến cô Nguyên. Cô đọc xong, thư của cô sẽ hiện ở đây." : "Ong Vàng nhắc bạn đúng hẹn, mỗi bạn chữ một câu mới.", 84);
     if (!S.khach) {
       var dem = [0, 0, 0, 0, 0]; Object.keys(S.ds).forEach(function (id) { dem[S.ds[id].bac]++; });
-      phai += '<div class="the" style="margin-top:16px"><h2>Sổ từ của bạn</h2><div class="dong"><span>Đã gặp</span><b>' + (dem[1] + dem[2] + dem[3] + dem[4]) + " từ</b></div>" +
+      if (!chuaMo) phai += theCacNgay();
+      trai += '<div class="the so-tu"><h2>Sổ từ của bạn</h2><div class="dong"><span>Đã gặp</span><b>' + (dem[1] + dem[2] + dem[3] + dem[4]) + " từ</b></div>" +
         '<div class="dong"><span>Hiểu khi đọc</span><b>' + (dem[2] + dem[3] + dem[4]) + ' từ</b></div><div class="dong"><span>Chọn đúng giữa các từ gần nhau</span><b>' + (dem[3] + dem[4]) +
         ' từ</b></div><div class="dong"><span>Tự dùng được trong câu của mình</span><b>' + dem[4] + " từ</b></div></div>";
     } else {
@@ -407,7 +420,8 @@
     // Máy lạ (không mã, không ?khach=1): học sinh mở thẳng thì biết bài chưa được lưu (S7 K4, điều phối duyệt 13/12).
     var bao = S.mayLa ? '<div class="the bao-may-la" role="note" style="margin-bottom:16px"><b>Trạm chưa nhận ra bạn trên máy này.</b> Bạn đăng nhập bằng tài khoản của bạn ở tramtuduy.org, rồi mở lại trang này nhé. Bài làm bây giờ là bài học thử, chưa được lưu.' +
       '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a></div></div>' : "";
-    return '<div class="khung">' + bao + '<div class="luoi2"><div>' + trai + "</div><div>" + phai + "</div></div></div>";
+    var ray = S.khach || chuaMo ? "" : thanhTuan(), than = '<div class="khung">' + bao + '<div class="luoi2"><div>' + trai + "</div><div>" + phai + "</div></div></div>";
+    return ray ? '<div class="co-ray">' + ray + than + "</div>" : than;
   }
   function henGap() {
     var nhom = {};
@@ -790,7 +804,11 @@
       html = x.l === "thu" ? manThu(x) : x.l === "on" ? manOn(x, false) : x.l === "chot" ? manOn(x, true) : x.l === "moi" ? manMoi(x) : x.l === "moi-xong" ? manMoiXong(x)
         : x.l === "chinh-ta" ? manChinhTa(x, S.muc[x.tu], "", "") : x.l === "cau" ? manCau(x) : manXong();
     }
+    var rayCu = document.getElementById("ray"), cho = rayCu ? [rayCu.scrollLeft, rayCu.scrollTop] : null;
     APP.innerHTML = html;
+    var ray = document.getElementById("ray"), chon = ray && ray.querySelector(".dang-xem");
+    if (cho && ray) { ray.scrollLeft = cho[0]; ray.scrollTop = cho[1]; }
+    else if (chon) { ray.scrollLeft = chon.offsetLeft - ray.clientWidth / 2 + chon.offsetWidth / 2; ray.scrollTop = chon.offsetTop - ray.clientHeight / 2 + chon.offsetHeight / 2; }
     var dau = S.trongBuoi && S.buoi ? S.buoi.buoc : -1;
     if (cuon || dau !== manTruoc) { window.scrollTo(0, 0); manTruoc = dau; }
     var o = document.getElementById("o-go");
@@ -799,6 +817,12 @@
 
   // ===== thao tác =====
   var HANH = {
+    "xem-tuan": function (b) {
+      S.xemTuan = +b.dataset.t; hien();
+      var the = document.getElementById("cac-ngay"), r = the.getBoundingClientRect();
+      if (r.top < 64 || r.top > innerHeight * 0.6) window.scrollTo({ top: Math.max(0, r.top + scrollY - (matchMedia("(max-width:767px)").matches ? 150 : 84)), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      var n = document.querySelector("#ray .dang-xem"); if (n) n.focus({ preventScroll: true });
+    },
     "bat-dau": function () { taoBuoi(false); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
     "ngan": function () { taoBuoi(true); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
     "tiep-buoi": function () { S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },

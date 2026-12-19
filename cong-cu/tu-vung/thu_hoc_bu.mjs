@@ -30,7 +30,7 @@ for (const [kho, mo, cau] of KHO) {
   };
   const doiNgay = async d => { ngay = d; await fetch(G + "/__ngay?d=" + d); };
   const vao = async (p, q = "?ma=" + MA) => { await p.clock.setFixedTime(new Date(ngay + "T19:00:00+07:00")); p.setDefaultTimeout(8000); await p.goto(G + "/tu-vung/" + q); await p.waitForFunction(() => window.__tv && document.querySelector("#app, main") && /Chào|Mừng|Về đích|Chủ nhật/.test(document.body.innerText)); await p.waitForTimeout(500); };
-  const hang = p => p.$$eval("#cac-ngay .tuan-duong.nay .ngay-tu", ls => ls.map(l => [l.querySelector(".ten-ngay").textContent, l.querySelector(".tt").textContent, l.querySelector(":scope > button") ? l.querySelector(":scope > button").textContent : ""].join("|")));
+  const hang = p => p.$$eval("#cac-ngay .ngay-tu", ls => ls.map(l => [l.querySelector(".ten-ngay").textContent, l.querySelector(".tt").textContent, l.querySelector(":scope > button") ? l.querySelector(":scope > button").textContent : ""].join("|")));
   const buoi = p => p.evaluate(() => { const b = __tv.buoi; return b && { buoc: b.buoc, bu: b.bu, moi: b.moi, xong: b.xong, lan: b.lan, cho: (b.cho || []).length, so: b.man.length }; });
   // đi hết buổi (hoặc n bước) bằng thao tác thật; bỏ màn viết câu cho gọn
   const di = async (p, n = 99) => {
@@ -52,8 +52,8 @@ for (const [kho, mo, cau] of KHO) {
   const trang = async (p, ten) => {
     await p.waitForTimeout(200); await p.screenshot({ path: path.join(RA, kho + "-" + ten + ".png"), fullPage: true });
     const r = await p.evaluate(() => ({ tran: document.documentElement.scrollWidth - innerWidth, chu: document.body.innerText,
-      nho: innerWidth < 500 ? [...document.querySelectorAll("#cac-ngay *")].filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 14).map(e => e.textContent) : [],
-      nut: [...document.querySelectorAll("#cac-ngay button")].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h < 44) }));
+      nho: innerWidth < 500 ? [...document.querySelectorAll("#cac-ngay *, #ray *")].filter(e => e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 14).map(e => e.textContent) : [],
+      nut: [...document.querySelectorAll("#cac-ngay button, #ray button")].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h < 44) }));
     phai(kho + " · " + ten + ": không tràn ngang", r.tran <= 0, r.tran); phai(kho + " · " + ten + ": chữ đủ lớn", !r.nho.length, r.nho); phai(kho + " · " + ten + ": nút đủ cao để chạm", !r.nut.length, r.nut);
     phai(kho + " · " + ten + ": không có “undefined”, “%”, “kẹt”", !/undefined|NaN|%|kẹt/.test(r.chu));
     return r.chu;
@@ -104,22 +104,27 @@ for (const [kho, mo, cau] of KHO) {
 
   // Thứ Hai 21/12: tuần 2 đã mở, tuần 1 còn năm từ
   await doiNgay("2026-12-21"); await vao(p); const c7 = await trang(p, "7-thu-hai-tuan-2");
-  phai(kho + " · tuần 2: thẻ tuần này và tuần 1 còn 5 từ", /Tuần 2 · tuần này/.test(c7) && /Tuần 1\s*Còn 5 từ chưa gặp/.test(c7), c7.slice(0, 400));
-  phai(kho + " · tuần 1 nén lại, tuần 2 mở sẵn, tuần xa gộp một dòng", await p.$$eval(".mo-tuan", l => l.map(x => x.open).join()) === "false,true" && await p.locator(".tuan-duong").count() === 4 && /Tuần 4 đến tuần 18/.test(c7));
-  await p.click('[data-tuan-duong="1"] > summary');
+  const ray = await p.evaluate(() => { const r = document.querySelector("#ray").getBoundingClientRect(), t = document.querySelector("#cac-ngay").getBoundingClientRect(), k = document.querySelector(".khung").getBoundingClientRect(), n = document.querySelector("#ray .nay").getBoundingClientRect();
+    return { trai: r.left, rong: r.width, cao: r.height, day: r.bottom, top: r.top, khung: k.left, the: t.top, ihc: innerHeight, iw: innerWidth, nayThay: n.left >= 0 && n.right <= innerWidth && n.top >= r.top && n.bottom <= r.bottom }; });
+  phai(kho + " · tuần 2: thẻ tuần này, thanh đủ 18 tuần, hai tuần bấm được", /Tuần 2 · tuần này/.test(c7) && await p.locator("#ray .ray-tuan").count() === 18 && await p.locator("#ray button").count() === 2 && /Còn 5 từ chưa gặp/.test(await p.getAttribute('#ray [data-t="1"]', "aria-label")), c7.slice(0, 400));
+  phai(kho + " · thanh tuần sát mép trái, không che nội dung, thấy tuần này", ray.trai === 0 && ray.nayThay && (ray.iw > 760 ? ray.rong <= 92 && ray.khung >= ray.rong && Math.abs(ray.day - ray.ihc) < 2 : ray.rong === ray.iw && ray.cao < 80), ray);
+  await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(150);
+  phai(kho + " · cuộn trang thì thanh tuần vẫn đứng ngay dưới thanh trên", await p.evaluate(() => Math.abs(document.querySelector("#ray").getBoundingClientRect().top - document.querySelector("#tcc").getBoundingClientRect().bottom) < 2));
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('#ray [data-t="1"]'); await p.waitForTimeout(900);
+  phai(kho + " · chọn tuần 1 thì thẻ tuần 1 hiện trong tầm mắt", await p.evaluate(() => { const r = document.querySelector('#cac-ngay[data-tuan-xem="1"]').getBoundingClientRect(); return r.top >= 60 && r.top < innerHeight * 0.65; }));
   await p.click('#cac-ngay [data-tuan="1"][data-k="5"]'); phai(kho + " · học bù tuần 1 khi đã sang tuần 2", await di(p) === true);
-  await p.click('[data-h="ve"]'); const c8 = await trang(p, "8-het-tuan-1"); phai(kho + " · tuần 1 xong thì ghi đã học đủ", /Tuần 1\s*Đã học đủ 25 từ/.test(c8));
-  await p.click('[data-tuan-duong="1"] > summary'); await p.click('[data-tuan-duong="1"] .ngay-tu:first-child summary');
+  await p.click('[data-h="ve"]'); const c8 = await trang(p, "8-het-tuan-1"); phai(kho + " · tuần 1 xong thì ghi đã học đủ", /Tuần 1\s*Đã học đủ 25 từ/.test(c8) && await p.locator('#ray [data-t="1"].du').count() === 1);
+  await p.click('#cac-ngay .ngay-tu:first-child summary');
   const bo = await p.evaluate(() => ({ the: document.querySelector("#cac-ngay").offsetWidth, rong: innerWidth, bo: getComputedStyle(document.querySelector("#cac-ngay .nghe")).borderTopLeftRadius, cao: Math.min(...[...document.querySelectorAll("#cac-ngay summary, #cac-ngay button")].filter(x => x.offsetHeight).map(x => x.offsetHeight)) }));
   phai(kho + " · bố cục: thẻ đủ rộng, nút nghe đúng kiểu, chỗ bấm từ 44px", (bo.rong > 760 || bo.the > bo.rong * 0.85) && bo.bo === "12px" && bo.cao >= 44, bo);
-  phai(kho + " · xem lại: mở thứ Hai thấy từ kèm nghĩa và nút nghe", /borrow\s*mượn/.test(await trang(p, "9-xem-lai")) && await p.locator('[data-tuan-duong="1"] .ngay-tu:first-child .nghe').count() === 5);
+  phai(kho + " · xem lại: mở thứ Hai thấy từ kèm nghĩa và nút nghe", /borrow\s*mượn/.test(await trang(p, "9-xem-lai")) && await p.locator('#cac-ngay .ngay-tu:first-child .nghe').count() === 5);
   await p.waitForTimeout(1500);
   const r = await (await fetch(G + "/__sql?q=" + encodeURIComponent("select count(distinct tu_id)::int n from tv_hs_tu t join hoc_sinh h on h.id=t.hoc_sinh_id where h.ma_hs='THU-01'"))).text();
   phai(kho + " · kho ghi đủ 25 từ", /"n":25/.test(r), r);
   // Buổi thường của thứ Hai vẫn còn để học sau khi bù
-  phai(kho + " · còn lối vào từ mới của hôm nay", await p.locator('#cac-ngay [data-tuan="2"][data-k="1"]').count() === 1);
+  await p.click(".ve-tuan-nay"); phai(kho + " · còn lối vào từ mới của hôm nay", await p.locator('#cac-ngay [data-tuan="2"][data-k="1"]').count() === 1);
   // Khách và cô xem trước
-  const K = await moCtx(); await vao(K.p, "?khach=1"); phai(kho + " · khách: không có thẻ các ngày", await K.p.locator("#cac-ngay").count() === 0); await K.ctx.close();
+  const K = await moCtx(); await vao(K.p, "?khach=1"); phai(kho + " · khách: không có thẻ các ngày", await K.p.locator("#cac-ngay, #ray").count() === 0); await K.ctx.close();
   const C = await moCtx(); await vao(C.p, "?ma=" + CO + "&ngay=2026-12-18"); phai(kho + " · cô xem trước: thấy năm ngày", (await hang(C.p)).length === 5); await C.ctx.close();
   phai(kho + " · không lỗi trang", !loi.length, loi); await b.close(); may.kill();
 }
