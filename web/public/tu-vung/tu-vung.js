@@ -216,18 +216,88 @@
     var den = q.den.filter(function (id) { return S.muc[id]; });
     return { den: den, moi: tuMoi(S.khach ? 5 : q.soMoi) };
   }
-  function taoBuoi(ngan) {
-    var kh = keHoach(ngan), man = [];
-    S.thu.forEach(function (t) { man.push({ l: "thu", id: t.id }); });
+  // ===== học bù từng ngày (cô Trang 19/12) =====
+  // Mỗi tuần có từ của năm ngày. Ngày nào đã tới mà còn từ chưa gặp thì bạn mở lại được, kể cả thứ Bảy, Chủ nhật và sau khi về đích.
+  function cacNgay(t) {
+    var w = L.thu(S.ngay), cur = S.tuan.tuan || (S.xemTruoc ? 1 : 0), d = S.tuanDl[t], o = [];
+    if (S.khach || !d || t > cur) return o;
+    for (var k = 1; k <= 5; k++) {
+      var ds = d.muc.filter(function (m) { return (m.ngay || 1) === k; });
+      if (!ds.length) continue;
+      o.push({ tuan: t, k: k, muc: ds, con: ds.filter(function (m) { return !S.ds[m.id]; }).map(function (m) { return m.id; }),
+        mo: t < cur || !!S.tuan.nghiTet || k <= (w === 0 ? 7 : w), nay: t === cur && !S.tuan.nghiTet && k === w });
+    }
+    return o;
+  }
+  function cacTuan() { return Object.keys(S.tuanDl).map(Number).sort(function (a, b) { return b - a; }); }
+  function dangDo() { return S.buoi && S.buoi.ngay === S.ngay && !S.buoi.xong && S.buoi.buoc > 0 ? S.buoi : null; }
+  // Ngày nên học tiếp: tuần này trước, rồi tuần trước đó
+  function ngayConLai() {
+    return cacTuan().reduce(function (a, t) { return a.concat(cacNgay(t).filter(function (n) { return n.mo && n.con.length; })); }, []);
+  }
+  function tenNgay(n) { return hoa(THU[n.k]) + (n.tuan === S.tuan.tuan ? "" : " tuần " + n.tuan); }
+  function nutNgay(n, phu, enter) {
+    return '<button type="button" class="nut' + (phu ? " phu" : "") + '" data-h="hoc-ngay" data-tuan="' + n.tuan + '" data-k="' + n.k + '"' + (enter ? " data-enter" : "") + ">Học " + n.con.length + " từ " + esc(tenNgay(n)) + "</button>";
+  }
+  function nutHangNgay(n, do_, gap) {
+    if (do_) return '<button type="button" class="nut phu nho-lai" data-h="tiep-buoi">Đi tiếp</button>';
+    return n.con.length && n.mo ? '<button type="button" class="nut phu nho-lai" data-h="hoc-ngay" data-tuan="' + n.tuan + '" data-k="' + n.k + '" aria-label="Học ' + n.con.length + " từ " + esc(tenNgay(n)) + '">' + (gap ? "Học tiếp" : "Học") + "</button>" : "";
+  }
+  // Một ngày là một dòng; bấm vào tên ngày thì mở ra các từ để xem lại. Từ chưa gặp chỉ hiện chữ, không hiện nghĩa.
+  function hangNgay(n) {
+    var b = dangDo(), do_ = b && b.bu && b.bu.tuan === n.tuan && b.bu.k === n.k, gap = n.muc.length - n.con.length;
+    var tt = do_ ? "Đang học dở" : !n.con.length ? "Đã học đủ " + n.muc.length + " từ" : !n.mo ? "Mở " + (ngayLich(n.tuan, n.k) || "vào " + THU[n.k]) : gap ? "Đã gặp " + gap + " trên " + n.muc.length + " từ" : n.nay ? "Từ của hôm nay" : "Chưa học";
+    var dau = '<b class="ten-ngay">' + hoa(THU[n.k]) + '</b> <span class="tt">' + tt + "</span>";
+    var tu = n.muc.map(function (m) {
+      var co = !!S.ds[m.id];
+      return '<li><div><b lang="en">' + esc(m.tu) + "</b>" + (co ? '<div class="nho">' + esc(m.nghia) + "</div>" : "") + "</div>" + (co ? nutNghe(m.id, "tu", "Nghe " + m.tu, false, true) : "") + "</li>";
+    }).join("");
+    return '<li class="ngay-tu' + (!n.con.length ? " du" : !n.mo ? " chua-mo" : "") + '">' +
+      (n.mo ? '<details class="mo-ngay"><summary>' + dau + "</summary><ul class=\"tu-ngay\">" + tu + "</ul></details>" : '<div class="mo-ngay">' + dau + "</div>") + nutHangNgay(n, do_, gap) + "</li>";
+  }
+  // Đường dọc 18 tuần (cô Trang 19/12): mỗi tuần nén một dòng, chỉ tuần này mở sẵn; các tuần còn xa gộp một dòng.
+  var TUAN_CUOI = 18;
+  function ngayLich(t, k) {
+    var w = ((window.LICH_KHUNG && window.LICH_KHUNG.tuan) || []).filter(function (x) { return x.tuan === t; })[0]; if (!w) return "";
+    var d = new Date(w.thuHai + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + k - 1);
+    return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2);
+  }
+  function ngayMoTuan(t) { var d = ngayLich(t, 1); return d ? "thứ Hai " + d : ""; }
+  function theCacNgay() {
+    var cur = S.tuan.tuan || (S.xemTruoc ? 1 : 0), s = "", t;
+    function nut(lop, so, than) { return '<li class="tuan-duong ' + lop + '"><span class="moc" aria-hidden="true">' + so + "</span>" + than + "</li>"; }
+    function dong(ten, phu) { return '<b>' + ten + '</b><span class="tt">' + phu + "</span>"; }
+    for (t = 1; t <= Math.min(cur, TUAN_CUOI); t++) {
+      var ds = cacNgay(t), tong = 0, con = 0;
+      ds.forEach(function (n) { tong += n.muc.length; con += n.con.length; });
+      if (!tong) { if (t === cur) s += nut("nay", t, '<div class="dong-tuan">' + dong("Tuần " + t, "Từ của tuần này đang được chuẩn bị") + "</div>"); continue; }
+      var phu = !con ? "Đã học đủ " + tong + " từ" : t === cur ? "Đã gặp " + (tong - con) + " trên " + tong + " từ" : "Còn " + con + " từ chưa gặp";
+      s += nut((t === cur ? "nay" : "cu") + (con ? "" : " du"), con ? t : "✓", '<details class="mo-tuan" name="tv-tuan" data-tuan-duong="' + t + '"' + (t === cur ? " open" : "") + '><summary class="dong-tuan">' + dong("Tuần " + t + (t === cur ? " · tuần này" : ""), phu) + '</summary><ul class="cac-ngay">' + ds.map(hangNgay).join("") + "</ul></details>");
+    }
+    if (!s) return "";
+    if (cur < TUAN_CUOI) s += nut("sap", cur + 1, '<div class="dong-tuan">' + dong("Tuần " + (cur + 1), ngayMoTuan(cur + 1) ? "Mở " + ngayMoTuan(cur + 1) : "Sắp mở") + "</div>");
+    if (cur + 2 <= TUAN_CUOI) s += nut("sap", "…", '<div class="dong-tuan">' + dong(cur + 2 === TUAN_CUOI ? "Tuần " + TUAN_CUOI : "Tuần " + (cur + 2) + " đến tuần " + TUAN_CUOI, "Mỗi thứ Hai mở thêm một tuần") + "</div>");
+    return '<div class="the the-ngay" id="cac-ngay"><h2>Đường từ vựng của bạn</h2><div class="nho">Bạn chọn một tuần để mở ra, chọn một ngày để xem lại từ.</div><ol class="duong-doc">' + s + "</ol></div>";
+  }
+  // Đổi sang buổi khác trong cùng một ngày: buổi đang dở được cất trong "cho" và mở lại sau; "lan" để máy khác biết bản nào mới nhất
+  function moBuoi(b, cu) {
+    b.lan = (cu && cu.lan || 0) + 1; b.cho = (cu && cu.cho || []).slice(); b.daThuong = !!(cu && (cu.daThuong || !cu.bu && cu.xong));
+    if (cu && !cu.xong && cu.buoc > 0) { var c = Object.assign({}, cu); delete c.cho; b.cho.push(c); }
+    S.buoi = b; luuBuoi();
+  }
+  function buoiCho() { var c = S.buoi && S.buoi.ngay === S.ngay && S.buoi.cho || []; return c[c.length - 1] || null; }
+
+  function taoBuoi(ngan, bu) {
+    var kh = bu ? { den: [], moi: bu.con.slice() } : keHoach(ngan), man = [], cu = S.buoi && S.buoi.ngay === S.ngay ? S.buoi : null;
+    if (!bu) S.thu.forEach(function (t) { man.push({ l: "thu", id: t.id }); });
     kh.den.forEach(function (id) { var p = L.chonBai(S.ds[id], S.muc[id]); man.push({ l: "on", tu: id, bt: p.baiTap ? p.baiTap.id : null, dang: p.dang, nac: p.nac || null }); });
     kh.moi.forEach(function (id) { man.push({ l: "moi", tu: id }); man.push({ l: "moi-xong", tu: id }); });
     kh.moi.forEach(function (id) { man.push({ l: "chinh-ta", tu: id, nac: "9a", moi: true }); });
     if (!ngan) { var c = chonTuCau(kh.moi); if (c) man.push({ l: "cau", tu: c }); }
     kh.moi.forEach(function (id) { var b = chonChot(id); if (b) man.push({ l: "chot", tu: id, bt: b }); });
     man.push({ l: "xong" });
-    S.buoi = { v: 1, ngay: S.ngay, ngan: !!ngan, man: man, buoc: 0, len: {}, moi: kh.moi, soOn: kh.den.length, batDau: Date.now(),
-      giay: 0, xong: false, lai: {}, kq: {}, cauGui: 0, nhacNghi: false };
-    luuBuoi();
+    moBuoi({ v: 1, ngay: S.ngay, ngan: !!ngan, bu: bu ? { tuan: bu.tuan, k: bu.k } : null, man: man, buoc: 0, len: {}, moi: kh.moi, soOn: kh.den.length, batDau: Date.now(),
+      giay: 0, xong: false, lai: {}, kq: {}, cauGui: 0, nhacNghi: false }, cu);
   }
 
   // Khách học thử: năm buổi của tuần 1, chọn buổi nào cũng được (Phòng trải nghiệm, QĐ-081, 12/12)
@@ -275,19 +345,23 @@
       '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a><a class="nut phu" href="?khach=1">Thử bài mẫu</a></div></div></div>';
     var trai = "", phai = "", ten = S.khach || !S.ten ? "bạn" : /^(cô|thầy) /i.test(S.ten) ? esc(S.ten) : "bạn " + esc(S.ten);
     var chuaMo = !S.khach && !S.xemTruoc && !(S.tuan.tuan > 0);
+    var conNgay = chuaMo ? [] : ngayConLai();
     if (chuaMo) {
       trai = loiKien("Chào " + ten + "! Chuyến thám hiểm từ vựng đầu tiên mở vào <b>thứ Hai 14/12</b>. Mỗi ngày mình cùng khám phá 5 người bạn chữ mới nhé!", H + "kien-chao.webp", 150) +
         '<div class="the" style="margin-top:20px"><h2>Trong lúc chờ</h2><div class="nho">Bạn thử một bài mẫu ngắn để làm quen: đoán nghĩa trong câu, nghe, viết đúng chữ, viết câu của bạn. Bài mẫu không ghi vào sổ từ.</div>' +
         '<div class="hang-nut"><a class="nut" href="?khach=1" data-enter>Thử bài mẫu</a><a class="nut phu" href="/phong-hoc/">Về Phòng học</a></div></div>';
-    } else if (w === 0 && !S.khach && !S.xemTruoc) {
-      trai = loiKien("Chủ nhật nghỉ cho khoẻ nhé, " + ten + "! Thứ Hai mình lại cùng nhau thám hiểm. Các bạn chữ vẫn nằm yên trong sổ của bạn.", H + "kien-chao.webp", 150);
+    } else if (w === 0 && !S.khach && !S.xemTruoc && !b) {
+      trai = loiKien(conNgay.length ? "Chào " + ten + "! Chủ nhật không có từ mới. Những ngày bạn chưa học vẫn mở ở ngay dưới đây, bạn chọn một ngày để mình cùng học nhé!"
+        : "Chủ nhật nghỉ cho khoẻ nhé, " + ten + "! Bạn đã gặp đủ các từ tới hôm nay rồi. Thứ Hai mình lại cùng nhau thám hiểm.", H + "kien-chao.webp", 150);
     } else if (b && b.xong) {
-      trai = loiKien("Về đích rồi! Bạn đã học trọn bài hôm nay. Hẹn bạn ngày mai nhé!", H + "kien-khen-340.webp", 150) +
+      var cho = buoiCho(), conOn = b.daThuong || !b.bu || w === 0 ? 0 : keHoach(false).den.length;
+      trai = loiKien(cho ? "Về đích rồi! Bạn còn một bài đang học dở, mình đi tiếp nhé." : conNgay.length ? "Về đích rồi! Nếu còn sức, bạn chọn thêm một ngày chưa học ở dưới đây nhé. Muốn nghỉ thì hôm khác mình học tiếp." : "Về đích rồi! Bạn đã học trọn bài hôm nay. Hẹn gặp lại bạn nhé!", H + "kien-khen-340.webp", 150) +
         '<div class="the" style="margin-top:20px"><h2>Hẹn gặp lại các bạn chữ</h2>' + henGap() +
-        '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a>' + (S.xemTruoc ? '<button type="button" class="nut phu" data-h="lam-lai">Làm lại buổi này (bản xem trước)</button>' : "") + "</div></div>";
+        '<div class="hang-nut">' + (cho ? '<button type="button" class="nut" data-h="mo-cho" data-enter>Đi tiếp bài đang dở</button>' : conOn ? '<button type="button" class="nut" data-h="bat-dau" data-enter>Chào lại ' + conOn + " người bạn chữ</button>" : "") +
+        '<a class="nut' + (cho || conOn ? " phu" : "") + '" href="/phong-hoc/">Về Phòng học</a>' + (S.xemTruoc ? '<button type="button" class="nut phu" data-h="lam-lai">Làm lại buổi này (bản xem trước)</button>' : "") + "</div></div>";
     } else if (b && b.buoc > 0) {
       trai = loiKien("Mừng bạn quay lại! Mình đi tiếp chặng còn lại nhé.", H + "kien-chao.webp", 150) +
-        '<div class="the" style="margin-top:20px"><h2>Chuyến thám hiểm hôm nay</h2>' + tien() +
+        '<div class="the" style="margin-top:20px"><h2>' + (b.bu ? "Từ của " + esc(tenNgay(b.bu)).replace(/^T/, "t") : "Chuyến thám hiểm hôm nay") + "</h2>" + tien() +
         '<div class="hang-nut"><button type="button" class="nut" data-h="tiep-buoi" data-enter>Đi tiếp</button></div>' + phim("<kbd>Enter</kbd> để đi tiếp") + "</div>";
     } else {
       var kh = keHoach(false), soThu = S.thu.length, moiTen = kh.moi.map(function (id) { return S.muc[id].tu; });
@@ -295,8 +369,8 @@
       var chao = S.khach ? "Chào bạn! Tuần 1 có 5 buổi từ vựng, mở trọn cho bạn học thử. Đây là <b>buổi " + S.buoiKhach + "</b>: mình cùng khám phá " + moiTen.length + " từ mới nhé!"
         : moiTen.length ? "Chào " + ten + "! Hôm nay mình cùng khám phá <b>" + moiTen.length + " từ mới</b>" + (S.tuanDl[S.tuan.tuan] ? " về " + esc(S.tuanDl[S.tuan.tuan].chuDe) : "") +
           (kh.den.length ? ", và chào lại <b>" + kh.den.length + " người bạn chữ</b> cũ nhé!" : " nhé!")
-        : "Chào " + ten + "! Hôm nay mình cùng chào lại <b>" + kh.den.length + " người bạn chữ</b> cũ" + (w === 6 ? " (thứ Bảy là ngày gặp lại bạn chữ cũ)" : "") + " nhé!";
-      if (!S.khach && !kh.moi.length && !kh.den.length && !soThu) chao = "Chào " + ten + "! Hôm nay chưa có bạn chữ nào đến hẹn" + (w === 6 ? " (thứ Bảy mình chỉ gặp lại bạn chữ cũ)" : "") + ". Bạn nghỉ ngơi thật vui nhé!";
+        : "Chào " + ten + "! Hôm nay mình cùng chào lại <b>" + kh.den.length + " người bạn chữ</b> cũ" + (conNgay.length ? " nhé! Ngày nào trong tuần chưa học, bạn chọn ở ngay dưới đây." : " nhé!");
+      if (!S.khach && !kh.moi.length && !kh.den.length && !soThu) chao = "Chào " + ten + (conNgay.length ? "! Hôm nay chưa có bạn chữ nào đến hẹn. Bạn chọn một ngày chưa học ở dưới đây để mình cùng học nhé!" : "! Hôm nay chưa có bạn chữ nào đến hẹn. Bạn nghỉ ngơi thật vui nhé!");
       var buoc = "";
       if (soThu) buoc += '<div class="buoc thu"><span class="so">' + THU_SVG + '</span><div><b>Thư của cô Nguyên</b><div class="nho">cô đã đọc câu “' + esc((S.muc[S.thu[0].tuId] || { tu: S.thu[0].tuId }).tu) + '” của bạn rồi đấy! Mở thư, rồi viết lại câu nếu cần</div></div></div>';
       var so = 1;
@@ -315,15 +389,13 @@
         '<div class="nho" style="margin-top:8px"><b>Kiên khuyến khích bạn học trọn bài này nhé!</b> ' + (S.khach ? "Về đích là bạn đã biết một buổi học từ vựng của Trạm diễn ra thế nào. Bài học thử không được lưu." : kh.moi.length ? "Về đích là " + kh.moi.length + " người bạn chữ mới được ghi vào sổ của bạn." : "Về đích là mỗi người bạn chữ được hẹn ngày gặp lại.") + "</div>" +
         phim("<kbd>Enter</kbd> để bắt đầu") + "</div>" : "");
     }
-    // cột phải: Ong Vàng, tuần này, sổ từ
+    if (!S.khach && !chuaMo) trai += theCacNgay();
+    // cột phải: Ong Vàng, sổ từ
     var den = S.khach ? 0 : keHoach(false).den.length;
     phai = loiOng(S.khach ? "Ong Vàng gom sẵn các câu thật trong bài học của lớp. Học thật thì kết quả được ghi vào sổ từ của bạn đấy!"
       : den ? den + " người bạn chữ đang chờ gặp lại bạn đấy! Ong Vàng gom sẵn cả rồi, mỗi bạn một câu mới toanh."
       : S.cauCho ? "Ong Vàng đã mang " + S.cauCho + " câu của bạn đến cô Nguyên. Cô đọc xong, thư của cô sẽ hiện ở đây." : "Ong Vàng nhắc bạn đúng hẹn, mỗi bạn chữ một câu mới.", 84);
     if (!S.khach) {
-      var thuHai = L.congLich(S.ngay, -((w + 6) % 7)), o = "";
-      for (var i = 0; i < 7; i++) { var d = L.congLich(thuHai, i); o += '<div><span class="' + (S.ngayHoc.indexOf(d) >= 0 || (b && b.xong && d === S.ngay) ? "co" : d === S.ngay ? "nay" : "") + '"></span>' + ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][i] + "</div>"; }
-      phai += '<div class="the" style="margin-top:16px"><h2>Tuần này của bạn</h2><div class="nho">Thứ Hai đến thứ Bảy là ngày thám hiểm. Chủ nhật nghỉ cho khoẻ nhé.</div><div class="tuan">' + o + "</div></div>";
       var dem = [0, 0, 0, 0, 0]; Object.keys(S.ds).forEach(function (id) { dem[S.ds[id].bac]++; });
       phai += '<div class="the" style="margin-top:16px"><h2>Sổ từ của bạn</h2><div class="dong"><span>Đã gặp</span><b>' + (dem[1] + dem[2] + dem[3] + dem[4]) + " từ</b></div>" +
         '<div class="dong"><span>Hiểu khi đọc</span><b>' + (dem[2] + dem[3] + dem[4]) + ' từ</b></div><div class="dong"><span>Chọn đúng giữa các từ gần nhau</span><b>' + (dem[3] + dem[4]) +
@@ -669,6 +741,10 @@
     S.m.viet = v; S.m.daGui = true; S.buoi.cauGui++; luuHop(); luuBuoi(); hien();
   }
 
+  function tiepSauDich() {        // sau khi về đích: bài đang dở, rồi ngày còn từ chưa gặp; không bắt buộc
+    var con = ngayConLai(), s = buoiCho() ? '<button type="button" class="nut" data-h="mo-cho" data-enter>Đi tiếp bài đang dở</button>' : con.length ? nutNgay(con[0], false, true) : "";
+    return s + (con.length > 1 || s && con.length && buoiCho() ? '<button type="button" class="nut phu" data-h="ve">Chọn ngày khác</button>' : "") + '<a class="nut' + (s ? " phu" : "") + '" href="/phong-hoc/">Về Phòng học</a>';
+  }
   function manXong() {
     var b = S.buoi, dem = [[], [], [], [], []];
     Object.keys(S.ds).forEach(function (id) { if (S.muc[id]) dem[S.ds[id].bac].push(id); });
@@ -695,7 +771,7 @@
       '<div style="margin-top:14px">' + loiOng(S.khach ? (S.buoiKhach < 5 ? "Buổi " + S.buoiKhach + " xong rồi! Còn " + (5 - S.buoiKhach) + " buổi nữa của tuần 1, bạn học tiếp nhé." : "Bạn đã học trọn 5 buổi từ vựng của tuần 1. Giỏi quá!") : (b.cauGui ? "Ong Vàng đã mang câu mới của bạn đến cô Nguyên. " : "") + "Đến hẹn, mình sẽ nhắc bạn. Nghỉ ngơi thật vui nhé!") + "</div>" +
       (S.khach ? '<div class="hang-nut">' + (S.buoiKhach < 5 ? '<a class="nut" href="?khach=1&amp;buoi=' + (S.buoiKhach + 1) + '">Sang buổi ' + (S.buoiKhach + 1) + "</a>" : "") +
         '<a class="nut' + (S.buoiKhach < 5 ? " phu" : "") + '" href="/trai-nghiem/">Về Phòng trải nghiệm</a></div>' + chonBuoiKhach() + "</div>"
-        : '<div class="hang-nut"><a class="nut" href="/phong-hoc/">Về Phòng học</a></div></div>') +
+        : '<div class="hang-nut">' + tiepSauDich() + "</div></div>") +
       '<div class="loi-kien" style="flex-direction:column;align-items:center"><div class="bong"><span class="ten-nv">Kiên</span>' + khen + '</div><img src="' + H + (giam ? "kien-khen-340.webp" : "kien-mung-canva.webp") + '" alt="Kiên nhảy mừng" style="width:220px"></div></div></div>';
     return s;
   }
@@ -726,6 +802,16 @@
     "bat-dau": function () { taoBuoi(false); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
     "ngan": function () { taoBuoi(true); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
     "tiep-buoi": function () { S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
+    "hoc-ngay": function (b) {
+      var t = +b.dataset.tuan, k = +b.dataset.k, n = cacNgay(t).filter(function (x) { return x.k === k; })[0];
+      if (!n || !n.mo || !n.con.length) return;
+      taoBuoi(false, n); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true);
+    },
+    "mo-cho": function () {
+      var c = buoiCho(); if (!c) return;
+      var cu = S.buoi, cho = cu.cho.slice(0, -1), moi = Object.assign({}, c); cu.cho = [];
+      moBuoi(moi, cu); S.buoi.cho = cho; luuBuoi(); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true);
+    },
     "lam-lai": function () { S.buoi = null; try { localStorage.removeItem("tv-buoi-" + S.ma + "-" + S.ngay); } catch (e) {} S.trongBuoi = false; hien(true); },
     "ve": function () { if (S.buoi && manHien().l === "xong") S.buoi.xong = true; S.trongBuoi = false; luuBuoi(); hien(true); },
     "tiep": function () { diTiep(); },
@@ -832,7 +918,7 @@
       // buổi hôm nay: bản trên máy hay bản trên máy chủ, lấy bản đi xa hơn
       var tai = doc("tv-buoi-" + (S.khach ? "khach" : S.ma) + "-" + S.ngay), mc = S.buoiMayChu;
       var b = tai && tai.ngay === S.ngay ? tai : null;
-      if (mc && mc.ngay === S.ngay && (!b || (mc.buoc || 0) > (b.buoc || 0))) b = mc;
+      if (mc && mc.ngay === S.ngay && (!b || (mc.lan || 0) > (b.lan || 0) || (mc.lan || 0) === (b.lan || 0) && (mc.buoc || 0) > (b.buoc || 0))) b = mc;
       if (S.khach) b = null;
       S.buoi = b;
       veXemTruoc(); hien(true);

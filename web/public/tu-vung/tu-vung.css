@@ -158,3 +158,35 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid var(-
    màn thấp thì thu khoảng cách các bước, để nút chính nằm trong màn đầu. */
 @media (max-width:760px){.loi-kien img{width:96px!important}.loi-ong img{max-width:64px}}
 @media (max-width:760px) and (max-height:720px){.khung{padding-top:12px}.buoc{padding:9px 0}.the h2{margin-bottom:4px}}
+/* Đường dọc 18 tuần: mỗi tuần một dòng, bấm để mở (19/12) */
+.the-ngay{margin-top:20px}
+.duong-doc{list-style:none;margin:14px 0 0;padding:0}
+.tuan-duong{position:relative;padding:0 0 10px 52px}
+.tuan-duong::before{content:"";position:absolute;left:17px;top:40px;bottom:-4px;width:2px;background:var(--vien)}
+.tuan-duong:last-child::before{display:none}
+.tuan-duong.du::before{background:var(--xanh-vien)}
+.moc{position:absolute;left:0;top:4px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;background:var(--giay);border:2px solid var(--cat);color:var(--nau)}
+.nay>.moc{background:var(--tim);border-color:var(--tim);color:#fff}
+.du>.moc{background:var(--mint);border-color:var(--xanh-vien);color:var(--xanh)}
+.sap>.moc{border:2px dashed var(--vien);color:var(--nhat)}
+.dong-tuan{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px}
+.tuan-duong .tt{font-size:15px;color:var(--nhat)}
+.du>.mo-tuan>summary .tt,.ngay-tu.du .tt{color:var(--xanh);font-weight:600}
+.sap b{font-weight:600;color:var(--nhat)}
+.mo-tuan summary,.mo-ngay summary{cursor:pointer;list-style:none}
+.mo-tuan summary::-webkit-details-marker,.mo-ngay summary::-webkit-details-marker{display:none}
+.mo-tuan>summary::after,.mo-ngay>summary::after{content:"";width:9px;height:9px;border:solid var(--tim);border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;right:6px;top:15px}
+.mo-tuan>summary,.mo-ngay>summary{position:relative;padding-right:28px}
+.mo-tuan[open]>summary::after,.mo-ngay[open]>summary::after{transform:rotate(225deg);top:20px}
+.cac-ngay,.tu-ngay{list-style:none;margin:0;padding:0}
+.cac-ngay{margin:4px 0 8px}
+.ngay-tu{display:flex;align-items:flex-start;gap:12px;padding:4px 0;border-top:1px solid var(--vien)}
+.mo-ngay{flex:1}
+.mo-ngay>summary,div.mo-ngay{display:flex;align-items:center;gap:0 12px;min-height:44px;flex-wrap:wrap}
+.mo-ngay .ten-ngay{min-width:76px}
+.ngay-tu.chua-mo .ten-ngay{color:var(--nhat);font-weight:600}
+.tu-ngay{padding:2px 0 8px}
+.tu-ngay li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:4px 0;line-height:1.4}
+.tu-ngay .nghe.nho-nut{min-height:44px;min-width:44px;justify-content:center}
+.nut.nho-lai{min-height:44px;padding:0 18px;font-size:16px;flex:none}
+@media (max-width:480px){.tuan-duong{padding-left:46px}}
