@@ -489,7 +489,7 @@ function veBaLo(){
   });
   function the(d, lop, nhan){
     var x = KN_SO[d[0]];
-    return '<div class="do ' + lop + '">' + veDo(d[3]) + '<span class="nhan">' + nhan + '</span><b>' + d[1] + '</b><small>' + d[2] + '</small>' + (x ? '<small>' + (['KN06','KN07','KN08'].indexOf(d[0]) >= 0 ? 'Đạt ' + x[0] + ' trên ' + x[1] + ' lượt làm bài' : 'Đúng ' + x[0] + ' trên ' + x[1] + ' câu') + '</small>' + cham(x[0], x[1]) : '') + '</div>';
+    return '<div class="do ' + lop + '">' + veDo(d[3]) + '<span class="nhan">' + nhan + '</span><b>' + d[1] + '</b><small>' + d[2] + '</small>' + (x ? '<small>' + (['KN06','KN07','KN08'].indexOf(d[0]) >= 0 ? 'Đạt ' + x[0] + ' trên ' + x[1] + ' lượt làm bài' : d[0] === 'KN03' ? 'Gạch đúng ở ' + x[0] + ' trên ' + x[1] + ' câu' : 'Đúng ' + x[0] + ' trên ' + x[1] + ' câu') + '</small>' + cham(x[0], x[1]) : '') + '</div>';
   }
   return '<div class="dau"><div><h1>Ba lô đồ nghề</h1><p class="phu">Mỗi kỹ năng làm bài là một món đồ. Mỗi chấm là một câu hoặc một lượt làm bài bạn đã dùng món đó.</p></div>' + tab() + '</div><div class="balo">' +
     '<section class="nhom" data-khoi="M3.1"><h2>Dùng thạo rồi</h2><p>Đủ 8 lần trở lên và gần như lần nào cũng dùng đúng.</p><div class="luoi-do">' + nhom.sang.map(function(d){ return the(d, '', 'Sáng bóng'); }).join('') + '</div></section>' +

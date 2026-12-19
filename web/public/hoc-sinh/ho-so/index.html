@@ -1051,7 +1051,7 @@ function veChuDe(){
 /* ---------- Kỹ năng: chỉ kết luận khi đủ câu ---------- */
 /* KN06, KN07, KN08 đo theo cả lượt làm bài (chia giờ, soát bài, làm hai lượt); các kỹ năng khác đo theo câu. */
 function knLuot(ma){ return ma === 'KN06' || ma === 'KN07' || ma === 'KN08'; }
-function knChu(ma, x){ return x[0] + ' trên ' + x[1] + (knLuot(ma) ? ' lượt làm bài đạt' : ' câu đúng'); }
+function knChu(ma, x){ return x[0] + ' trên ' + x[1] + (knLuot(ma) ? ' lượt làm bài đạt' : ma === 'KN03' ? ' câu gạch đúng phương án sai' : ' câu đúng'); }
 function veKy(){
   var du = [], it = [], chua = [];
   KN.forEach(function(k){ var x = KN_SO[k[0]]; if (!x) (THAT && ['KN05','KN06','KN07'].indexOf(k[0]) < 0 ? it : chua).push(k); else if (x[1] >= 8) du.push(k); else it.push(k); });

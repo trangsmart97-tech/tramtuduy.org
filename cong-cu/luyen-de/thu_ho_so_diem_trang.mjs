@@ -225,7 +225,7 @@ for (const [ten, t, may] of MAY) {
   const bmTr = await chu(tr);
   kiem(/làm thêm|luyện thêm/i.test(bmTr) && /Mốc 2/.test(bmTr), "Mốc chỉ làm sau giờ thi hiện là luyện thêm", bmTr.slice(0, 300));
   await mo(tr, `${HO_SO}?man=ky&ai=ba-me`); const ky = await chu(tr, "#app");
-  kiem(/lượt làm bài/.test(ky), "màn Kỹ năng làm bài có kỹ năng phòng thi, tính theo lượt làm bài", ky.slice(0, 900)); await luat(tr, "#app", "màn kỹ năng", false); await chup(tr, `ba-me-ky-nang-${t}`);
+  kiem(/lượt làm bài/.test(ky), "màn Kỹ năng làm bài có kỹ năng phòng thi, tính theo lượt làm bài", ky.slice(0, 900)); kiem(/\d+ trên \d+ câu gạch đúng phương án sai/.test(ky), "kỹ năng gạch phương án ghi rõ là câu gạch đúng", ky.slice(0, 900)); await luat(tr, "#app", "màn kỹ năng", false); await chup(tr, `ba-me-ky-nang-${t}`);
 
   console.log(`4. ${ten}: ba lô đồ nghề (kỹ năng phòng thi)`);
   await mo(tr, HO_SO + "hanh-trinh/?man=ba-lo"); const bl = await chu(tr);
