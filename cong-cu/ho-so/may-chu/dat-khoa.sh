@@ -21,5 +21,5 @@ SQL
 printf 'DOI_CHIEU_KHOA=%s\n' "$K" > "$E"
 unset K
 supabase db query --remote="$DU_AN" --yes -f "$F" >/dev/null
-supabase secrets set --project-ref "$DU_AN" --env-file "$E" >/dev/null
+supabase secrets set --remote="$DU_AN" --yes --env-file "$E" >/dev/null
 echo "Đã đặt khoá đối chiếu (Vault và Edge Function cùng một giá trị)."

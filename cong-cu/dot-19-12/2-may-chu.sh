@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 KHO=pqildzyhzpudfkjinhyx
 trap 'echo; echo "DỪNG: bước trên chưa xong. Cô chụp màn hình gửi Claude, chưa cần làm gì thêm."' ERR
 chay() { supabase db query --remote=$KHO --yes -f "$1" >/dev/null; echo "   xong: $(basename "$1")"; }
-dua() { supabase functions deploy "$1" --project-ref $KHO --no-verify-jwt --use-api; }
+dua() { supabase functions deploy "$1" --remote=$KHO --yes --no-verify-jwt --use-api; }
 
 echo "1. Bật bộ hẹn giờ của máy chủ"
 supabase db query --remote=$KHO --yes "create extension if not exists pg_cron;" >/dev/null
