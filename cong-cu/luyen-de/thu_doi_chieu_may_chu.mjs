@@ -154,11 +154,34 @@ const id = (await q(`select noi_bo.doi_chieu_goi() x`))[0].x;
 const g = (await q(`select * from net.goi_thu`))[0];
 kiem(Number(id) === 7 && g.url === "https://pqildzyhzpudfkjinhyx.supabase.co/functions/v1/doi-chieu-ho-so" && g.headers["x-doi-chieu-khoa"] === "k".repeat(40) && g.han === 120000,
   "có bí mật: gọi đúng địa chỉ, kèm bí mật, chờ tối đa 120 giây", g);
+kiem(g.body && g.body.thu === false, "lần chạy hẹn giờ: không xin thư thử", g.body);
+await q(`delete from net.goi_thu`); await q(`select noi_bo.doi_chieu_goi(true)`);
+kiem((await q(`select body from net.goi_thu`))[0].body.thu === true, "doi_chieu_goi(true): xin một thư thử", null);
+{ const mig = fs.readFileSync(path.join(REPO, "supabase/migrations/20261220100001_doi_chieu_may_chu.sql"), "utf8");
+  kiem(/cron\.schedule\('doi-chieu-ho-so', '0 16 \* \* \*'/.test(mig) && !/'5 \* \* \* \*'/.test(mig), "hẹn giờ 23:00 giờ Việt Nam (16:00 UTC) mỗi đêm (QĐ-104)", null); }
 let bi = false;
 await db.exec("set role anon");
 try { await q(`select noi_bo.doi_chieu_goi()`); } catch { bi = true; }
 await db.exec("reset role");
 kiem(bi, "anon không gọi được noi_bo.doi_chieu_goi", null);
+
+console.log("6b. Thư cho cô khi lệch (QĐ-099 câu 1, QĐ-104)");
+{ const k = (ds) => ({ lucKiem: "2026-12-14 23:00", kq: ds.map(([ma, n]) => ({ r: { ma_hs: ma }, lech: Array.from({ length: n }, (_, i) => ({ cho: i ? "Nghe: việc NG1" : "Kỹ năng KN03" })) })) });
+  kiem(LOI.thuBao(k([["HS-01", 0], ["HS-02", 0]])) === null, "khớp hết: không gửi thư", null);
+  kiem(LOI.thuBao(k([["HS-01", 0], ["THU-CO", 2]])) === null, "chỉ bạn thử THU-… lệch: không gửi thư", null);
+  const t = LOI.thuBao(k([["HS-01", 0], ["HS-04", 2], ["THU-CO", 1]]));
+  kiem(t && /2 chỗ lệch \(HS-04\)/.test(t.tieuDe) && /HS-04: 2 chỗ \(Kỹ năng; Nghe\)/.test(t.chu) && /2 bạn/.test(t.chu) && !/THU-CO/.test(t.tieuDe + t.chu),
+    "HS thật lệch: thư ghi mã HS, số chỗ, nhóm chỗ; không tính bạn thử", t);
+  const tt = LOI.thuBao(k([["HS-01", 0]]), { thu: true });
+  kiem(tt && tt.tieuDe.startsWith("[Thư thử]") && /khớp hết/.test(tt.tieuDe), "thư thử: gửi cả khi khớp", tt && tt.tieuDe);
+  const tl = LOI.thuLoi("ld_ho_so: timeout", "2026-12-14 23:00");
+  kiem(/không chạy được/.test(tl.tieuDe) && /timeout/.test(tl.chu), "chạy hỏng: thư báo không chạy được", tl.tieuDe);
+  kiem([t, tt, tl].every((x) => !/[Mm]áy/.test(x.tieuDe + x.chu) && /Ong Vàng/.test(x.chu)), "thư do Ong Vàng báo, không để \"máy\" làm chủ ngữ (cô dặn 10/12)", null);
+  const thuThat = LOI.thuBao({ ...ch, kq: ch.kq.map((x) => ({ ...x, r: { ...x.r, ma_hs: "HS-09" }, lech: [{ cho: "Kỹ năng KN01" }] })) });
+  kiem(thuThat && !(thuThat.tieuDe + thuThat.chu).includes(MA), "thư không có mã riêng của học sinh", null);
+  const ts0 = fs.readFileSync(path.join(REPO, "supabase/functions/doi-chieu-ho-so/index.ts"), "utf8");
+  kiem(/thuBao\(kq/.test(ts0) && /guiThu\(thuLoi/.test(ts0) && /GMAIL_MAT_KHAU/.test(ts0) && /tt\.thu =/.test(ts0), "Edge Function gửi thư khi lệch hoặc hỏng, ghi kết quả gửi vào tóm tắt", null);
+}
 
 console.log("7. Nhập công cụ");
 process.env.DOI_CHIEU_CHI_NHAP = "1";

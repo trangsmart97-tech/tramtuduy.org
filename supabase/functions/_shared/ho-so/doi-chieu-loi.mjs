@@ -1,6 +1,6 @@
 // Lõi đối chiếu hồ sơ (QĐ-082 điều 5; G4 + G5, cô Trang duyệt 13/12/2026, QĐ-099, QĐ-102).
 // Một bản mã chạy ở hai nơi:
-//   - Edge Function doi-chieu-ho-so (supabase/functions/doi-chieu-ho-so), pg_cron gọi mỗi giờ, máy cô tắt vẫn chạy;
+//   - Edge Function doi-chieu-ho-so (supabase/functions/doi-chieu-ho-so), pg_cron gọi 23:00 mỗi đêm, máy cô tắt vẫn chạy;
 //   - công cụ trên máy cô cong-cu/ho-so/doi-chieu.mjs (chạy bù khi mở máy, chạy thử bản migration chưa áp).
 // Không dùng thư viện của Node hay Deno: nơi gọi đưa vào hai hàm docSql(sql) → mảng dòng (giao dịch CHỈ ĐỌC)
 // và goiRpc(ham, ma) → kết quả hàm RPC gọi như trang web gọi (khoá công khai).
@@ -338,7 +338,7 @@ export async function chayDoiChieu({ docSql, goiRpc, banMoi = null, bayGio = new
 }
 
 // ---------- Báo cáo ----------
-// nguon: "máy chủ (Edge Function doi-chieu-ho-so, mỗi giờ)" hoặc "máy cô". tenMig: chỉ khi banMoi.
+// nguon: "máy chủ (Edge Function doi-chieu-ho-so, 23:00 mỗi đêm)" hoặc "máy cô". tenMig: chỉ khi banMoi.
 export function baoCao(kqChay, { nguon = "máy cô", tenMig = "" } = {}) {
   const { kq, co, lucKiem, banMoi, tongLech } = kqChay;
   const dong = [];
@@ -387,6 +387,44 @@ export function baoCao(kqChay, { nguon = "máy cô", tenMig = "" } = {}) {
   if (!co.co_moc) ghiChu.push("kho chưa có hàm ld_moc, nên chưa kiểm thẻ Mốc.");
   for (const g of ghiChu) dong.push("", "Ghi chú: " + g);
   return dong.join("\n") + "\n";
+}
+
+// ---------- Thư cho cô (QĐ-099 câu 1, QĐ-104) ----------
+// Gửi khi hồ sơ của học sinh thật (mã HS-…) có chỗ lệch; bạn thử (THU-…) chỉ ghi trong báo cáo, không gửi thư.
+// Thư chỉ ghi mã HS-xx, không ghi tên, không ghi mã riêng. thu = true: thư thử, gửi cả khi khớp.
+// Trả null khi không cần gửi, hoặc { tieuDe, chu }.
+const ngayVi = (luc) => `${luc.slice(8, 10)}/${luc.slice(5, 7)}/${luc.slice(0, 4)}`;
+// Tên nhóm của một chỗ lệch, bỏ mã chủ đề, kỹ năng, tên bài: "Kỹ năng KN03" → "Kỹ năng", "Nghe: việc NG2" → "Nghe".
+const nhomCho = (cho) => cho.includes(":") ? cho.split(":")[0] : cho.startsWith("Bài gốc") ? "Bài gốc" : cho.replace(/\s\S*\d\S*$/, "");
+export function thuBao(kqChay, { thu = false } = {}) {
+  const that = kqChay.kq.filter((x) => /^HS-/.test(x.r.ma_hs));
+  const lech = that.filter((x) => x.lech.length);
+  if (!lech.length && !thu) return null;
+  const tong = lech.reduce((a, x) => a + x.lech.length, 0), luc = kqChay.lucKiem;
+  const dau = thu ? "[Thư thử] " : "";
+  const tieuDe = lech.length
+    ? `${dau}Đối chiếu hồ sơ ${ngayVi(luc)}: ${tong} chỗ lệch (${lech.map((x) => x.r.ma_hs).join(", ")})`
+    : `${dau}Đối chiếu hồ sơ ${ngayVi(luc)}: ${that.length} bạn, khớp hết`;
+  const chu = [
+    "Cô Trang ơi, Ong Vàng báo cô kết quả đối chiếu hồ sơ ạ.",
+    thu ? "Đây là thư thử, để cô biết thư đối chiếu đã đến được hộp thư của cô. Từ nay Ong Vàng chỉ gửi thư khi có chỗ lệch." : null,
+    "",
+    `Lúc ${luc.slice(11)} ngày ${ngayVi(luc)}, Ong Vàng tính lại mọi số trên hồ sơ của ${that.length} bạn từ bài làm thật, rồi so với số trang web đang hiện.`,
+    "",
+    lech.length ? `Hồ sơ của ${lech.length} bạn có số khác với bài làm thật:` : "Hồ sơ của mọi bạn đều khớp với bài làm thật.",
+    ...lech.map((x) => `- ${x.r.ma_hs}: ${x.lech.length} chỗ (${[...new Set(x.lech.map((l) => nhomCho(l.cho)))].slice(0, 3).join("; ")})`),
+    lech.length ? "Hồ sơ của các bạn còn lại khớp." : null,
+    "",
+    lech.length ? "Cô không cần làm gì ngay: phiên Hồ sơ đọc chi tiết từng chỗ trong Bảng sự thật sáng mai (tệp DOI CHIEU HO SO), tìm nguyên nhân và sửa, rồi báo cô qua điều phối." : null,
+    "Thư này chỉ ghi mã học sinh, không ghi tên. Nguồn: Supabase, bảng noi_bo.doi_chieu_lan.",
+  ].filter((x) => x !== null).join("\n");
+  return { tieuDe, chu };
+}
+// Lần chạy hỏng: thư ngắn báo không chạy được (lời lỗi không chứa mã học sinh).
+export function thuLoi(loi, luc) {
+  return { tieuDe: `Đối chiếu hồ sơ ${ngayVi(luc)}: không chạy được`,
+    chu: ["Cô Trang ơi, Ong Vàng báo cô ạ.", "", `Lúc ${luc.slice(11)} ngày ${ngayVi(luc)}, việc đối chiếu hồ sơ chưa chạy được.`, "", `Lỗi ghi nhận được: ${String(loi).slice(0, 300)}`, "",
+      "Cô không cần làm gì ngay: phiên Hồ sơ xem và sửa. Nguồn: Supabase, bảng noi_bo.doi_chieu_lan."].join("\n") };
 }
 
 // Tóm tắt lưu cùng báo cáo (bảng noi_bo.doi_chieu_lan): không có mã học sinh.
