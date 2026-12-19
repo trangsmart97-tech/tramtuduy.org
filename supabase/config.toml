@@ -31,3 +31,8 @@ verify_jwt = false
 # hàm tự kiểm bí mật DOI_CHIEU_KHOA ở đầu x-doi-chieu-khoa.
 [functions.chup-tien-trinh]
 verify_jwt = false
+
+# Kiểm đề Tầng 3 17:00 (QĐ-099 câu 2, cô Trang duyệt 14/12): pg_cron gọi (noi_bo.kiem_de_goi), không mang khoá đăng nhập;
+# hàm tự kiểm bí mật DOI_CHIEU_KHOA ở đầu x-doi-chieu-khoa.
+[functions.kiem-de-tang3]
+verify_jwt = false
