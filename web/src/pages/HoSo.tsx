@@ -133,7 +133,7 @@ function KhoiDiemKT({ d }: { d: HoSoDiem | null }) {
       <div className="tieu"><h2>Điểm kiến thức từng phiếu</h2><span className="nguon">Lấy từ lần đầu làm phiếu Tầng 3{d?.capNhat ? ` · cập nhật ${d.capNhat}` : ""}</span></div>
       {phieu.length > 0 && <>
         <div className="chi-so">
-          <div className="o"><div className="ten">Đã nắm</div><div className="gt">{dem((x) => x.tt === "nam")}</div><div className="them">điểm kiến thức đúng mọi câu</div></div>
+          <div className="o"><div className="ten">Đã nắm</div><div className="gt">{dem((x) => x.tt === "nam")}</div><div className="them">điểm kiến thức đã làm chắc ngay lần đầu</div></div>
           <div className="o"><div className="ten">Đang nắm</div><div className="gt">{dem((x) => x.tt === "dang" && !x.go)}</div><div className="them">điểm đúng một phần số câu</div></div>
           <div className="o"><div className="ten">Cần gỡ</div><div className="gt">{dem((x) => x.tt === "can" && !x.go && !x.nheTay)}</div><div className="them">điểm chưa đúng câu nào</div></div>
           <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{dem((x) => !!x.go)}</div><div className="them">điểm làm đúng ở một bài sau</div></div>
@@ -150,7 +150,7 @@ function KhoiDiemKT({ d }: { d: HoSoDiem | null }) {
                 <td className="nho">{cacLanChu(p.ma)}</td></tr>);
           })}</tbody>
         </table></div>
-        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy. Đang nắm: đúng một phần. Cần gỡ: chưa đúng câu nào. Đã gỡ: làm đúng điểm ấy ở một bài sau. Làm lại không đổi số đo lần đầu.</p>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy; riêng điểm trọng tâm có từ 2 câu thì chỉ cần đúng một câu mức Vận dụng trở lên mà con chọn “Chắc”, dù câu khác sai. Đang nắm: đúng một phần, hoặc sai ở điểm vừa dạy ngay trước giờ thi. Cần gỡ: chưa đúng câu nào. Đã gỡ: đúng mọi câu của điểm ấy ở một bài sau. Làm lại không đổi số đo lần đầu.</p>
       </>}
       {mocThem.map(([ma, x]) => (
         <p key={ma} className="nho" style={{ marginTop: 8 }}><strong>{x.ten}</strong> · luyện thêm {x.luyenThem} lần; gần nhất {x.ganNhat.dung} trên {x.ganNhat.tong} câu ({ngayNgan(x.ganNhat.ngay)}). Luyện thêm không tính vào kết quả Mốc.</p>))}

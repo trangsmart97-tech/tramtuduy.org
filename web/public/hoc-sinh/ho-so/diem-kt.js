@@ -125,7 +125,7 @@
         if (!api.co) return "";
         var dau = '<section class="khoi" id="khoi-diem-kt" data-diem="B1.kt" data-ten="Điểm kiến thức từng phiếu"><h2>Điểm kiến thức từng phiếu<small>' + PHIEU.length + " phiếu</small></h2>" + ghiMau;
         if (T("con", "ba-me") === "con") return dau + tong() + '<button class="nut" data-man="diem">Xem từng phiếu</button></section>';
-        return dau + '<p class="dk-nho">Mỗi phiếu chia thành vài điểm kiến thức. Đã nắm là con làm đúng các câu của điểm ấy ngay lần đầu. Đã gỡ là con làm lại và đúng hết.</p>' +
+        return dau + '<p class="dk-nho">Mỗi phiếu chia thành vài điểm kiến thức. Đã nắm là ngay lần đầu con làm đúng hết các câu của điểm ấy; với điểm trọng tâm, con đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ là con làm đúng hết các câu của điểm ấy ở một bài sau.</p>' +
           PHIEU.slice(0, 4).map(phieuBaMe).join("") +
           (PHIEU.length > 4 ? '<details class="dk-them"><summary>Xem ' + (PHIEU.length - 4) + " phiếu trước đó</summary>" + PHIEU.slice(4).map(phieuBaMe).join("") + "</details>" : "") +
           '<p class="dk-nho">Chỗ Cần gỡ được ôn lại trong bài Cốt lõi cuối tuần.</p></section>';
@@ -133,7 +133,7 @@
       man: function () {
         if (!api.co) return '<section class="khoi" id="man-diem-kt"><p>' + T("Bạn làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.", "Con làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.") + "</p></section>";
         if (T("con", "ba-me") !== "con") return api.khoi();
-        return '<section class="khoi" id="man-diem-kt">' + ghiMau + tong() + '<p class="dk-nho">Đã nắm: bạn đúng các câu của điểm ấy ngay lần đầu. Đã gỡ: bạn làm lại và đúng hết.</p></section>' + PHIEU.map(phieuCon).join("");
+        return '<section class="khoi" id="man-diem-kt">' + ghiMau + tong() + '<p class="dk-nho">Đã nắm: ngay lần đầu, bạn đúng hết các câu của điểm ấy; với điểm trọng tâm, bạn đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ: bạn làm đúng hết các câu của điểm ấy ở một bài sau.</p></section>' + PHIEU.map(phieuCon).join("");
       },
       // Hành trình: một con số và một câu.
       gon: function () {
