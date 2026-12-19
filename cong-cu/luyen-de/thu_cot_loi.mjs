@@ -59,6 +59,7 @@ kiem((await q(`select noi_dung->'cau'->'c1'->'diemKT' d from public.dap_an_de wh
 
 // ---------- 2. Trước giờ mở ----------
 console.log("2. Trước 08:00 thứ Sáu");
+await q(`update public.de_thi set mo = now() + interval '1 hour' where ma=$1`, [MA]);   // không phụ thuộc ngày chạy bài thử
 const r0 = await anon("ld_bat_dau", MA_A, MA, null);
 kiem(/Chưa đến giờ/.test(r0.loi || ""), "chưa tới giờ mở thì chưa vào được", r0);
 await q(`update public.de_thi set mo = now() - interval '1 hour' where ma=$1`, [MA]);
@@ -140,11 +141,13 @@ for (const [n, ngay] of [[1, "2026-12-18"], [2, "2026-12-25"], [3, "2027-01-01"]
 await q(`insert into public.luot_thi (hoc_sinh_id, ma_de, lan, bat_dau) values ($1, 'cot-loi-tuan-2', 1, now())`, [hsA]);
 let loiDong = null; try { await db.exec(dongCu); } catch (e) { loiDong = e.message; }
 kiem(/1 lượt làm. Dừng/.test(loiDong || "") && (await q(`select count(*)::int n from public.de_thi where ma like 'cot-loi-tuan-_' and dong > now()`))[0].n === 3,
-  "có lượt làm thì dừng, không đóng bài nào", loiDong);
+  "tuần 2 có lượt làm thì dừng, không đóng bài nào", loiDong);
 await q(`delete from public.luot_thi where ma_de = 'cot-loi-tuan-2'`);
+await q(`insert into public.luot_thi (hoc_sinh_id, ma_de, lan, bat_dau) values ($1, 'cot-loi-tuan-1', 1, now())`, [hsA]);
 await db.exec(dongCu);
+kiem((await q(`select count(*)::int n from public.luot_thi where ma_de = 'cot-loi-tuan-1'`))[0].n === 1, "tuần 1 có lượt làm: vẫn đóng, lượt còn nguyên", null);
 const cu = await q(`select ma, mo, dong, dong <= now() da_dong, mo < dong hop_le from public.de_thi where ma like 'cot-loi-tuan-_' order by ma`);
-kiem(cu.length === 3 && cu.every((x) => x.da_dong && x.hop_le), "0 lượt: ba bài đã đóng, giờ mở trước giờ đóng", cu);
+kiem(cu.length === 3 && cu.every((x) => x.da_dong && x.hop_le), "tuần 2, 3 chưa có lượt: ba bài đã đóng, giờ mở trước giờ đóng", cu);
 kiem((await q(`select count(*)::int n from public.dap_an_de where ma_de like 'cot-loi-tuan-_'`))[0].n === 3, "không xoá: đề và đáp án còn đủ", null);
 const ds2 = await anon("ld_danh_sach", MA_B);
 kiem(!(ds2.kq?.deThi || []).some((x) => /^cot-loi-tuan-\d$/.test(x.ma)) && (ds2.kq?.deThi || []).some((x) => x.ma === MA), "Bài của bạn: không còn ba bài cũ, vẫn có bài mới", (ds2.kq?.deThi || []).map((x) => x.ma));
