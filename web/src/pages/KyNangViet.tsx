@@ -73,7 +73,7 @@ export default function KyNangViet() {
         <p className="nho" style={{ margin: 0 }}><Link to="/nhan-su">Bàn làm việc của cô</Link></p>
         <h1 style={{ marginBottom: 4 }}>Kỹ năng viết</h1>
         <p className="nho" style={{ margin: 0 }}>Mỗi bài, cô chọn mức cho 12 kỹ năng. Điểm năm phần tự cộng theo khung barem của trạm; hồ sơ của con hiện bài sau khi cô Trang duyệt.</p>
-        {dsDe.length === 0 ? <p style={{ marginTop: 16 }}>Chưa có đề nào có đoạn văn. Bài viết đầu tiên mở 19:30 thứ Năm 31/12.</p> : (
+        {dsDe.length === 0 ? <p style={{ marginTop: 16 }}>Chưa có đề nào có đoạn văn. Khi có bạn nộp bài viết trên web, bài hiện ở đây. Bài viết trên giấy, cô chấm ở trang Chấm phiếu giấy.</p> : (
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 16 }}>
             <label htmlFor="kv-de" className="nho" style={{ fontWeight: 600, color: "var(--chu)" }}>Bài</label>
             <select id="kv-de" className="o-nhap" style={{ width: "auto", minWidth: 260, padding: "8px 12px" }} value={maDe} onChange={(e) => setMaDe(e.target.value)}>

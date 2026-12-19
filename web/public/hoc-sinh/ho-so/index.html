@@ -765,7 +765,7 @@ function veHoSo(){
       DV.mon.map(function(m){ return '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--vien)"><b style="min-width:150px">' + esc(m.mon) + '</b>' + cham(m.dung, m.tong) + '<span style="min-width:120px;text-align:right">' + m.dung + ' trên ' + m.tong + ' câu</span></div>'; }).join('') +
       (DV.choCham ? '<p class="nho" style="margin:10px 0 0">Còn ' + DV.choCham + ' câu tự luận cô đang chấm; chấm xong, số ở đây tự cập nhật.</p>' : '') +
       '<p class="nho" style="margin:8px 0 0">Cô dùng kết quả này để chọn chỗ cần củng cố cho ' + T('bạn', esc(AN)) + ' trong những tuần đầu.</p></section>' : '') +
-    veNgheTu() +
+    veNgheTu() + veGiay() +
     (AI === 'ba-me' ? veCotLoi() : '') +
     (VIET.nop ? veViet() : '');
 
@@ -836,8 +836,8 @@ function veHoSo(){
     '<button data-man="chu-de" data-loc="tat"><b>Từng chủ đề</b><span>' + n + ' chủ đề đã học</span></button>' +
     '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button></nav>';
 
-  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + dat + dau + go + veNgheTu() + veViet() + phanBaMe() + tiep;
-  return chao + dat + dau + go + veNgheTu() + tiep + xemThem;
+  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + dat + dau + go + veNgheTu() + veGiay() + veViet() + phanBaMe() + tiep;
+  return chao + dat + dau + go + veNgheTu() + veGiay() + tiep + xemThem;
 }
 
 /* ---------- Kỹ năng viết (G9, QĐ-095; cô Trang duyệt 13/12) ----------
@@ -892,6 +892,18 @@ function veViet(){
       '<p style="margin:0">Thói quen làm bài: có dàn ý <b>' + dem('danY') + ' trên ' + n + '</b> bài · kịp giờ <b>' + dem('kipGio') + ' trên ' + n + '</b> · có tự soát <b>' + dem('tuSoat') + ' trên ' + n + '</b>.</p>' : '') +
     loi + (AI === 'ba-me' ? '<details class="kv-mo"><summary>Xem từng kỹ năng</summary>' + bang + '</details>' : bang) + '</section>' +
     '<section class="khoi" id="khoi-bai-viet" data-diem="V2" data-ten="Các bài viết đã chấm"><h2>Các bài viết đã chấm<small>' + (bai.every(function(b){ return (b.phan || []).length > 1; }) ? 'năm phần điểm, thang 12' : 'thang 12') + '</small></h2>' + dsBai + '</section>';
+}
+
+/* ---------- Phiếu giấy cô chấm (19/12) ----------
+   Số thật: ld_phieu_giay → THAT.phieuGiay, chỉ phiếu cô Trang đã duyệt. Chưa có phiếu nào thì ẩn khối. Lời cô gọi "con". */
+var GIAY = THAT ? (THAT.phieuGiay || []) : [
+  { ten:'Phiếu Toán tuần 6, phiếu 1', ngay:'2027-01-19', diem:6.5, toi:8, muc:[], tot:'con vẽ sơ đồ rõ, đủ số liệu.', tiep:'con viết đơn vị ở mỗi đáp số.' }];
+function veGiay(){
+  if (!GIAY.length) return '';
+  return '<section class="khoi" id="khoi-giay" data-diem="B9" data-ten="Phiếu giấy cô chấm"><h2>Phiếu giấy cô chấm<small>' + GIAY.length + ' phiếu</small></h2>' +
+    GIAY.slice(0, 6).map(function(b){ return '<div class="bai-viet"><b>' + esc(b.ten) + '</b> · ' + ngayVN(b.ngay) + ' · <b>' + soVN(b.diem) + ' trên ' + soVN(b.toi) + '</b> điểm' +
+      ((b.muc || []).length ? '<div class="phan5">' + b.muc.map(function(p){ return '<span>' + esc(p[0]) + ' ' + soVN(p[1]) + ' trên ' + soVN(p[2]) + '</span>'; }).join('') + '</div>' : '') +
+      (b.tot ? '<div><b>Con làm tốt:</b> ' + esc(hoaDau(b.tot)) + '</div>' : '') + (b.tiep ? '<div><b>Con làm tiếp:</b> ' + esc(hoaDau(b.tiep)) + '</div>' : '') + '</div>'; }).join('') + '</section>';
 }
 
 /* ---------- Đôi tai của bạn (Luyện nghe, cô Trang duyệt 08/12) ----------

@@ -56,11 +56,22 @@ kiem(b?.d === 6.75 && b.m === 8 && b.tuan === 1 && b.tc === 3, "tổng 6,75 trê
 kiem(b?.g === "Con làm tốt: Con vẽ sơ đồ rõ.\nCon làm tiếp: Con viết đơn vị ở đáp số.", "lời nhận xét đủ, không lộ ghi chú nội bộ", b?.g);
 kiem((await thay("bame2@thu")).b === 0, "nhà khác không thấy");
 
+console.log("2b. Hồ sơ mở bằng mã");
+const MA1 = "maphieugiay0000000000000001", MA2 = "maphieugiay0000000000000002";
+await db.exec("reset role"); await q(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1,$2),($3,$4)`, [HS, MA1, HS2, MA2]);
+const xem = async (ma) => { await db.exec("reset role; set request.jwt.claims=''; set role anon;"); return goi(`select public.ld_phieu_giay($1)`, [ma]); };
+let x = await xem(MA1);
+kiem(x.kq?.length === 1 && x.kq[0].diem === 6.75 && x.kq[0].toi === 8 && x.kq[0].muc.length === 5 && x.kq[0].muc[1][1] === 2.5 && /tuần 1, phiếu 1$/.test(x.kq[0].ten), "bạn thấy phiếu đã duyệt, đủ 5 mục", x);
+kiem(!JSON.stringify(x.kq).includes("nội bộ") && x.kq[0].tot === "Con vẽ sơ đồ rõ.", "không lộ ghi chú nội bộ", x);
+x = await xem(MA2); kiem(Array.isArray(x.kq) && x.kq.length === 0, "bạn khác: danh sách trống", x);
+kiem(!!(await xem("ma-khong-co")).loi, "mã không có thì bị chặn");
+
 console.log("3. Sửa sau duyệt và bỏ duyệt");
 await la("ngoc@thu");
 let r = await ghi(D, { gc: "đổi ghi chú nội bộ" }); kiem(r.kq?.duyet === true, "chỉ đổi ghi chú nội bộ thì vẫn duyệt", r);
 r = await ghi({ ...D, T1: 0 }); kiem(r.kq?.duyet === false && r.kq.id === ID, "đổi điểm thì chờ duyệt lại", r);
 t = await thay("bame@thu"); kiem(t.b === 0 && t.c === 0, "bài rời hồ sơ", t);
+x = await xem(MA1); kiem(x.kq?.length === 0, "phiếu chờ duyệt lại không hiện ở hồ sơ mở bằng mã", x);
 await la("trang@thu"); await goi(`select public.cp_co_duyet($1,true)`, [[ID]]);
 kiem((await thay("bame@thu")).b === 1, "duyệt lại thì hiện một bài, không nhân đôi");
 await la("trang@thu"); await goi(`select public.cp_co_duyet($1,false)`, [[ID]]);

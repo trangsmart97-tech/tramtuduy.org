@@ -114,6 +114,8 @@ function KhoiCotLoi({ cl, chuDe }: { cl: CotLoi | null; chuDe: ChuDe[] }) {
 
 function HoSoView({ d }: { d: HoSoDayDu }) {
   const { hs, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet } = d;
+  // Phiếu giấy cô chấm: chỉ thành bài làm khi cô Trang đã duyệt (màn Chấm phiếu giấy).
+  const phieuGiay = baiLam.filter((b) => b.loai === "de_giay").sort((a, b) => b.ngay.localeCompare(a.ngay));
   const kv = useMemo(() => tinhViet(baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang, d.kipGio), [baiLam, chamTay, d.vietBai, d.vietMuc, d.vietKyNang, d.kipGio]);
   const tuanNay = tuanTheoNgay(ngayXet);
   const [bang, setBang] = useState<Record<string, boolean>>({});
@@ -310,6 +312,18 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <PhanLuyenNghe hsId={hs.id} />
+
+      {phieuGiay.length > 0 && <section className="phan"><div className="khung">
+        <div className="tieu"><h2>Phiếu giấy cô chấm</h2><span className="nguon">{phieuGiay.length} phiếu cô Trang đã duyệt</span></div>
+        <div className="bang-bao"><table>
+          <thead><tr><th>Ngày</th><th>Phiếu</th><th className="so">Điểm</th><th>Từng mục</th><th>Lời cô</th></tr></thead>
+          <tbody>{phieuGiay.map((b) => (
+            <tr key={b.id}><td>{ngayVN(b.ngay)}</td><td><strong>{b.ten_bai}</strong></td><td className="so">{soVN(b.diem ?? 0)} trên {soVN(b.diem_toi_da ?? 0)}</td>
+              <td className="nho">{chamTay.filter((c) => c.bai_lam_id === b.id).map((c) => <div key={c.id}>{c.tieu_chi}: {soVN(c.diem ?? 0)} trên {soVN(c.diem_toi_da ?? 0)}</div>)}</td>
+              <td className="nho">{(b.ghi_chu ?? "").split("\n").filter(Boolean).map((l) => <div key={l}>{l}</div>)}</td></tr>
+          ))}</tbody>
+        </table></div>
+      </div></section>}
 
       <KhoiKyNangViet v={kv} />
 

@@ -140,6 +140,22 @@ begin
     where c.duyet_luc is null or c.duyet_luc > now() - interval '14 days'), '[]'::jsonb);
 end $$;
 
+-- Hồ sơ học sinh, ba mẹ (mở bằng mã): chỉ phiếu cô Trang đã duyệt, mới nhất trước.
+create function public.ld_phieu_giay(p_ma text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare hs public.hoc_sinh;
+begin
+  hs := noi_bo.ld_hoc_sinh(p_ma);
+  return coalesce((select jsonb_agg(jsonb_build_object('ten', noi_bo.cp_ten(c.loai) || ' tuần ' || c.tuan || ', phiếu ' || c.phieu, 'ngay', c.ngay,
+      'diem', b.diem, 'toi', b.diem_toi_da, 'tot', c.tot, 'tiep', c.tiep,
+      'muc', (select jsonb_agg(jsonb_build_array(k.ten, (c.diem->>k.ma)::numeric, k.toi_da) order by k.thu_tu) from public.cham_phieu_khung k where k.loai = c.loai))
+      order by c.ngay desc, c.tuan desc, c.loai, c.phieu desc)
+    from public.cham_phieu c join public.bai_lam b on b.id = c.bai_lam_id
+    where c.hoc_sinh_id = hs.id and c.duyet_luc is not null), '[]'::jsonb);
+end $$;
+
+revoke execute on function public.ld_phieu_giay(text) from public;
+grant execute on function public.ld_phieu_giay(text) to anon, authenticated;
 revoke execute on function noi_bo.cp_ten(text), noi_bo.cp_go(uuid) from public, anon, authenticated;
 revoke execute on function public.cp_co_bang(int, text, int), public.cp_co_cho(), public.cp_co_duyet(uuid[], boolean),
   public.cp_co_ghi(uuid, int, text, int, date, jsonb, text, text, text) from public, anon;

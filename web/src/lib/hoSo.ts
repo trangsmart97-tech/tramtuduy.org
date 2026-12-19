@@ -6,7 +6,7 @@ export type KyNang = { ma: string; ten: string; loi_cho_tre: string | null };
 export type BaiLam = { id: string; hoc_sinh_id: string; loai: string; ma_bai: string; ten_bai: string | null; ngay: string; tuan: number | null; do_tin_cay: number; diem: number | null; diem_toi_da: number | null; thoi_gian_phut: number | null;
   // Tầng 3 làm lại nhiều lần (05/12/2026): diem là lần đầu; các lần sau ghi ở đây.
   so_lan?: number | null; diem_tot_nhat?: number | null; cac_lan?: { lan: number; luc: number; diem: number; toiDa: number; dungSai: Record<string, boolean | null> }[] | null;
-  tao_luc?: string; duyet_luc?: string | null };
+  tao_luc?: string; duyet_luc?: string | null; ghi_chu?: string | null };
 export type Cau = { id: string; bai_lam_id: string; ma_cau: string; nhom_mon: string; ma_chu_de: string | null; ma_ky_nang: string | null; bloom: string | null; dung: boolean | null; diem: number | null; diem_toi_da: number | null; loai_loi: string | null; giay: number | null };
 export type ChamTay = { id: string; bai_lam_id: string; ma_cau: string; tieu_chi: string; muc: string | null; diem: number | null; diem_toi_da: number | null; nhan_xet: string | null; diem_hong: string | null };
 export type ChuyenCan = { id: string; hoc_sinh_id: string; ngay: string; buoi: string | null; co_mat: boolean; tuong_tac: number | null; ghi_chu: string | null };

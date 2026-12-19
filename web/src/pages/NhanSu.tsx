@@ -59,6 +59,7 @@ function BanLamViec() {
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/theo-doi-tuan">Theo dõi tuần: giờ ngủ, phút học ở nhà, năng lượng của từng bạn theo lớp</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/luyen-de">Luyện đề: lượt thi, chấm câu tự luận, đường dẫn riêng của từng con</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/ky-nang-viet">Kỹ năng viết: cô Ngọc chấm 12 kỹ năng mỗi bài viết, cô Nguyên đọc lại, cô Trang duyệt</Link></p>}
+        {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/cham-phieu">Chấm phiếu giấy: cô ghi điểm từng mục, cô Trang duyệt thì phiếu lên hồ sơ của bạn nhỏ</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/tu-vung">Khay câu Từ vựng: câu các bạn tự viết, cô Nguyên trả lời theo từ</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/loi-ngo">Lời ngỏ từ khách: đăng ký đánh giá đầu vào, lời ngỏ hợp tác</Link></p>}
         {vai && <p className="nho" style={{ margin: "6px 0 0" }}><Link to="/nhan-su/gia-dinh">Gia đình và thư mời: thêm vào lớp, gửi link vào phòng học, xem ai đã vào</Link></p>}
@@ -74,6 +75,10 @@ function BanLamViec() {
     </main>
   );
 }
+
+const soVN = (x: number) => String(+x.toFixed(2)).replace(".", ",");
+// Học sinh thật đang học: bỏ học sinh mẫu và tài khoản thử.
+const hocThat = (h: HocSinh) => !h.la_mau && !h.ma_hs.startsWith("THU-") && (h as HocSinh & { dang_hoc?: boolean }).dang_hoc !== false;
 
 function useTongHop(d: DuLieuLop) {
   return useMemo(() => {
@@ -109,7 +114,7 @@ function TramConYeu({ d }: { d: DuLieuLop }) {
   const [tuan, setTuan] = useState<number | null>(null);
   const [xemHet, setXemHet] = useState(false);
   // Khách xem thử chỉ có học sinh mẫu; các cô thì chỉ tính học sinh thật đang học.
-  const ids = useMemo(() => (vai ? d.hs.filter((h) => !h.la_mau && !h.ma_hs.startsWith("THU-") && (h as HocSinh & { dang_hoc?: boolean }).dang_hoc !== false) : d.hs).map((h) => h.id), [d.hs, vai]);
+  const ids = useMemo(() => (vai ? d.hs.filter(hocThat) : d.hs).map((h) => h.id), [d.hs, vai]);
   const b = useMemo(() => tramConYeu(ids, d.bai, d.cau, d.chuDe, tuan), [ids, d.bai, d.cau, d.chuDe, tuan]);
   const hien = xemHet ? b.tram : b.tram.slice(0, 8);
   const chon = (t: number | null) => { setTuan(t); setXemHet(false); };
@@ -138,20 +143,22 @@ function TramConYeu({ d }: { d: DuLieuLop }) {
 }
 
 function TongQuan({ d }: { d: DuLieuLop }) {
-  const th = useTongHop(d);
+  const { vai } = useNguoiDung();
+  const thHet = useTongHop(d);
+  const th = vai ? thHet.filter((t) => hocThat(t.h)) : thHet;
   const choDuyet = d.bc.filter((b) => b.trang_thai === "nhap");
   return (
     <>
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Cả lớp</h2><span className="nguon">{d.hs.length} bạn · {choDuyet.length} báo cáo tuần chờ cô duyệt</span></div>
+        <div className="tieu"><h2>Cả lớp</h2><span className="nguon">{th.length} bạn · {choDuyet.length} báo cáo tuần chờ cô duyệt</span></div>
         <div className="bang-bao"><table>
           <thead><tr><th>Học sinh</th>{NHOM_MON.map((n) => <th key={n} className="so">{n}</th>)}<th className="so">Mốc 1</th><th>Tầng 3 các tuần</th><th className="so">Trạm vững</th><th>Báo cáo</th></tr></thead>
           <tbody>{th.map((t) => {
             const nhap = choDuyet.find((b) => b.hoc_sinh_id === t.h.id);
             return (
               <tr key={t.h.id}>
-                <td><Link to={`/ho-so/${t.h.id}`}><strong>{t.h.ho_ten}</strong></Link>{t.giam2 && <div className="rat-nho" style={{ color: "var(--tt-on)" }}>↓ Tầng 3 giảm hai tuần liền</div>}</td>
-                {NHOM_MON.map((n) => { const g = t.nhom.get(n); const p = g ? phanTram(g.dung, g.n) : 0; return <td key={n} className="so" style={{ color: p < 70 ? "var(--tt-on)" : undefined, fontWeight: p < 70 ? 700 : 400 }}>{p}%</td>; })}
+                <td><Link to={`/ho-so/${t.h.id}`}><strong>{t.h.ho_ten}</strong></Link>{t.giam2 && <div className="rat-nho" style={{ fontWeight: 700 }}>↓ Tầng 3 giảm hai tuần liền</div>}</td>
+                {NHOM_MON.map((n) => { const g = t.nhom.get(n); if (!g) return <td key={n} className="so rat-nho">Chưa có câu</td>; return <td key={n} className="so" style={{ fontWeight: g.dung * 10 < g.n * 7 ? 700 : 400 }}>{g.dung} trên {g.n}</td>; })}
                 <td className="so">{t.moc ?? "–"}</td>
                 <td className="nho">{t.tc.map((g) => `T${g.tuan}: ${g.p}`).join(" · ")}</td>
                 <td className="so">{t.vung}</td>
@@ -160,7 +167,7 @@ function TongQuan({ d }: { d: DuLieuLop }) {
             );
           })}</tbody>
         </table></div>
-        <p className="rat-nho" style={{ marginTop: 8 }}>Số in đỏ: dưới 70%. Theo khung, nhóm môn cả lớp dưới 70% được tăng phần ở câu Khởi động, Tầng 3 và phần ở nhà của chu kỳ sau. Tầng 3 các tuần: điểm lần đầu của các phiếu trong tuần, tính trên thang 100.</p>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Mỗi ô là số câu đúng trên số câu đã làm có giám sát. Ô in đậm: bạn đúng chưa tới 7 trên 10 câu. Nhóm môn mà cả lớp đúng chưa tới 7 trên 10 câu thì được tăng phần ở câu Khởi động, Tầng 3 và phần ở nhà của chu kỳ sau. Tầng 3 các tuần: điểm lần đầu của các phiếu trong tuần, tính trên thang 100.</p>
       </div></section>
       <TramConYeu d={d} />
     </>
@@ -173,7 +180,8 @@ function ChamBai({ d }: { d: DuLieuLop }) {
     const ct = d.cham.filter((c) => baiById.get(c.bai_lam_id)?.loai === loai);
     return [...new Set(ct.map((c) => c.tieu_chi))].map((t) => {
       const xs = ct.filter((c) => c.tieu_chi === t);
-      return { t, tb: phanTram(xs.reduce((s, c) => s + (c.diem ?? 0), 0), xs.reduce((s, c) => s + (c.diem_toi_da ?? 0), 0)), hong: xs.filter((c) => c.diem_hong).length, n: xs.length, mau: xs.find((c) => c.diem_hong)?.diem_hong };
+      const co = xs.reduce((s, c) => s + (c.diem ?? 0), 0), toi = xs.reduce((s, c) => s + (c.diem_toi_da ?? 0), 0);
+      return { t, co, toi, tb: phanTram(co, toi), hong: xs.filter((c) => c.diem_hong).length, n: xs.length, mau: xs.find((c) => c.diem_hong)?.diem_hong };
     }).sort((a, b) => a.tb - b.tb);
   };
   const loiTheoNhom = NHOM_MON.map((n) => ({ n, g: gomTheo(d.cau.filter((c) => c.nhom_mon === n && c.loai_loi), (c) => c.loai_loi) }));
@@ -188,7 +196,7 @@ function ChamBai({ d }: { d: DuLieuLop }) {
           {[{ ten: "Bài viết đoạn", ds: tieuChi("bai_viet") }, { ten: "Lời giải Toán", ds: tieuChi("loi_giai") }].map((x) => (
             <div key={x.ten}><h3>{x.ten}: tiêu chí cả lớp còn hụt</h3>
               <div className="bang-bao"><table><thead><tr><th>Tiêu chí</th><th className="so">Đạt</th><th className="so">Số lần có điểm hỏng</th><th>Điểm hỏng hay gặp</th></tr></thead>
-                <tbody>{x.ds.map((r) => <tr key={r.t}><td><strong>{r.t}</strong></td><td className="so">{r.tb}%</td><td className="so">{r.hong} trên {r.n}</td><td className="nho">{r.mau ?? "Không có"}</td></tr>)}</tbody></table></div>
+                <tbody>{x.ds.map((r) => <tr key={r.t}><td><strong>{r.t}</strong></td><td className="so">{soVN(r.co)} trên {soVN(r.toi)} điểm</td><td className="so">{r.hong} trên {r.n}</td><td className="nho">{r.mau ?? "Không có"}</td></tr>)}</tbody></table></div>
             </div>
           ))}
         </div>
@@ -218,7 +226,7 @@ function GiaoVu({ d }: { d: DuLieuLop }) {
   const [loi, setLoi] = useState<string | null>(null);
   const nay = homNayVN();
   // Cô đăng nhập: các bạn thật đang học (không tính học sinh mẫu, tài khoản thử THU-…). Xem thử: học sinh mẫu.
-  const lop = vai ? d.hs.filter((h) => !h.la_mau && !h.ma_hs.startsWith("THU-") && (h as HocSinh & { dang_hoc?: boolean }).dang_hoc !== false) : d.hs;
+  const lop = vai ? d.hs.filter(hocThat) : d.hs;
   const cacTuan = [...new Set(NGAY_HOC.map((n) => n.tuan))];
   const tuanNay = (NGAY_HOC.find((n) => n.ngay >= nay) ?? NGAY_HOC[NGAY_HOC.length - 1]).tuan;
   const [tuan, setTuan] = useState<number | string>(tuanNay);

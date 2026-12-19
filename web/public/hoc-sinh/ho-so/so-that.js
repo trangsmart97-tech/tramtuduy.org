@@ -47,6 +47,8 @@
     var dv = goi("ld_dau_vao").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     // Mốc và thi thử đã đóng giờ (ld_moc, cô Trang duyệt 09/12): so với điểm xuất phát. Lỗi thì để trống.
     var moc = goi("ld_moc").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+    // Phiếu giấy cô chấm, cô Trang đã duyệt (ld_phieu_giay, 19/12): kho chưa có hàm hoặc lỗi thì để trống.
+    var giay = goi("ld_phieu_giay").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     goi("ld_ho_so").then(function (r) {
       return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || "Kho dữ liệu chưa trả lời."); return d; });
     }).then(function (d) {
@@ -62,7 +64,8 @@
         return goi(ham, them).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
           if (!r.ok) throw new Error((j && j.message) || "Kho dữ liệu chưa trả lời. Ba mẹ thử lại sau ít phút nhé."); return j; }); });
       };
-      return Promise.all([nghe, dv, moc, td]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null;
+      return Promise.all([nghe, dv, moc, td, giay]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null;
+        d.phieuGiay = Array.isArray(k[4]) ? k[4] : [];
         d.theoDoi = k[3] && k[3].tuanNgay ? k[3] : null;
         d.moc = Array.isArray(k[2]) ? k[2].filter(function (m) { return m && m.mon; }) : []; chay(d); });
     }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });
