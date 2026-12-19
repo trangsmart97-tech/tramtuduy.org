@@ -49,6 +49,8 @@
     var moc = goi("ld_moc").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     // Phiếu giấy cô chấm, cô Trang đã duyệt (ld_phieu_giay, 19/12): kho chưa có hàm hoặc lỗi thì để trống.
     var giay = goi("ld_phieu_giay").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+    // Điểm kiến thức từng phiếu, kỹ năng phòng thi, các lần làm lại (ld_ho_so_diem, thẻ D 19/12): kho chưa có hàm hoặc lỗi thì để trống.
+    var diem = goi("ld_ho_so_diem").then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
     goi("ld_ho_so").then(function (r) {
       return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || "Kho dữ liệu chưa trả lời."); return d; });
     }).then(function (d) {
@@ -60,12 +62,22 @@
       d.cotLoi = d.cotLoi && Array.isArray(d.cotLoi.bai) ? d.cotLoi : { vung: 0, gan: 0, go: 0, daGo: 0, bai: [] };
       d.khoa = bam.toString(36);
       // Gọi thêm một hàm của kho bằng mã của bạn (trang không giữ mã): THAT.goi("tn_ghi", {...}) → Promise kết quả.
+      // Đường sang một bài trên trang thi, kèm mã của bạn như các nút ở Phòng học (không hiện mã lên trang).
+      d.lienKetThi = function (maDe) { return "https://luyende.tramtuduy.org/thi.html?de=" + encodeURIComponent(maDe) + "&ma=" + encodeURIComponent(ma); };
       d.goi = function (ham, them) {
         return goi(ham, them).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
           if (!r.ok) throw new Error((j && j.message) || "Kho dữ liệu chưa trả lời. Ba mẹ thử lại sau ít phút nhé."); return j; }); });
       };
-      return Promise.all([nghe, dv, moc, td, giay]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null;
+      return Promise.all([nghe, dv, moc, td, giay, diem]).then(function (k) { var n = k[0], v = k[1]; d.nghe = n && typeof n === "object" ? n : null; d.dauVao = v && v.mon ? v : null;
         d.phieuGiay = Array.isArray(k[4]) ? k[4] : [];
+        var kt = k[5] && typeof k[5] === "object" ? k[5] : {};
+        d.phongThi = kt.phongThi && typeof kt.phongThi === "object" ? kt.phongThi : {};
+        d.khongCan = +kt.khongCan || 0;
+        d.diemKT = Array.isArray(kt.diemKT) ? kt.diemKT : [];
+        d.cacLan = kt.cacLan && typeof kt.cacLan === "object" ? kt.cacLan : {};
+        // Kỹ năng phòng thi (KN03, KN06, KN07, KN08) đo từ thao tác khi làm bài: gộp vào khối kỹ năng sẵn có.
+        d.kyNang = d.kyNang || {};
+        Object.keys(d.phongThi).forEach(function (m) { var x = d.phongThi[m]; if (Array.isArray(x) && x[1] > 0) d.kyNang[m] = x; });
         d.theoDoi = k[3] && k[3].tuanNgay ? k[3] : null;
         d.moc = Array.isArray(k[2]) ? k[2].filter(function (m) { return m && m.mon; }) : []; chay(d); });
     }, function (e) { baoLoi(e && e.message ? e.message : "Mạng đang chập chờn. Bạn tải lại trang giúp cô nhé."); });

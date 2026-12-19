@@ -116,7 +116,16 @@ export type HoSoDayDu = {
   kipGio: Record<string, boolean>;
   // Cốt lõi (G2): khối cotLoi từ hàm cl_ho_so, cùng cách tính với ld_ho_so. null khi kho chưa có hàm.
   cotLoi: CotLoi | null;
+  // Điểm kiến thức từng phiếu, kỹ năng phòng thi, các lần làm (hàm cl_ho_so_diem). null khi kho chưa có hàm: khối tự ẩn.
+  diem: HoSoDiem | null;
 };
+
+// Cùng dạng với hàm ld_ho_so_diem của hồ sơ mở bằng mã.
+export type DiemKT = { ma: string; ten: string; trongTam: boolean; nheTay?: boolean; tt: "nam" | "dang" | "can"; dung: number; so: number; go: { ngay: string; ma: string; lan: number } | null };
+export type PhieuDiem = { ma: string; ten: string; ngay: string; id: string; nam: number; tong: number; diem: DiemKT[] };
+export type LanDo = { lan: number; dung: number; tong: number; ngay: string };
+export type CacLan = { loai: "tang3" | "moc"; ten: string; soLan: number; soDo: LanDo | null; ganNhat: LanDo; luyenThem: number };
+export type HoSoDiem = { phongThi?: Record<string, [number, number]>; khongCan?: number; diemKT?: PhieuDiem[]; cacLan?: Record<string, CacLan>; capNhat?: string };
 
 // ---------- Cốt lõi trên hồ sơ (G2, QĐ-102, QĐ-103) ----------
 // Bài tu_kiem mã cot-loi-tuan-<n>-<môn>; ba bài tự kiểm cũ (cot-loi-tuan-1..3) không tính. Lần đầu là số đo, lần mới nhất cho thấy tiến bộ.
@@ -190,7 +199,8 @@ export async function taiHoSo(hsId: string): Promise<HoSoDayDu> {
   const cotLoi = baiLam.some((b) => b.loai === "tu_kiem")
     ? await sb.rpc("cl_ho_so", { p_hs: hsId }).then(({ data, error }) => (error ? null : (data as CotLoi | null)), () => null)
     : { vung: 0, gan: 0, go: 0, daGo: 0, bai: [] };
-  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang, kipGio, cotLoi };
+  const diem = await sb.rpc("cl_ho_so_diem", { p_hs: hsId }).then(({ data, error }) => (error ? null : (data as HoSoDiem | null)), () => null);
+  return { hs: hs as HocSinh, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet, vietBai, vietMuc, vietKyNang, kipGio, cotLoi, diem };
 }
 
 // ---------- Kỹ năng viết trên hồ sơ (G9, cô Trang duyệt 13/12/2026) ----------

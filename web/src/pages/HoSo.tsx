@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import {
   BLOOM, LOAI_LOI, MON_COT_LOI, MUC_VIET, NHOM_MON, TEN_TT, THE_COT_LOI, baViec, gomTheo, ngayVN, phanTram, taiHoSo, tinhChuDe, tinhViet, trungVi, tuanTheoNgay,
-  type ChuDe, type CotLoi, type HoSoDayDu, type KetQuaChuDe,
+  type ChuDe, type CotLoi, type DiemKT, type HoSoDayDu, type HoSoDiem, type KetQuaChuDe,
 } from "../lib/hoSo";
 import { CotDon, DuongDiem, ThanhDich, useGoiY } from "../components/BieuDo";
 import { BangXemThu } from "../components/Khung";
@@ -112,6 +112,55 @@ function KhoiCotLoi({ cl, chuDe }: { cl: CotLoi | null; chuDe: ChuDe[] }) {
   );
 }
 
+// Điểm kiến thức từng phiếu Tầng 3 (S3): mỗi phiếu ghi x trên y điểm Đã nắm, điểm đã gỡ, điểm trọng tâm còn Cần gỡ,
+// lần đầu và các lần làm lại. Mốc làm sau giờ thi ghi "luyện thêm", không vào số đo. Chưa có số thì khối tự ẩn.
+const ngayNgan = (s: string) => ngayVN(s).slice(0, 5);
+function KhoiDiemKT({ d }: { d: HoSoDiem | null }) {
+  const phieu = [...(d?.diemKT ?? [])].sort((a, b) => b.ngay.localeCompare(a.ngay));
+  const cac = d?.cacLan ?? {};
+  const mocThem = Object.entries(cac).filter(([, x]) => x.loai === "moc" && x.luyenThem > 0);
+  if (!phieu.length && !mocThem.length) return null;
+  const dem = (f: (x: DiemKT) => boolean) => phieu.reduce((s, p) => s + p.diem.filter(f).length, 0);
+  const cacLanChu = (ma: string) => {
+    const x = cac[ma];
+    if (!x) return "–";
+    const dau = x.soDo ? `Lần đầu ${x.soDo.dung} trên ${x.soDo.tong} câu (${ngayNgan(x.soDo.ngay)})` : "";
+    const sau = x.ganNhat && x.ganNhat.lan > 1 ? `lần ${x.ganNhat.lan}: ${x.ganNhat.dung} trên ${x.ganNhat.tong} câu (${ngayNgan(x.ganNhat.ngay)})` : "";
+    return [dau, sau].filter(Boolean).join("; ") || "–";
+  };
+  return (
+    <section className="phan" id="khoi-diem-kt"><div className="khung">
+      <div className="tieu"><h2>Điểm kiến thức từng phiếu</h2><span className="nguon">Lấy từ lần đầu làm phiếu Tầng 3{d?.capNhat ? ` · cập nhật ${d.capNhat}` : ""}</span></div>
+      {phieu.length > 0 && <>
+        <div className="chi-so">
+          <div className="o"><div className="ten">Đã nắm</div><div className="gt">{dem((x) => x.tt === "nam")}</div><div className="them">điểm kiến thức đúng mọi câu</div></div>
+          <div className="o"><div className="ten">Đang nắm</div><div className="gt">{dem((x) => x.tt === "dang" && !x.go)}</div><div className="them">điểm đúng một phần số câu</div></div>
+          <div className="o"><div className="ten">Cần gỡ</div><div className="gt">{dem((x) => x.tt === "can" && !x.go && !x.nheTay)}</div><div className="them">điểm chưa đúng câu nào</div></div>
+          <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{dem((x) => !!x.go)}</div><div className="them">điểm làm đúng ở một bài sau</div></div>
+        </div>
+        <div className="bang-bao" style={{ marginTop: 14 }}><table>
+          <thead><tr><th>Phiếu</th><th className="so">Điểm Đã nắm</th><th>Điểm trọng tâm còn Cần gỡ</th><th>Đã gỡ</th><th>Các lần làm</th></tr></thead>
+          <tbody>{phieu.map((p) => {
+            const can = p.diem.filter((x) => x.trongTam && x.tt === "can" && !x.go && !x.nheTay), go = p.diem.filter((x) => x.go);
+            return (
+              <tr key={p.id}><td><strong>{p.ten}</strong><div className="rat-nho">{ngayVN(p.ngay)}</div></td>
+                <td className="so">{p.nam} trên {p.tong}</td>
+                <td>{can.length ? can.map((x) => <div key={x.ma} className="nho"><span className="tt on">Cần gỡ</span> {x.ten}</div>) : <span className="nho">Không có</span>}</td>
+                <td>{go.length ? go.map((x) => <div key={x.ma} className="nho"><span className="tt vung">Đã gỡ</span> {x.ten} <span className="rat-nho">({ngayNgan(x.go!.ngay)})</span></div>) : <span className="nho">–</span>}</td>
+                <td className="nho">{cacLanChu(p.ma)}</td></tr>);
+          })}</tbody>
+        </table></div>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy. Đang nắm: đúng một phần. Cần gỡ: chưa đúng câu nào. Đã gỡ: làm đúng điểm ấy ở một bài sau. Làm lại không đổi số đo lần đầu.</p>
+      </>}
+      {mocThem.map(([ma, x]) => (
+        <p key={ma} className="nho" style={{ marginTop: 8 }}><strong>{x.ten}</strong> · luyện thêm {x.luyenThem} lần; gần nhất {x.ganNhat.dung} trên {x.ganNhat.tong} câu ({ngayNgan(x.ganNhat.ngay)}). Luyện thêm không tính vào kết quả Mốc.</p>))}
+    </div></section>
+  );
+}
+
+// Kỹ năng đo theo cả lượt làm bài (chia giờ, soát bài, hai lượt), không đếm theo câu.
+const KN_LUOT = new Set(["KN06", "KN07", "KN08"]);
+
 function HoSoView({ d }: { d: HoSoDayDu }) {
   const { hs, chuDe, kyNang, baiLam, cau, chamTay, chuyenCan, coach, baoCao, ngayXet } = d;
   // Phiếu giấy cô chấm: chỉ thành bài làm khi cô Trang đã duyệt (màn Chấm phiếu giấy).
@@ -149,7 +198,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   const demTT = (t: string) => daHoc.filter((k) => k.tt === t).length;
 
   const theoKN = gomTheo(cauXep, (c) => c.ma_ky_nang);
-  const dongKN = kyNang.map((k) => { const g = theoKN.get(k.ma); return { k, n: g?.n ?? 0, dung: g?.dung ?? 0, giay: trungVi(g?.giay ?? []) }; }).filter((x) => x.n > 0)
+  const phongThi = d.diem?.phongThi ?? {};
+  const dongKN = kyNang.map((k) => { const g = theoKN.get(k.ma), p = phongThi[k.ma]; return { k, n: p ? p[1] : g?.n ?? 0, dung: p ? p[0] : g?.dung ?? 0, giay: trungVi(g?.giay ?? []), dv: KN_LUOT.has(k.ma) ? "lượt" : "câu" }; }).filter((x) => x.n > 0)
     .sort((a, b) => (b.n >= 4 ? 1 : 0) - (a.n >= 4 ? 1 : 0) || b.dung / b.n - a.dung / a.n);
 
   const theoBloom = gomTheo(cauXep, (c) => c.bloom);
@@ -269,16 +319,16 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Kỹ năng làm bài</h2><span className="nguon">Mỗi câu có đáp án sẵn gắn với một kỹ năng</span></div>
+        <div className="tieu"><h2>Kỹ năng làm bài</h2><span className="nguon">Mỗi câu có đáp án sẵn gắn với một kỹ năng; chia giờ, soát bài, hai lượt đo theo lượt làm bài</span></div>
         <div className="bang-bao"><table>
-          <thead><tr><th>Kỹ năng</th><th>Cách làm</th><th className="so">Số câu</th><th className="so">Đúng</th><th style={{ minWidth: 140 }}>Câu đúng</th><th className="so">Thời gian mỗi câu</th></tr></thead>
+          <thead><tr><th>Kỹ năng</th><th>Cách làm</th><th className="so">Số câu, lượt</th><th className="so">Đúng, đạt</th><th style={{ minWidth: 140 }}>Mức đạt</th><th className="so">Thời gian mỗi câu</th></tr></thead>
           <tbody>{dongKN.map((x) => (
-            <tr key={x.k.ma}><td><strong>{x.k.ten}</strong><div className="rat-nho">{x.k.ma}</div></td><td className="nho" style={{ maxWidth: 360 }}>{x.k.loi_cho_tre}</td><td className="so">{x.n}</td><td className="so">{x.dung}</td>
-              <td>{x.n < 4 ? <span className="rat-nho">Chưa đủ dữ liệu (dưới 4 câu)</span> : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(x.dung, x.n)}%` }} /></div><strong>{x.dung} trên {x.n}</strong></div>}</td>
-              <td className="so">{Math.round(x.giay)} giây</td></tr>
+            <tr key={x.k.ma}><td><strong>{x.k.ten}</strong><div className="rat-nho">{x.k.ma}</div></td><td className="nho" style={{ maxWidth: 360 }}>{x.k.loi_cho_tre}</td><td className="so">{x.n} {x.dv}</td><td className="so">{x.dung}</td>
+              <td>{x.n < 4 ? <span className="rat-nho">Chưa đủ dữ liệu (dưới 4 {x.dv})</span> : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><div className="thanh-nho" style={{ flex: 1 }}><span style={{ width: `${phanTram(x.dung, x.n)}%` }} /></div><strong>{x.dung} trên {x.n}</strong></div>}</td>
+              <td className="so">{x.giay ? `${Math.round(x.giay)} giây` : "–"}</td></tr>
           ))}</tbody>
         </table></div>
-        <p className="rat-nho" style={{ marginTop: 8 }}>Thời gian là trung vị. Đề thật cho 90 giây mỗi câu trắc nghiệm.</p>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Thời gian là trung vị. Đề thật cho 90 giây mỗi câu trắc nghiệm.{d.diem?.khongCan ? ` Có ${d.diem.khongCan} lượt con làm đúng hết ngay lượt đầu nên không cần lượt hai; các lượt ấy không tính vào kỹ năng Hai lượt.` : ""}</p>
       </div></section>
 
       <section className="phan"><div className="khung hai-cot">
@@ -295,6 +345,8 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <KhoiCotLoi cl={d.cotLoi} chuDe={chuDe} />
+
+      <KhoiDiemKT d={d.diem} />
 
       <section className="phan"><div className="khung">
         <div className="tieu"><h2>Tầng 3 của từng phiếu</h2><span className="nguon">Làm trên web, có bấm giờ, làm lại không giới hạn · {tang3.length} phiếu · điểm lần đầu tính vào thống kê kỹ năng</span></div>

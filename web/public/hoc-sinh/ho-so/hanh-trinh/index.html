@@ -168,6 +168,7 @@ h1{font-size:28px;line-height:1.2;margin:0}
 <script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="../so-that.js"></script>
 <script src="../tu-vung.js"></script>
+<script src="../diem-kt.js"></script>
 <script>
 taiHoSo(function chay(THAT){
 /* ============================================================
@@ -385,14 +386,15 @@ function veBanDo(){
   return '<div class="dau"><div><h1>Hành trình của ' + esc(TEN) + '</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
     duong() +
     '<div class="khung"><div><div class="dao rong" data-khoi="M1.2">' + daoSvg() + '</div><div class="dt-mon">' + theMonDt() + '</div></div>' +
-    '<div class="ben">' + loiKien() + xuatPhat() + ngheHT() + tuHT() + vietHT() + chuGiai() + '</div></div>';
+    '<div class="ben">' + loiKien() + xuatPhat() + diemHT() + ngheHT() + tuHT() + vietHT() + chuGiai() + '</div></div>';
 }
 /* Điểm xuất phát (Đề đầu vào) và từng Mốc, thi thử: so với chính bạn, mở bằng điều đã làm được (cô duyệt 09/12).
    Bản học sinh không ghi "đúng 0 trên N": môn chưa có câu đúng thì ghi "điểm bắt đầu". */
 function xuatPhat(){
   var dv = THAT && THAT.dauVao, ds = (THAT && THAT.moc) || [];
   if (!THAT) return '';
-  if (!dv && !ds.length) return '<div class="kien xuat-phat" data-khoi="M1.5"><h3 style="font-size:16px;margin:0 0 6px">Điểm xuất phát</h3><p>Đề đầu vào là điểm xuất phát của bạn. Nộp bài xong, kết quả từng môn hiện ở đây; mỗi Mốc sau đó bạn so với chính mình.</p></div>';
+  var ngoai = DK ? DK.mocNgoai() : '';
+  if (!dv && !ds.length && !ngoai) return '<div class="kien xuat-phat" data-khoi="M1.5"><h3 style="font-size:16px;margin:0 0 6px">Điểm xuất phát</h3><p>Đề đầu vào là điểm xuất phát của bạn. Nộp bài xong, kết quả từng môn hiện ở đây; mỗi Mốc sau đó bạn so với chính mình.</p></div>';
   var goc = {}; if (dv) dv.mon.forEach(function(m){ goc[m.mon] = m; });
   var dong = function(m, so){ var g = so && goc[m.mon], len = g && g.tong && m.tong && m.dung * g.tong > g.dung * m.tong;
     return '<li style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--vien)"><span>' + esc(m.mon) + '</span><b>' +
@@ -400,7 +402,7 @@ function xuatPhat(){
   var khoi = function(ten, x, so){ return '<p style="margin:10px 0 2px"><b>' + esc(ten) + '</b> · ' + esc(String(x.ngay || '').split('-').reverse().slice(0, 2).join('/')) + '</p><ul style="list-style:none;margin:0;padding:0">' +
     x.mon.map(function(m){ return dong(m, so); }).join('') + '</ul>' + (x.choCham ? '<p class="phu" style="margin:4px 0 0">Cô đang chấm ' + x.choCham + ' câu tự luận.</p>' : ''); };
   return '<div class="kien xuat-phat" data-khoi="M1.5"><h3 style="font-size:16px;margin:0">Điểm xuất phát và các Mốc</h3>' +
-    (dv ? khoi('Đề đầu vào', dv, false) : '') + ds.map(function(x){ return khoi(x.ten, x, true); }).join('') +
+    (dv ? khoi('Đề đầu vào', dv, false) : '') + ds.map(function(x){ return khoi(x.ten, x, true) + (DK ? DK.mocThem(x) : ''); }).join('') + ngoai +
     '<p class="phu" style="margin:8px 0 0">Mỗi Mốc bạn chỉ so với chính mình lúc xuất phát.</p></div>';
 }
 /* Kỹ năng viết (G9, cô Trang duyệt 13/12): số kỹ năng đã vững trên 12, chỉ bài cô Trang đã duyệt; bấm để xem từng kỹ năng
@@ -409,6 +411,9 @@ function xuatPhat(){
 /* Hai khối gọn "Đôi tai" và "Vốn từ" (cô Trang 19/12/2026): một câu, một con số, một nút mở màn chi tiết của hồ sơ.
    Số nghe từ ln_doi_tai (đi cùng THAT); số từ do tu-vung.js tự gọi tv_ho_so. Khách xem số của bạn mẫu An. */
 var TV = window.TuVungHoSo ? TuVungHoSo({ that: THAT, T: function(con){ return con; }, ten: TEN }) : null;
+/* Điểm kiến thức từng phiếu (thẻ D, 19/12): một con số, một câu, một nút. Chưa có phiếu nào thì không hiện. */
+var DK = window.DiemKT ? DiemKT({ that: THAT, T: function(con){ return con; }, ten: TEN }) : null;
+function diemHT(){ return DK && DK.co ? khoiGon('M1.9', 'Điểm kiến thức của bạn', DK.gon(), 'diem', 'Xem từng phiếu, từng điểm') : ''; }
 function khoiGon(ma, ten, than, man, chu){
   return '<div class="kien xuat-phat" data-khoi="' + ma + '"><h3 style="font-size:16px;margin:0 0 6px">' + ten + '</h3>' + than +
     '<a class="nut phu2" href="../index.html?man=' + man + (THAT ? '' : '&mau=1') + '" style="text-decoration:none">' + chu + '</a></div>';
@@ -484,13 +489,13 @@ function veBaLo(){
   });
   function the(d, lop, nhan){
     var x = KN_SO[d[0]];
-    return '<div class="do ' + lop + '">' + veDo(d[3]) + '<span class="nhan">' + nhan + '</span><b>' + d[1] + '</b><small>' + d[2] + '</small>' + (x ? '<small>Đúng ' + x[0] + ' trên ' + x[1] + ' câu</small>' + cham(x[0], x[1]) : '') + '</div>';
+    return '<div class="do ' + lop + '">' + veDo(d[3]) + '<span class="nhan">' + nhan + '</span><b>' + d[1] + '</b><small>' + d[2] + '</small>' + (x ? '<small>' + (['KN06','KN07','KN08'].indexOf(d[0]) >= 0 ? 'Đạt ' + x[0] + ' trên ' + x[1] + ' lượt làm bài' : 'Đúng ' + x[0] + ' trên ' + x[1] + ' câu') + '</small>' + cham(x[0], x[1]) : '') + '</div>';
   }
-  return '<div class="dau"><div><h1>Ba lô đồ nghề</h1><p class="phu">Mỗi kỹ năng làm bài là một món đồ. Mỗi chấm là một câu bạn đã dùng món đó.</p></div>' + tab() + '</div><div class="balo">' +
-    '<section class="nhom" data-khoi="M3.1"><h2>Dùng thạo rồi</h2><p>Đủ 8 câu trở lên và gần như câu nào cũng dùng đúng.</p><div class="luoi-do">' + nhom.sang.map(function(d){ return the(d, '', 'Sáng bóng'); }).join('') + '</div></section>' +
-    '<section class="nhom" data-khoi="M3.2"><h2>Đang mài cho sắc</h2><p>Đã dùng nhiều lần, còn vài câu trượt tay.' + (THAT ? (nhom.mai[0] ? ' ' + DO_GON[nhom.mai[0][0]] + ' là món Kiên rủ bạn mài tuần này.' : '') : ' Ống nhòm là món Kiên rủ bạn mài tuần này.') + '</p><div class="luoi-do">' + nhom.mai.map(function(d){ return the(d, 'mai', 'Đang mài'); }).join('') + '</div></section>' +
-    '<section class="nhom" data-khoi="M3.3"><h2>Mới lấy ra khỏi hộp</h2><p>Bạn mới dùng vài lần, chưa đủ câu để nói thạo hay chưa.</p><div class="luoi-do">' + nhom.hop.map(function(d){ return the(d, 'hop', 'Mới dùng'); }).join('') + '</div></section>' +
-    (nhom.moc.length ? '<section class="nhom" data-khoi="M3.4"><h2>Mở ở đề thi thử và Mốc</h2><p>Ba món này chỉ dùng khi làm trọn một đề có bấm giờ. Mốc 1 là lần đầu bạn mở chúng.</p><div class="luoi-do">' + nhom.moc.map(function(d){ return the(d, 'hop', 'Mở ở Mốc 1'); }).join('') + '</div></section>' : '') + '</div>';
+  return '<div class="dau"><div><h1>Ba lô đồ nghề</h1><p class="phu">Mỗi kỹ năng làm bài là một món đồ. Mỗi chấm là một câu hoặc một lượt làm bài bạn đã dùng món đó.</p></div>' + tab() + '</div><div class="balo">' +
+    '<section class="nhom" data-khoi="M3.1"><h2>Dùng thạo rồi</h2><p>Đủ 8 lần trở lên và gần như lần nào cũng dùng đúng.</p><div class="luoi-do">' + nhom.sang.map(function(d){ return the(d, '', 'Sáng bóng'); }).join('') + '</div></section>' +
+    '<section class="nhom" data-khoi="M3.2"><h2>Đang mài cho sắc</h2><p>Đã dùng nhiều lần, còn vài lần trượt tay.' + (THAT ? (nhom.mai[0] ? ' ' + DO_GON[nhom.mai[0][0]] + ' là món Kiên rủ bạn mài tuần này.' : '') : ' Ống nhòm là món Kiên rủ bạn mài tuần này.') + '</p><div class="luoi-do">' + nhom.mai.map(function(d){ return the(d, 'mai', 'Đang mài'); }).join('') + '</div></section>' +
+    '<section class="nhom" data-khoi="M3.3"><h2>Mới lấy ra khỏi hộp</h2><p>Bạn mới dùng vài lần, chưa đủ 8 lần để nói thạo hay chưa.</p><div class="luoi-do">' + nhom.hop.map(function(d){ return the(d, 'hop', 'Mới dùng'); }).join('') + '</div></section>' +
+    (nhom.moc.length ? '<section class="nhom" data-khoi="M3.4"><h2>Mở ở đề thi thử và Mốc</h2><p>' + (['', 'Món', 'Hai món', 'Ba món'][nhom.moc.length] || nhom.moc.length + ' món') + ' này chỉ dùng khi làm trọn một đề có bấm giờ. Mốc 1 là lần đầu bạn mở ' + (nhom.moc.length > 1 ? 'chúng' : 'món này') + '.</p><div class="luoi-do">' + nhom.moc.map(function(d){ return the(d, 'hop', 'Mở ở Mốc 1'); }).join('') + '</div></section>' : '') + '</div>';
 }
 function moTram(ma){
   var c = cd(ma); if (!c) return;

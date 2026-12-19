@@ -466,6 +466,7 @@ details.kv-mo summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="so-that.js"></script>
 <script src="tu-vung.js"></script>
+<script src="diem-kt.js"></script><!-- điểm kiến thức từng phiếu, các lần làm lại (thẻ D 19/12) -->
 <script>
 taiHoSo(function chay(THAT){
 /* ============================================================
@@ -631,6 +632,7 @@ var BAC_NGHIA = ['', 'Đã học trên lớp', 'Tự làm đúng lần đầu', 
 function T(con, bame){ return AI === 'ba-me' ? bame : con; }
 // Vốn từ (G3): khối riêng trong tu-vung.js, tự gọi tv_ho_so.
 var TV = window.TuVungHoSo ? TuVungHoSo({ that: THAT, T: T, ten: AN }) : null;
+var DK = window.DiemKT ? DiemKT({ that: THAT, T: T, ten: AN }) : null;        // điểm kiến thức từng phiếu
 // Mốc kế tiếp theo lịch khung v2 (Mốc nào cũng vào thứ Bảy): tuần 6 → Mốc 2, thứ Bảy 30/01.
 var MOC_TOI = ((window.LICH_KHUNG && window.LICH_KHUNG.moc) || []).filter(function(m){ return m.tuan > TUAN; })[0] || null;
 
@@ -638,11 +640,11 @@ function sangHanhTrinh(){ var q = new URLSearchParams(location.search); q.delete
 function ve(){
   if (THAT && AI === 'con' && MAN === 'ho-so') { sangHanhTrinh(); return; }
   if (MAN === 'noi') { app.innerHTML = veNoi(); gan(); return; }
-  var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe, viet:veViet, tu:function(){ return TV ? TV.man() : ''; } }[MAN] || veHoSo;
+  var f = { 'ho-so':veHoSo, 'chu-de':veChuDe, ky:veKy, so:veSo, nghe:veNghe, viet:veViet, tu:function(){ return TV ? TV.man() : ''; }, diem:function(){ return DK ? DK.man() : ''; } }[MAN] || veHoSo;
   var dau = MAN === 'ho-so'
     ? '<div class="dau-hs"><div><h1>' + T('Hồ sơ học tập của ' + AN + '', 'Hồ sơ học tập của ' + AN + '') + '</h1><p class="phu">' + (TUAN < 1 ? 'Trước tuần 1' : 'Tuần ' + TUAN) + ' · ' + NGAY_NAY + ' · chỉ so ' + AN + ' với chính ' + AN + '</p></div>' +
       '<div class="chon-ai" role="group" aria-label="Ai đang xem" data-diem="B0" data-ten="Chọn người xem: ' + AN + ' hay ba mẹ"><button data-ai="con" aria-pressed="' + (AI === 'con') + '">' + AN + ' xem</button><button data-ai="ba-me" aria-pressed="' + (AI === 'ba-me') + '">Ba mẹ xem</button></div></div>'
-    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết', tu:TV ? TV.tieuDe() : 'Vốn từ' }[MAN] + '</h1></div>';
+    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết', tu:TV ? TV.tieuDe() : 'Vốn từ', diem:'Điểm kiến thức từng phiếu' }[MAN] + '</h1></div>';
   app.innerHTML = dau + '<main class="than" id="khoi-' + MAN + '">' + f() + '</main>';
   gan();
 }
@@ -700,7 +702,8 @@ function ngayVN(d){ var p = String(d || '').split('-'); return p.length === 3 ? 
 /* ---------- Điểm xuất phát và các Mốc (cô duyệt 09/12): mỗi Mốc so với chính bạn, theo từng môn ---------- */
 function mocBaMe(){
   var dv = THAT && THAT.dauVao, ds = (THAT && THAT.moc) || [];
-  if (!dv || !HOC.length) { if (!ds.length) return ''; }
+  var ngoai = DK ? DK.mocNgoai() : '';                                   // Mốc chỉ làm sau giờ thi chung
+  if (!dv || !HOC.length) { if (!ds.length && !ngoai) return ''; }
   var goc = {}; if (dv) dv.mon.forEach(function(m){ goc[m.mon] = m; });
   var dong = function(m, so){ var g = so && goc[m.mon], len = g && g.tong && m.tong && m.dung * g.tong > g.dung * m.tong;
     return '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--vien)"><b style="min-width:150px">' + esc(m.mon) + '</b>' + cham(m.dung, m.tong) +
@@ -708,7 +711,7 @@ function mocBaMe(){
   var khoi = function(ten, x, so){ return '<h3 style="margin:14px 0 4px;font-size:17px">' + esc(ten) + ' <small style="font-weight:400;color:var(--nhat)">' + ngayVN(x.ngay) + '</small></h3>' + x.mon.map(function(m){ return dong(m, so); }).join('') +
     (x.choCham ? '<p class="nho" style="margin:6px 0 0">Còn ' + x.choCham + ' câu tự luận cô đang chấm.</p>' : ''); };
   return '<section class="khoi" id="khoi-moc" data-diem="B1.moc" data-ten="Điểm xuất phát và các Mốc"><h2>Điểm xuất phát và các Mốc<small>so ' + esc(AN) + ' với chính ' + esc(AN) + '</small></h2>' +
-    (dv && HOC.length ? khoi('Điểm xuất phát · Đề đầu vào', dv, false) : '') + ds.map(function(x){ return khoi(x.ten, x, true); }).join('') + '</section>';
+    (dv && HOC.length ? khoi('Điểm xuất phát · Đề đầu vào', dv, false) : '') + ds.map(function(x){ return khoi(x.ten, x, true) + (DK ? DK.mocThem(x) : ''); }).join('') + ngoai + '</section>';
 }
 /* ---------- Cốt lõi cuối tuần (G2, QĐ-102, QĐ-103; cô Trang duyệt 13/12) ----------
    Số thật: ld_ho_so → THAT.cotLoi (hàm noi_bo.cl_khoi, cùng cách tính với trang cô). Mỗi tuần 5 bài nhỏ theo môn, không bấm giờ.
@@ -785,7 +788,7 @@ function veHoSo(){
       ['↑', demBac(HOC, 3) + demBac(HOC, 4), T('chủ đề bạn vẫn làm đúng sau 1 tuần', 'chủ đề ' + AN + ' vẫn làm đúng sau 1 tuần'), 'Đã lên bậc Vận dụng trở lên.'],
       ['✓', tu2, T('chủ đề bạn đã hiểu', 'chủ đề ' + AN + ' đã hiểu'), 'Trong ' + n + ' chủ đề đã học.']
     ];
-    if (knTot) thang.push(['★', KN_SO[knTot[0]][0], 'trên ' + KN_SO[knTot[0]][1] + ' câu ' + T('bạn', AN) + ' dùng đúng kỹ năng này', 'Kỹ năng “' + knTot[1] + '” đã vững.']);
+    if (knTot) thang.push(['★', KN_SO[knTot[0]][0], 'trên ' + KN_SO[knTot[0]][1] + (knLuot(knTot[0]) ? ' lượt làm bài ' + T('bạn', AN) + ' đạt kỹ năng này' : ' câu ' + T('bạn', AN) + ' dùng đúng kỹ năng này'), 'Kỹ năng “' + knTot[1] + '” đã vững.']);
     thang = thang.filter(function(x){ return x[1] > 0; });
   }
   if (sua) thang.push(['✎', sua, 'câu trong sổ lỗi ' + T('bạn', '' + AN + '') + ' đã tự sửa đúng', 'Trên ' + SO_LOI.length + ' câu trong sổ.']);
@@ -818,7 +821,7 @@ function veHoSo(){
         return the(c.ma, g.loai === 'cs' ? 'Hiểu nhầm · gỡ trước' : 'Chưa hiểu bài', MON[c.mon] + ': ' + esc(c.ten),
           (g.loai === 'cs' ? T('Bạn', AN) + ' chọn “Chắc” mà vẫn sai ở bài ' + esc(g.bai) + '.' : 'Bài ' + esc(g.bai) + ': đúng ' + g.dung + ' trên ' + g.tong + ' câu.') + cham(g.dung, g.tong),
           'Cô xem lại cùng ' + T('bạn', AN) + ', rồi đưa 3 câu gỡ vào bài ôn tuần sau.', '<button class="nut" data-cd="' + c.ma + '">Xem chủ đề</button>'); }).join('') +
-      (KN_YEU ? the(KN_YEU[0], 'Kỹ năng làm bài', KN_YEU[1], 'Đúng ' + KN_SO[KN_YEU[0]][0] + ' trên ' + KN_SO[KN_YEU[0]][1] + ' câu.' + cham(KN_SO[KN_YEU[0]][0], KN_SO[KN_YEU[0]][1]), 'Không cần học lại bài: ' + KN_YEU[2].charAt(0).toLowerCase() + KN_YEU[2].slice(1), '<button class="nut" data-man="ky">Xem kỹ năng</button>') : '') +
+      (KN_YEU ? the(KN_YEU[0], 'Kỹ năng làm bài', KN_YEU[1], (knLuot(KN_YEU[0]) ? 'Đạt ' : 'Đúng ') + KN_SO[KN_YEU[0]][0] + ' trên ' + KN_SO[KN_YEU[0]][1] + (knLuot(KN_YEU[0]) ? ' lượt làm bài.' : ' câu.') + cham(KN_SO[KN_YEU[0]][0], KN_SO[KN_YEU[0]][1]), 'Không cần học lại bài: ' + KN_YEU[2].charAt(0).toLowerCase() + KN_YEU[2].slice(1), '<button class="nut" data-man="ky">Xem kỹ năng</button>') : '') +
       (NG_SO || KN_YEU ? '' : '<p class="ghi">Chưa có chỗ nào cần gỡ.</p>')) :
     the('TA04', 'Hiểu nhầm · gỡ trước', 'Tiếng Anh: việc đã xong, kết quả còn tới bây giờ', T('Bạn', '' + AN + '') + ' chọn “Chắc” mà sai ở 2 lần làm: viết “has broke” thay cho “has broken”.', 'Đọc lại cột quá khứ phân từ trong bảng động từ, làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TA04">' + (S.sua.TA04 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
     the('TO08', 'Chưa hiểu bài', 'Toán: hình chữ nhật thay đổi chiều dài, chiều rộng', 'Lần ôn đầu tuần này: đúng 1 trên 3 câu, sai cả câu dễ.' + cham(1, 3), 'Cô gặp ' + an + ' 10 phút thứ Sáu, rồi làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TO08">' + (S.sua.TO08 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
@@ -834,10 +837,10 @@ function veHoSo(){
     '<button data-man="so"><b>Sổ lỗi</b><span>' + SO_LOI.length + ' câu · đã sửa ' + sua + '</span></button>' +
     '<button data-man="ky"><b>Kỹ năng làm bài</b><span>10 kỹ năng</span></button>' +
     '<button data-man="chu-de" data-loc="tat"><b>Từng chủ đề</b><span>' + n + ' chủ đề đã học</span></button>' +
-    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button></nav>';
+    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button>' + (DK ? DK.nut() : '') + '</nav>';
 
-  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + dat + dau + go + veNgheTu() + veGiay() + veViet() + phanBaMe() + tiep;
-  return chao + dat + dau + go + veNgheTu() + veGiay() + tiep + xemThem;
+  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + (DK ? DK.khoi() : '') + dat + dau + go + veNgheTu() + veGiay() + veViet() + phanBaMe() + tiep;
+  return chao + dat + dau + go + (DK ? DK.khoi() : '') + veNgheTu() + veGiay() + tiep + xemThem;
 }
 
 /* ---------- Kỹ năng viết (G9, QĐ-095; cô Trang duyệt 13/12) ----------
@@ -1046,15 +1049,19 @@ function veChuDe(){
 }
 
 /* ---------- Kỹ năng: chỉ kết luận khi đủ câu ---------- */
+/* KN06, KN07, KN08 đo theo cả lượt làm bài (chia giờ, soát bài, làm hai lượt); các kỹ năng khác đo theo câu. */
+function knLuot(ma){ return ma === 'KN06' || ma === 'KN07' || ma === 'KN08'; }
+function knChu(ma, x){ return x[0] + ' trên ' + x[1] + (knLuot(ma) ? ' lượt làm bài đạt' : ' câu đúng'); }
 function veKy(){
   var du = [], it = [], chua = [];
   KN.forEach(function(k){ var x = KN_SO[k[0]]; if (!x) (THAT && ['KN05','KN06','KN07'].indexOf(k[0]) < 0 ? it : chua).push(k); else if (x[1] >= 8) du.push(k); else it.push(k); });
   function dong(k, mo){ var x = KN_SO[k[0]], b = knBac(x);
-    if (!x) return '<div class="kn2 mo"><div><b>' + k[1] + '</b><p class="ghi">' + k[2] + '</p></div><div class="phai-kn"><span>Chưa có câu nào</span></div></div>';
-    return '<div class="kn2' + (mo ? ' mo' : '') + '"><div><b>' + k[1] + '</b><p class="ghi">' + k[2] + '</p></div><div class="phai-kn">' + cham(x[0], x[1], mo ? 'mo' : '') + '<span>' + x[0] + ' trên ' + x[1] + ' câu đúng' + (mo ? '' : ' · <b class="' + b[1] + '">' + b[0] + '</b>') + '</span></div></div>'; }
-  return '<section class="khoi" id="khoi-ky-du" data-diem="B8" data-ten="Kỹ năng đã đủ câu để nói"><h2>Đã đủ câu để nói<small>từ 8 câu trở lên</small></h2><p class="ghi">Mỗi chấm là một câu. Chấm đậm là câu đúng.</p>' + (du.length ? du.map(function(k){ return dong(k); }).join('') : '<p class="ghi">Chưa có kỹ năng nào đủ 8 câu.</p>') + '</section>' +
-    '<section class="khoi" id="khoi-ky-it" data-diem="B8.2" data-ten="Kỹ năng chưa đủ câu"><h2>Chưa đủ câu để kết luận<small>dưới 8 câu</small></h2><p class="ghi">Ít câu quá thì một câu đúng hay sai cũng làm số nhảy nhiều. Cô chờ thêm câu rồi mới nói vững hay chưa.</p>' + it.map(function(k){ return dong(k, true); }).join('') + '</section>' +
-    '<section class="khoi" id="khoi-ky-cho" data-diem="B8.3" data-ten="Kỹ năng đo ở thi thử và Mốc"><h2>Đo ở thi thử và Mốc</h2><p class="ghi">Ba kỹ năng này cần bài tự luận và đồng hồ thật.</p><ul class="cho-kn">' + chua.map(function(k){ return '<li><b>' + k[1] + '</b> · ' + k[2] + '</li>'; }).join('') + '</ul></section>';
+    if (!x) return '<div class="kn2 mo"><div><b>' + k[1] + '</b><p class="ghi">' + k[2] + '</p></div><div class="phai-kn"><span>' + (knLuot(k[0]) ? 'Chưa có lượt nào' : 'Chưa có câu nào') + '</span></div></div>';
+    var them = k[0] === 'KN08' && THAT && THAT.khongCan ? '<p class="ghi">Thêm ' + THAT.khongCan + ' lượt làm đúng hết ngay lượt đầu nên không cần quay lại.</p>' : '';
+    return '<div class="kn2' + (mo ? ' mo' : '') + '"><div><b>' + k[1] + '</b><p class="ghi">' + k[2] + '</p>' + them + '</div><div class="phai-kn">' + cham(x[0], x[1], mo ? 'mo' : '') + '<span>' + knChu(k[0], x) + (mo ? '' : ' · <b class="' + b[1] + '">' + b[0] + '</b>') + '</span></div></div>'; }
+  return '<section class="khoi" id="khoi-ky-du" data-diem="B8" data-ten="Kỹ năng đã đủ câu để nói"><h2>Đã đủ câu để nói<small>từ 8 câu hoặc 8 lượt trở lên</small></h2><p class="ghi">Mỗi chấm là một câu hoặc một lượt làm bài. Chấm đậm là câu đúng, lượt đạt.</p>' + (du.length ? du.map(function(k){ return dong(k); }).join('') : '<p class="ghi">Chưa có kỹ năng nào đủ 8 câu hoặc 8 lượt.</p>') + '</section>' +
+    '<section class="khoi" id="khoi-ky-it" data-diem="B8.2" data-ten="Kỹ năng chưa đủ câu"><h2>Chưa đủ câu để kết luận<small>dưới 8 câu hoặc 8 lượt</small></h2><p class="ghi">Ít câu quá thì một câu đúng hay sai cũng làm số nhảy nhiều. Cô chờ thêm câu rồi mới nói vững hay chưa.</p>' + it.map(function(k){ return dong(k, true); }).join('') + '</section>' +
+    (!chua.length ? '' : '<section class="khoi" id="khoi-ky-cho" data-diem="B8.3" data-ten="Kỹ năng đo ở thi thử và Mốc"><h2>Đo ở thi thử và Mốc</h2><p class="ghi">' + (['', 'Kỹ năng', 'Hai kỹ năng', 'Ba kỹ năng'][chua.length] || chua.length + ' kỹ năng') + ' này cần bài tự luận và đồng hồ thật.</p><ul class="cho-kn">' + chua.map(function(k){ return '<li><b>' + k[1] + '</b> · ' + k[2] + '</li>'; }).join('') + '</ul></section>');
 }
 
 function chuGiai(coNghen){
