@@ -4,6 +4,7 @@
 // Dữ liệu đi qua tv_co_khay và tv_co_cham; hai hàm tự kiểm thư đăng nhập trong bảng nhân sự.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { homNayVN, ngayVN, tuanTheoNgay } from "../lib/hoSo";
 import { sb } from "../lib/supabase";
 
 type Goc = { cau: string; danhGia: string | null; loiNhan: string | null } | null;
@@ -121,7 +122,44 @@ function NutXemTuVung() {
   );
 }
 
+// Bảng từng bạn (cô Trang 19/12/2026): mỗi học sinh thật một hàng, đọc từ tv_co_bang (chỉ đọc).
+// Từ của tuần lấy từ mục lục đã đăng: {tu: {mã: [chữ, nghĩa, tuần, nhóm]}}.
+type BanTu = { maHs: string; hoTen: string; tenGoi: string | null; tu: string[]; ngayGanNhat: string | null; cauCho: number };
+function BangTungBan({ lan }: { lan: number }) {
+  const [ban, setBan] = useState<BanTu[] | null>(null);
+  const [mucLuc, setMucLuc] = useState<Record<string, [string, string, number, string]> | null>(null);
+  const [loi, setLoi] = useState(false);
+  useEffect(() => { goi<{ ban: BanTu[] }>("tv_co_bang").then((r) => { setBan(r.ban); setLoi(false); }).catch(() => setLoi(true)); }, [lan]);
+  useEffect(() => { fetch("/tu-vung/du-lieu/muc-luc.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((m) => setMucLuc(m.tu)).catch(() => setLoi(true)); }, []);
+  const { tuan, tuTuan } = useMemo(() => {
+    // Tuần đang học theo lịch; tuần chưa đăng từ thì lấy tuần mới nhất đã đăng trước đó.
+    const ds = Object.entries(mucLuc ?? {}), nay = Math.max(1, tuanTheoNgay(homNayVN()));
+    const t = Math.max(0, ...ds.map(([, m]) => m[2]).filter((n) => n <= nay));
+    return { tuan: t, tuTuan: new Set(ds.filter(([, m]) => m[2] === t).map(([id]) => id)) };
+  }, [mucLuc]);
+  return (
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Từng bạn học tới đâu</h2>{tuan > 0 && <span className="nguon">Tuần {tuan} có {tuTuan.size} từ</span>}</div>
+      {loi ? <p>Chưa tải được bảng từng bạn. Cô tải lại trang sau ít phút; khay chấm câu bên dưới vẫn dùng được.</p>
+        : !ban || !mucLuc ? <p>Đang tải bảng từng bạn…</p>
+        : ban.length === 0 ? <p>Lớp chưa có học sinh nào đang học.</p>
+        : <div className="bang-bao"><table>
+          <thead><tr>{["Học sinh", "Từ đã học", "Học gần nhất", "Câu chờ chấm"].map((t, i) => <th key={t} className={i === 3 ? "so" : ""} style={{ whiteSpace: "normal" }}>{t}</th>)}</tr></thead>
+          <tbody>{ban.map((b) => (
+            <tr key={b.maHs}>
+              <td><strong>{b.hoTen}</strong></td>
+              {b.tu.length === 0 && !b.ngayGanNhat ? <td colSpan={2}>chưa bắt đầu</td>
+                : <><td>{b.tu.filter((id) => tuTuan.has(id)).length} trên {tuTuan.size} từ</td><td>{b.ngayGanNhat ? ngayVN(b.ngayGanNhat).slice(0, 5) : "–"}</td></>}
+              <td className="so">{b.cauCho}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>}
+    </div></section>
+  );
+}
+
 export default function TuVung() {
+  const [lan, setLan] = useState(0); // tăng sau mỗi lần gửi, để bảng từng bạn đếm lại câu chờ
   const [khay, setKhay] = useState<Khay | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const [nhap, setNhap] = useState<Record<string, Nhap>>(() => { try { return JSON.parse(localStorage.getItem(KHOA_NHAP) || "{}"); } catch { return {}; } });
@@ -151,7 +189,7 @@ export default function TuVung() {
       const kq = await goi<{ soCau: number }>("tv_co_cham", { p_cac: cac });
       setNhap((cu) => { const m = { ...cu }; daChon.forEach((id) => delete m[id]); return m; });
       setTin(`Đã gửi ${kq.soCau} câu. Các bạn đọc thư của cô ở đầu buổi học sau.`);
-      tai();
+      tai(); setLan((n) => n + 1);
     } catch (e) { setTin((e as Error).message); }
     setDangGui(false);
   };
@@ -187,6 +225,8 @@ export default function TuVung() {
         </div>
         <NutXemTuVung />
       </div></section>
+
+      <BangTungBan lan={lan} />
 
       {canXem.length > 0 && (
         <section className="phan"><div className="khung">
