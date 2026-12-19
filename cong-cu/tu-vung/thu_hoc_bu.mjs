@@ -29,7 +29,7 @@ for (const [kho, mo, cau] of KHO) {
     const p = await ctx.newPage(); p.on("pageerror", e => loi.push(e.message)); return { ctx, p };
   };
   const doiNgay = async d => { ngay = d; await fetch(G + "/__ngay?d=" + d); };
-  const vao = async (p, q = "?ma=" + MA) => { await p.clock.setFixedTime(new Date(ngay + "T19:00:00+07:00")); p.setDefaultTimeout(8000); await p.goto(G + "/tu-vung/" + q); await p.waitForFunction(() => window.__tv && document.querySelector("#app, main") && /Chào|Mừng|Về đích|Chủ nhật/.test(document.body.innerText)); await p.waitForTimeout(500); };
+  const vao = async (p, q = "?ma=" + MA) => { await p.clock.setFixedTime(new Date(ngay + "T19:00:00+07:00")); p.setDefaultTimeout(8000); await p.goto("about:blank"); await p.goto(G + "/tu-vung/" + q); await p.waitForFunction(() => window.__tv && document.querySelector("#app, main") && /Chào|Mừng|Về đích|Chủ nhật/.test(document.body.innerText)); await p.waitForTimeout(500); };
   const hang = p => p.$$eval("#cac-ngay .ngay-tu", ls => ls.map(l => [l.querySelector(".ten-ngay").textContent, l.querySelector(".tt").textContent, l.querySelector(":scope > button") ? l.querySelector(":scope > button").textContent : ""].join("|")));
   const buoi = p => p.evaluate(() => { const b = __tv.buoi; return b && { buoc: b.buoc, bu: b.bu, moi: b.moi, xong: b.xong, lan: b.lan, cho: (b.cho || []).length, so: b.man.length }; });
   // đi hết buổi (hoặc n bước) bằng thao tác thật; bỏ màn viết câu cho gọn

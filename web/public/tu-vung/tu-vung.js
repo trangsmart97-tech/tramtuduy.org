@@ -791,9 +791,38 @@
   }
   function manTrong() { return '<div class="khung">' + nutTiep() + "</div>"; }
 
+  // ===== nút quay lại của trình duyệt =====
+  // Phòng từ vựng và bài học là cùng một trang. Vào bài thì ghi thêm đúng một mục lịch sử, nên bấm quay lại ở bất kỳ màn nào trong bài đều về phòng từ vựng, rồi mới ra Phòng học.
+  var dangLui = false, giuMan = null;
+  function oMucBai() { return !!(history.state && history.state.tv === "bai"); }
+  function luiMuc() { dangLui = true; history.back(); }
+  function ghiMucBai() { if (S.trongBuoi && S.buoi && !dangLui && !oMucBai()) history.pushState({ tv: "bai" }, ""); }
+  function hocTiepDuoc() {
+    if (S.loiMa || !S.buoi || S.buoi.xong) return false;
+    var x = manHien(); return x.l !== "xong" && (x.l === "thu" || !!S.muc[x.tu]);
+  }
+  // Vào lại đúng màn vừa rời thì giữ nguyên chữ đang viết và câu đã trả lời
+  function vaoBai() {
+    S.m = giuMan && giuMan.buoi === S.buoi && giuMan.buoc === S.buoi.buoc ? giuMan.m : {};
+    S.m.t0 = Date.now(); giuMan = null; S.trongBuoi = true; hien(true);
+  }
+  function roiBai() {
+    luuNhap(); if (S.buoi) { giuMan = { buoi: S.buoi, buoc: S.buoi.buoc, m: S.m }; if (manHien().l === "xong") S.buoi.xong = true; }
+    if (amDang) { try { amDang.pause(); } catch (e) {} amDang = null; }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    S.trongBuoi = false; luuBuoi(); hien(true);
+  }
+  addEventListener("popstate", function () {
+    if (dangLui) { dangLui = false; ghiMucBai(); return; }
+    if (!oMucBai()) { if (S.trongBuoi) roiBai(); return; }
+    if (S.trongBuoi) return;
+    if (hocTiepDuoc()) vaoBai(); else luiMuc();
+  });
+
   // ===== vẽ =====
   var manTruoc = -1;
   function hien(cuon) {
+    ghiMucBai();
     veThanh();
     var html;
     if (!S.trongBuoi || !S.buoi) html = manHomNay();
@@ -825,7 +854,7 @@
     },
     "bat-dau": function () { taoBuoi(false); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
     "ngan": function () { taoBuoi(true); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
-    "tiep-buoi": function () { S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true); },
+    "tiep-buoi": function () { vaoBai(); },
     "hoc-ngay": function (b) {
       var t = +b.dataset.tuan, k = +b.dataset.k, n = cacNgay(t).filter(function (x) { return x.k === k; })[0];
       if (!n || !n.mo || !n.con.length) return;
@@ -836,8 +865,8 @@
       var cu = S.buoi, cho = cu.cho.slice(0, -1), moi = Object.assign({}, c); cu.cho = [];
       moBuoi(moi, cu); S.buoi.cho = cho; luuBuoi(); S.trongBuoi = true; S.m = { t0: Date.now() }; hien(true);
     },
-    "lam-lai": function () { S.buoi = null; try { localStorage.removeItem("tv-buoi-" + S.ma + "-" + S.ngay); } catch (e) {} S.trongBuoi = false; hien(true); },
-    "ve": function () { if (S.buoi && manHien().l === "xong") S.buoi.xong = true; S.trongBuoi = false; luuBuoi(); hien(true); },
+    "lam-lai": function () { S.buoi = null; try { localStorage.removeItem("tv-buoi-" + S.ma + "-" + S.ngay); } catch (e) {} S.trongBuoi = false; hien(true); if (oMucBai() && !dangLui) luiMuc(); },
+    "ve": function () { roiBai(); if (oMucBai() && !dangLui) luiMuc(); },
     "tiep": function () { diTiep(); },
     "chon": function (b) {
       if (S.m.xong) return; var cur = manHien(), i = +b.dataset.i; S.m.chon = i;
@@ -945,7 +974,9 @@
       if (mc && mc.ngay === S.ngay && (!b || (mc.lan || 0) > (b.lan || 0) || (mc.lan || 0) === (b.lan || 0) && (mc.buoc || 0) > (b.buoc || 0))) b = mc;
       if (S.khach) b = null;
       S.buoi = b;
-      veXemTruoc(); hien(true);
+      veXemTruoc();
+      // tải lại trang khi đang học: mở lại đúng bài; bài không còn học được thì về mục của phòng từ vựng
+      if (oMucBai() && hocTiepDuoc()) vaoBai(); else { hien(true); if (oMucBai()) luiMuc(); }
       if (!S.khach) gui();
     }).catch(function (e) {
       APP.innerHTML = '<div class="khung"><div class="the">' + loiKien("Kiên chưa mở được sổ từ. Bạn tải lại trang nhé!", H + "kien-chao.webp", 120) + "</div></div>";
