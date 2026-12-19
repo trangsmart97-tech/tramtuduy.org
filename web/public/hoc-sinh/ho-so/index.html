@@ -400,6 +400,8 @@ details.kv-mo summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 /* Màn "Đôi tai của bạn" (Luyện nghe, ln_doi_tai) */
 .nghe-hai{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
 .nghe-hai .khoi{margin-bottom:0}
+.nghe-tu{margin-bottom:18px}
+.nghe-tu .khoi{display:flex;flex-direction:column}
 .viec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--vien)}
 .viec b{display:block;font-size:17px;font-weight:600}.viec small{display:block;font-size:14px;color:var(--nhat);line-height:1.45}
 .viec .goi{color:var(--cham);font-style:italic}
@@ -763,10 +765,9 @@ function veHoSo(){
       DV.mon.map(function(m){ return '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--vien)"><b style="min-width:150px">' + esc(m.mon) + '</b>' + cham(m.dung, m.tong) + '<span style="min-width:120px;text-align:right">' + m.dung + ' trên ' + m.tong + ' câu</span></div>'; }).join('') +
       (DV.choCham ? '<p class="nho" style="margin:10px 0 0">Còn ' + DV.choCham + ' câu tự luận cô đang chấm; chấm xong, số ở đây tự cập nhật.</p>' : '') +
       '<p class="nho" style="margin:8px 0 0">Cô dùng kết quả này để chọn chỗ cần củng cố cho ' + T('bạn', esc(AN)) + ' trong những tuần đầu.</p></section>' : '') +
-    (AI === 'ba-me' && TV ? TV.khoi() : '') +
+    veNgheTu() +
     (AI === 'ba-me' ? veCotLoi() : '') +
-    (VIET.nop ? veViet() : '') +
-    (NGHE && NGHE.soBai ? '<nav class="xem-them" aria-label="Xem thêm"><button data-man="nghe"><b>Đôi tai của bạn</b><span>' + NGHE.soBai + ' bài nghe</span></button></nav>' : '');
+    (VIET.nop ? veViet() : '');
 
   var chao = '<section class="chao" data-diem="B1" data-ten="Câu tóm tắt đầu trang">' +
     '<img src="img/' + (AI === 'ba-me' ? 'kien-vay-tay' : 'ong') + '.webp" alt="">' +
@@ -833,12 +834,10 @@ function veHoSo(){
     '<button data-man="so"><b>Sổ lỗi</b><span>' + SO_LOI.length + ' câu · đã sửa ' + sua + '</span></button>' +
     '<button data-man="ky"><b>Kỹ năng làm bài</b><span>10 kỹ năng</span></button>' +
     '<button data-man="chu-de" data-loc="tat"><b>Từng chủ đề</b><span>' + n + ' chủ đề đã học</span></button>' +
-    '<button data-man="nghe"><b>Đôi tai của bạn</b><span>' + (NGHE && NGHE.soBai ? NGHE.soBai + ' bài nghe' : 'Luyện nghe') + '</span></button>' +
-    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button>' +
-    (TV ? TV.nut() : '') + '</nav>';
+    '<button data-man="viet"><b>Kỹ năng viết</b><span>' + (VIET.cham ? KNV.vung + ' trên 12 đã vững' : VIET.nop ? 'Cô đang chấm' : 'Chưa có bài viết') + '</span></button></nav>';
 
-  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + dat + dau + go + (TV ? TV.khoi() : '') + veViet() + phanBaMe() + tiep;
-  return chao + dat + dau + go + tiep + xemThem;
+  if (AI === 'ba-me') return chao + mocBaMe() + veCotLoi() + dat + dau + go + veNgheTu() + veViet() + phanBaMe() + tiep;
+  return chao + dat + dau + go + veNgheTu() + tiep + xemThem;
 }
 
 /* ---------- Kỹ năng viết (G9, QĐ-095; cô Trang duyệt 13/12) ----------
@@ -960,6 +959,20 @@ function loiTongKet(){
   var truot = het.length ? ' Chỗ hay trượt lúc đầu là ' + het.join(' và ') + ', nay tuần gần nhất không còn.' : '';
   return T('<b>Kiên ghi lại:</b> Sau ' + L.length + ' tuần, bạn nghe trung bình ' + tb + ' phút mỗi tuần. ' + tai + truot,
            '<b>Lời cho ba mẹ:</b> Sau ' + L.length + ' tuần, ' + esc(AN) + ' nghe trung bình ' + tb + ' phút mỗi tuần. ' + tai + truot);
+}
+/* Hai khối gọn "Đôi tai" và "Vốn từ" trên trang chính, cả hai bản (cô Trang 19/12/2026): một câu, một con số, một nút mở chi tiết.
+   Bản ba mẹ gọi học sinh là "bạn nhỏ". Nút đặt ngoài phần số từ vì phần ấy tự điền khi số về. */
+function veNgheTu(){
+  var ai = T('bạn', 'bạn nhỏ'), Ai = T('Bạn', 'Bạn nhỏ'), V = NGHE && NGHE.viec || {};
+  var thinh = VIEC.filter(function(v){ return V[v[0]] && V[v[0]].bac >= 3; }).length;
+  var nghe = !NGHE ? '<p class="ghi" style="font-size:16px">' + T('Kiên chưa mở được phần nghe. Bạn tải lại trang sau ít phút nhé.', 'Chưa mở được phần nghe. Ba mẹ tải lại trang sau ít phút nhé.') + '</p>'
+    : !NGHE.soBai ? '<p style="margin:0">' + T('Đôi tai của bạn đang chờ bài Luyện nghe đầu tiên. Bạn nghe thử một bài nhé!', 'Bạn nhỏ chưa có bài Luyện nghe nào. Ba mẹ rủ bạn nhỏ nghe thử một bài nhé.') + '</p>'
+    : '<div class="kv-so">' + thinh + ' trên 5 việc nghe</div><p style="margin:6px 0 0">' + (thinh ? 'Qua ' + NGHE.soBai + ' bài nghe, ' + ai + ' đã đạt bậc Tai thính ở ' + thinh + ' việc.'
+        : Ai + ' đã nghe ' + NGHE.soBai + ' bài. Nghe đều mỗi tuần, việc đầu tiên sẽ lên bậc Tai thính.') + '</p>';
+  var nut = function(man, chu){ return '<p style="margin:auto 0 0;padding-top:14px"><button class="nut" data-man="' + man + '">' + chu + '</button></p>'; };
+  return '<div class="nghe-hai nghe-tu">' +
+    '<section class="khoi" id="khoi-doi-tai" data-diem="B7" data-ten="Đôi tai"><h2>Đôi tai của ' + ai + '</h2>' + nghe + nut('nghe', 'Xem năm việc của đôi tai') + '</section>' +
+    (TV ? '<section class="khoi" id="khoi-von-tu" data-diem="B8" data-ten="Vốn từ"><h2>Vốn từ của ' + ai + '</h2>' + TV.gon() + nut('tu', 'Xem từng từ theo bậc') + '</section>' : '') + '</div>';
 }
 function veNghe(){
   var an = T('bạn', AN), An = T('Bạn', AN);

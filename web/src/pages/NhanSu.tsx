@@ -5,6 +5,7 @@ import {
   LOAI_LOI, NHOM_MON, gomTheo, ngayVN, phanTram, tinhChuDe, NGAY_XET_MAU, homNayVN,
   type BaiLam, type BaoCao, type Cau, type ChamTay, type ChuDe, type ChuyenCan, type GhiChuCoach, type HocSinh, type NhanSu,
 } from "../lib/hoSo";
+import { DU_BAN, DU_CAU, canOnLai, tramConYeu } from "../lib/tramConYeu";
 import { useNguoiDung } from "../lib/nguoiDung";
 import { BangXemThu } from "../components/Khung";
 import { NGAY_HOC, type NgayHoc } from "../lib/lichBuoi";
@@ -99,12 +100,46 @@ function useTongHop(d: DuLieuLop) {
   }, [d]);
 }
 
+// Giờ của lượt làm (mốc thời gian có giờ) theo giờ Việt Nam; bài cũ chỉ có ngày thì ghi ngày.
+const gioLuot = (s: string) => s.length <= 10 ? ngayVN(s)
+  : new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+
+function TramConYeu({ d }: { d: DuLieuLop }) {
+  const { vai } = useNguoiDung();
+  const [tuan, setTuan] = useState<number | null>(null);
+  const [xemHet, setXemHet] = useState(false);
+  // Khách xem thử chỉ có học sinh mẫu; các cô thì chỉ tính học sinh thật đang học.
+  const ids = useMemo(() => (vai ? d.hs.filter((h) => !h.la_mau && !h.ma_hs.startsWith("THU-") && (h as HocSinh & { dang_hoc?: boolean }).dang_hoc !== false) : d.hs).map((h) => h.id), [d.hs, vai]);
+  const b = useMemo(() => tramConYeu(ids, d.bai, d.cau, d.chuDe, tuan), [ids, d.bai, d.cau, d.chuDe, tuan]);
+  const hien = xemHet ? b.tram : b.tram.slice(0, 8);
+  const chon = (t: number | null) => { setTuan(t); setXemHet(false); };
+  return (
+    <section className="phan"><div className="khung">
+      <div className="tieu"><h2>Trạm cả lớp còn yếu</h2>{b.moiNhat && <span className="nguon">Tính đến lượt làm lúc {gioLuot(b.moiNhat)}</span>}</div>
+      {b.tuanCo.length > 0 && (
+        <div className="the-vai" role="group" aria-label="Chọn tuần" style={{ margin: "0 0 14px" }}>
+          {[null, ...b.tuanCo].map((t) => <button key={t ?? "tat"} type="button" style={{ minHeight: 44 }} aria-pressed={tuan === t} className={tuan === t ? "dang" : ""} onClick={() => chon(t)}>{t === null ? "Tất cả các tuần đã học" : `Tuần ${t}`}</button>)}
+        </div>
+      )}
+      {b.tram.length === 0 ? (
+        <p>{b.chuaDu > 0 ? `Chưa đủ câu trả lời để xếp: ${b.chuaDu} Trạm đã có bạn làm, nhưng mỗi Trạm cần ít nhất ${DU_BAN} bạn và ${DU_CAU} câu.` : "Lớp chưa có câu trả lời nào của các Trạm đã học. Khi các bạn nộp phiếu Tầng 3, bảng tự hiện."}</p>
+      ) : (<>
+        <p style={{ margin: "0 0 12px" }}>{b.canOn > 0 ? `${b.canOn} Trạm dưới 7 trên 10 câu đúng, nên đưa vào câu Khởi động hai tuần tới.` : "Chưa Trạm nào dưới 7 trên 10 câu đúng. Bảng xếp từ Trạm đúng ít nhất."}</p>
+        <div className="bang-bao"><table>
+          <thead><tr><th>Trạm</th><th>Cả lớp làm được</th></tr></thead>
+          <tbody>{hien.map((t) => <tr key={t.ma}><td><strong>{t.ten}</strong><div className="rat-nho">{t.nhomMon}{t.tuan ? ` · Tuần ${t.tuan}` : ""}</div>{canOnLai(t) && <div className="rat-nho" style={{ color: "var(--tt-on)" }}>Cần ôn lại</div>}</td><td>{t.dung} trên {t.n} câu đúng, {t.soBan} bạn đã làm</td></tr>)}</tbody>
+        </table></div>
+        {b.tram.length > 8 && <button type="button" className="nut phu" style={{ marginTop: 10 }} onClick={() => setXemHet(!xemHet)}>{xemHet ? "Thu gọn" : `Xem đủ ${b.tram.length} Trạm`}</button>}
+        {b.chuaDu > 0 && <p className="nho" style={{ margin: "10px 0 0" }}>Còn {b.chuaDu} Trạm mới có ít câu trả lời nên chưa xếp.</p>}
+      </>)}
+      <p className="rat-nho" style={{ marginTop: 8 }}>{vai ? "Chỉ tính học sinh thật đang học. " : ""}Không tính Đề đầu vào, bài Luyện nghe, câu thực chiến, câu cô chưa chấm và Trạm chưa dạy.</p>
+    </div></section>
+  );
+}
+
 function TongQuan({ d }: { d: DuLieuLop }) {
   const th = useTongHop(d);
   const choDuyet = d.bc.filter((b) => b.trang_thai === "nhap");
-  const tatCaCau = th.flatMap((t) => t.cau);
-  const theoCD = gomTheo(tatCaCau, (c) => c.ma_chu_de);
-  const yeu = [...theoCD].filter(([, g]) => g.n >= 12).sort((a, b) => a[1].dung / a[1].n - b[1].dung / b[1].n).slice(0, 6);
   return (
     <>
       <section className="phan"><div className="khung">
@@ -127,13 +162,7 @@ function TongQuan({ d }: { d: DuLieuLop }) {
         </table></div>
         <p className="rat-nho" style={{ marginTop: 8 }}>Số in đỏ: dưới 70%. Theo khung, nhóm môn cả lớp dưới 70% được tăng phần ở câu Khởi động, Tầng 3 và phần ở nhà của chu kỳ sau. Tầng 3 các tuần: điểm lần đầu của các phiếu trong tuần, tính trên thang 100.</p>
       </div></section>
-      <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Trạm cả lớp còn yếu</h2><span className="nguon">Đưa vào câu Khởi động hai tuần tới và tuần tổng ôn</span></div>
-        <div className="bang-bao"><table>
-          <thead><tr><th>Trạm</th><th>Nhóm môn</th><th className="so">Tuần học</th><th className="so">Số câu cả lớp</th><th className="so">Đúng</th></tr></thead>
-          <tbody>{yeu.map(([ma, g]) => { const cd = d.chuDe.find((x) => x.ma === ma); return <tr key={ma}><td><strong>{cd?.ten_tre}</strong><div className="rat-nho">{ma}</div></td><td>{cd?.nhom_mon}</td><td className="so">{cd?.tuan}</td><td className="so">{g.n}</td><td className="so">{phanTram(g.dung, g.n)}%</td></tr>; })}</tbody>
-        </table></div>
-      </div></section>
+      <TramConYeu d={d} />
     </>
   );
 }

@@ -102,13 +102,20 @@ for (const [kho, mo, cau] of KHO) {
     await p.screenshot({ path: path.join(RA, kho + "-hoc-sinh.png"), fullPage: true });
     await ctx.close();
   }
-  // ----- Ba mẹ: khối "Vốn từ của con" trong hồ sơ, và trang Vốn từ của An -----
+  // ----- Ba mẹ: khối gọn trên trang chính, rồi màn Vốn từ của An với khối đầy đủ -----
   {
     const { ctx, p, loi } = await moTrang(b, cau);
     await p.goto(GOC_URL + "/hoc-sinh/ho-so/?ma=" + MA + "&ai=ba-me");
+    // Trang chính (cô Trang 19/12): hai khối gọn, gọi học sinh là "bạn nhỏ"; khối dài nằm ở màn man=tu.
+    await p.waitForSelector("#khoi-von-tu .tv-gon-so", { timeout: 15000 });
+    const gon = await p.locator("#khoi-von-tu").innerText(), tai = await p.locator("#khoi-doi-tai").innerText();
+    phai(kho + " · PM: khối gọn Vốn từ của bạn nhỏ trên trang chính", /Vốn từ của bạn nhỏ/.test(gon) && gon.includes((HS26.bac[2] + HS26.bac[3]) + " trên " + HS26.daGap + " từ") && !CAM.test(gon), gon.slice(0, 160));
+    phai(kho + " · PM: khối gọn Đôi tai của bạn nhỏ trên trang chính", /Đôi tai của bạn nhỏ/.test(tai) && !CAM.test(tai), tai.slice(0, 160));
+    await p.screenshot({ path: path.join(RA, kho + "-ba-me-ho-so.png"), fullPage: true });
+    await p.locator('#khoi-von-tu button[data-man="tu"]').click();
     await p.waitForSelector("#khoi-tu-vung svg rect", { timeout: 15000 });
-    const k = p.locator("#khoi-tu-vung"), chu = await k.innerText();
-    phai(kho + " · PM: khối Vốn từ của con trong hồ sơ ba mẹ", /Vốn từ của con/.test(chu) && /40 từ đã gặp/.test(chu), chu.slice(0, 120));
+    const k = p.locator("#khoi-tu-vung"), chu = await k.innerText(), dau = await p.textContent("h1");
+    phai(kho + " · PM: nút mở đúng màn Vốn từ của An, có số từ theo tuần", /Vốn từ của An/.test(dau) && /40 từ/.test(chu), dau + " | " + chu.slice(0, 120));
     const cotSo = await p.$$eval("#khoi-tu-vung svg rect", rs => rs.length);
     phai(kho + " · PM: cột chồng bốn bậc theo tuần", cotSo === HS26.theoTuan.reduce((s, w) => s + w.bac.filter(Boolean).length, 0), String(cotSo));
     await p.locator("#khoi-tu-vung svg rect").last().click();
@@ -127,18 +134,17 @@ for (const [kho, mo, cau] of KHO) {
     phai(kho + " · PM: không tràn ngang", rong[0] <= rong[1] + 1, JSON.stringify(rong));
     phai(kho + " · PM: không lỗi JavaScript", !loi.length, loi.join(" | "));
     await boDinh(p); await k.screenshot({ path: path.join(RA, kho + "-ba-me-khoi.png") });
-    await p.screenshot({ path: path.join(RA, kho + "-ba-me-ho-so.png"), fullPage: true });
     await p.goto(GOC_URL + "/hoc-sinh/ho-so/?ma=" + MA + "&ai=ba-me&man=tu");
     await p.waitForSelector("#khoi-tu-vung svg rect", { timeout: 15000 });
     phai(kho + " · PM: trang Vốn từ của An (man=tu)", /Vốn từ của An/.test(await p.textContent("h1")) && !(await p.$(".tv-vuon")), await p.textContent("h1"));
     await ctx.close();
   }
-  // ----- Khách: bản mẫu An, có ghi số minh hoạ; nút Vốn từ ở dải xem thêm -----
+  // ----- Khách: bản mẫu An, có ghi số minh hoạ; nút mở vốn từ ở khối gọn -----
   {
     const { ctx, p, loi } = await moTrang(b, cau);
     await p.goto(GOC_URL + "/hoc-sinh/ho-so/?mau=1&man=ho-so");
-    const nut = p.locator('nav.xem-them button[data-man="tu"]');
-    phai(kho + " · Khách: nút Vốn từ ở dải xem thêm", await nut.count() === 1 && /Vốn từ/.test(await nut.innerText()), String(await nut.count()));
+    const nut = p.locator('#khoi-von-tu button[data-man="tu"]');
+    phai(kho + " · Khách: nút mở vốn từ ở khối gọn", await nut.count() === 1 && /Xem từng từ/.test(await nut.innerText()), String(await nut.count()));
     await nut.click();
     await p.waitForSelector(".tv-vuon", { timeout: 15000 });
     const chu = await chuTrang(p);

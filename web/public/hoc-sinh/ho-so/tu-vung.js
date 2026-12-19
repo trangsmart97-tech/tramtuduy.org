@@ -24,6 +24,8 @@
     ".tv{--tv1:var(--b1,#D9CFEA);--tv2:var(--b2,#A795C9);--tv3:var(--b3,#6B569A);--tv4:var(--b4,#2B1C47);--tv-cat:var(--cat,#D2A06C);--tv-cat-nhat:var(--cat-nhat,#F6E9D8);--tv-nau:var(--nau,#7A4B24);--tv-nhat:var(--nhat,#6A5F7C);--tv-vien:var(--vien,#E7E0D4);--tv-muc:var(--tim,#2B1C47)}",
     ".tv h3{font-size:17px;margin:0 0 4px}",
     ".tv .tv-ghi{font-size:14.5px;color:var(--tv-nhat);margin:4px 0 0}",
+    ".tv-gon-so{font-size:30px;font-weight:700;line-height:1.1;margin:0}",
+    ".tv-gon-cau{font-size:16px;line-height:1.5;margin:6px 0 0}",
     ".tv-kien{display:flex;gap:14px;align-items:center;background:var(--tv-cat-nhat);border-radius:20px;padding:16px 20px;margin-bottom:18px}",
     ".tv a.nut{text-decoration:none}",
     ".tv-kien img{flex:none;width:64px;height:auto}",
@@ -236,7 +238,19 @@
     function veBieuHet() { [].forEach.call(document.querySelectorAll("svg[data-tv-bieu]"), veBieu); }
 
     // ---------- Điền vào chỗ đã đặt (trang hồ sơ vẽ lại toàn bộ mỗi lần đổi màn) ----------
+    // Khối gọn trên trang chính hồ sơ và Hành trình (cô Trang 19/12): một câu, một con số; nút mở màn "tu" do trang đặt ngoài.
+    // Bản ba mẹ gọi học sinh là "bạn nhỏ".
+    function gon() {
+      if (TT === "cho") return '<p class="tv-cho" aria-busy="true">' + T("Kiên đang mở vốn từ của bạn…", "Đang mở vốn từ của bạn nhỏ…") + '</p>';
+      if (TT === "loi") return '<p class="tv-cho">' + T("Kiên chưa mở được vốn từ của bạn. Bạn tải lại trang sau ít phút nhé.", "Chưa mở được vốn từ của bạn nhỏ. Ba mẹ tải lại trang sau ít phút nhé.") + '</p>';
+      if (!H.daGap) return '<p class="tv-gon-cau">' + T("Vườn chữ đang chờ những từ đầu tiên của bạn. Bạn học thử 5 từ hôm nay nhé!", "Bạn nhỏ chưa bắt đầu học từ vựng. Ba mẹ rủ bạn nhỏ học thử 5 từ hôm nay nhé.") + '</p>';
+      var vung = H.bac[2] + H.bac[3], ai = T("bạn", "bạn nhỏ");
+      return '<p class="tv-gon-so">' + vung + ' trên ' + H.daGap + ' từ</p><p class="tv-gon-cau">' +
+        (vung ? 'Trong ' + H.daGap + ' từ đã gặp, ' + ai + ' chọn đúng được ' + vung + ' từ' + (H.bac[3] ? ', có ' + H.bac[3] + ' từ đã tự dùng trong câu của mình' : '') + '.'
+          : T("Bạn", "Bạn nhỏ") + ' đã gặp ' + H.daGap + ' từ. Luyện thêm vài buổi, những từ đầu tiên sẽ lên bậc Chọn đúng.') + '</p>';
+    }
     function noiDung(kieu) {
+      if (kieu === "gon") return gon();
       var tam = TT === "cho" ? '<p class="tv-cho" aria-busy="true">' + T("Kiên đang mở vốn từ của bạn…", "Đang mở vốn từ của con…") + '</p>'
         : TT === "loi" ? '<p class="tv-cho">' + T("Kiên chưa mở được vốn từ của bạn. Bạn tải lại trang sau ít phút nhé.", "Chưa mở được vốn từ của con. Ba mẹ tải lại trang sau ít phút nhé.") + '</p>' : "";
       if (tam) return kieu === "khoi" ? '<section class="khoi tv" id="khoi-tu-vung"><h2>Vốn từ của con</h2>' + tam + '</section>' : tam;
@@ -290,6 +304,7 @@
     return {
       man: function () { return cho("man"); },
       khoi: function () { return cho("khoi"); },
+      gon: function () { return cho("gon"); },
       tieuDe: function () { return T("Vốn từ của bạn", "Vốn từ của " + ten); },
       nut: function () { return '<button data-man="tu"><b>Vốn từ</b><span data-tv-nhan>' + esc(nhan()) + '</span></button>'; },
       soLieu: function () { return H; }

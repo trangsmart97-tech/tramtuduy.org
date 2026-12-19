@@ -167,6 +167,7 @@ h1{font-size:28px;line-height:1.2;margin:0}
 <script src="/phong-hoc/lich-khung-v2.js"></script>
 <script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="../so-that.js"></script>
+<script src="../tu-vung.js"></script>
 <script>
 taiHoSo(function chay(THAT){
 /* ============================================================
@@ -384,7 +385,7 @@ function veBanDo(){
   return '<div class="dau"><div><h1>Hành trình của ' + esc(TEN) + '</h1><p class="phu">Mỗi Trạm là một chủ đề bạn đã học. Bạn học vững tới đâu, Trạm xây tới đó.</p></div>' + tab() + '</div>' +
     duong() +
     '<div class="khung"><div><div class="dao rong" data-khoi="M1.2">' + daoSvg() + '</div><div class="dt-mon">' + theMonDt() + '</div></div>' +
-    '<div class="ben">' + loiKien() + xuatPhat() + vietHT() + tuHT() + chuGiai() + '</div></div>';
+    '<div class="ben">' + loiKien() + xuatPhat() + ngheHT() + tuHT() + vietHT() + chuGiai() + '</div></div>';
 }
 /* Điểm xuất phát (Đề đầu vào) và từng Mốc, thi thử: so với chính bạn, mở bằng điều đã làm được (cô duyệt 09/12).
    Bản học sinh không ghi "đúng 0 trên N": môn chưa có câu đúng thì ghi "điểm bắt đầu". */
@@ -405,11 +406,23 @@ function xuatPhat(){
 /* Kỹ năng viết (G9, cô Trang duyệt 13/12): số kỹ năng đã vững trên 12, chỉ bài cô Trang đã duyệt; bấm để xem từng kỹ năng
    (màn "viet" của hồ sơ). Chưa nộp bài viết nào thì không hiện. Không %, không đỏ.
    Bản mẫu (khách, ?mau=1): số của bạn An, khớp màn "Kỹ năng viết" của hồ sơ mẫu (7 trên 12, 3 bài, bài gần nhất 9 trên 12). */
-/* Vốn từ (G3, cô Trang duyệt 14/12): lối vào màn "tu" của hồ sơ; số từ do tu-vung.js của hồ sơ tự gọi tv_ho_so. */
+/* Hai khối gọn "Đôi tai" và "Vốn từ" (cô Trang 19/12/2026): một câu, một con số, một nút mở màn chi tiết của hồ sơ.
+   Số nghe từ ln_doi_tai (đi cùng THAT); số từ do tu-vung.js tự gọi tv_ho_so. Khách xem số của bạn mẫu An. */
+var TV = window.TuVungHoSo ? TuVungHoSo({ that: THAT, T: function(con){ return con; }, ten: TEN }) : null;
+function khoiGon(ma, ten, than, man, chu){
+  return '<div class="kien xuat-phat" data-khoi="' + ma + '"><h3 style="font-size:16px;margin:0 0 6px">' + ten + '</h3>' + than +
+    '<a class="nut phu2" href="../index.html?man=' + man + (THAT ? '' : '&mau=1') + '" style="text-decoration:none">' + chu + '</a></div>';
+}
+function ngheHT(){
+  var n = THAT ? THAT.nghe : { soBai:12, viec:{ a:{ bac:3 }, b:{ bac:3 } } }, v = n && n.viec || {};
+  var thinh = Object.keys(v).filter(function(k){ return v[k] && v[k].bac >= 3; }).length;
+  return khoiGon('M1.8', 'Đôi tai của bạn', !n ? '<p>Kiên chưa mở được phần nghe. Bạn tải lại trang sau ít phút nhé.</p>'
+    : !n.soBai ? '<p>Đôi tai của bạn đang chờ bài Luyện nghe đầu tiên. Bạn nghe thử một bài nhé!</p>'
+    : '<p class="tv-gon-so">' + thinh + ' trên 5 việc nghe</p><p class="tv-gon-cau">' + (thinh ? 'Qua ' + n.soBai + ' bài nghe, bạn đã đạt bậc Tai thính ở ' + thinh + ' việc.'
+        : 'Bạn đã nghe ' + n.soBai + ' bài. Nghe đều mỗi tuần, việc đầu tiên sẽ lên bậc Tai thính.') + '</p>', 'nghe', 'Xem năm việc của đôi tai');
+}
 function tuHT(){
-  return '<div class="kien xuat-phat" data-khoi="M1.7"><h3 style="font-size:16px;margin:0 0 6px">Vốn từ</h3>' +
-    '<p style="margin:0">Các từ bạn đã gặp, hiểu, chọn đúng và tự dùng.</p>' +
-    '<p style="margin:2px 0 0"><a href="../index.html?man=tu' + (THAT ? '' : '&mau=1') + '" style="color:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:44px">Xem vốn từ của bạn →</a></p></div>';
+  return TV ? khoiGon('M1.7', 'Vốn từ của bạn', TV.gon(), 'tu', 'Xem từng từ theo bậc') : '';
 }
 function vietHT(){
   var v = THAT ? THAT.baiViet : { nop:3, cham:3, bai:[{ diem:9 }] }, k = THAT ? THAT.kyNangViet : { vung:7 };
