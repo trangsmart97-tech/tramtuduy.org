@@ -1,5 +1,5 @@
 // Chấm phiếu giấy (cô Trang giao 19/12/2026). Bàn làm việc → Chấm phiếu giấy.
-// Các cô nhập điểm từng mục của phần tự luận trên phiếu giấy: Toán tự luận, Đọc hiểu, Viết Tiếng Anh.
+// Các cô nhập điểm từng mục của phần tự luận trên phiếu giấy: Toán tự luận, Đọc hiểu và Làm văn Tiếng Việt, Viết Tiếng Anh.
 // Điểm chỉ các cô thấy; cô Trang duyệt thì điểm và lời nhận xét mới lên hồ sơ.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -13,7 +13,8 @@ type Em = { id: string; maHs: string; hoTen: string; tenGoi: string | null; phie
 type Bang = { khung: Khung[]; em: Em[]; choDuyet: number };
 type Cho = { id: string; hoTen: string; maHs: string; tuan: number; loai: string; phieu: number; ngay: string; tot: string | null; tiep: string | null; ghiChu: string | null; nguoi: string; duyetLuc: string | null; muc: { ten: string; diem: number; toiDa: number }[] };
 
-const LOAI: [string, string][] = [["toan", "Toán tự luận"], ["doc_hieu", "Đọc hiểu"], ["viet_anh", "Viết Tiếng Anh"]];
+// Mã, tên, phiếu mở sẵn (bài đọc ở phiếu 1, bài viết đoạn ở phiếu 2).
+const LOAI: [string, string, number][] = [["toan", "Toán tự luận", 1], ["doc_hieu", "Đọc hiểu Tiếng Việt", 1], ["viet_van", "Làm văn Tiếng Việt", 2], ["viet_anh", "Viết Tiếng Anh", 1]];
 const tenLoai = (m: string) => LOAI.find(([k]) => k === m)?.[1] ?? m;
 const so = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
 const ngayVN = (s: string) => s.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
@@ -46,19 +47,20 @@ export default function ChamPhieu() {
       <section className="ho-so-dau"><div className="khung">
         <p className="nho" style={{ margin: 0 }}><Link to="/nhan-su">Bàn làm việc của cô</Link></p>
         <h1 style={{ marginBottom: 4 }}>Chấm phiếu giấy</h1>
-        <p className="nho" style={{ margin: 0 }}>Cô chọn tuần và phiếu, rồi nhập điểm từng mục cho mỗi bạn. Điểm lên hồ sơ của con sau khi cô Trang duyệt.</p>
-        {the === "cham" && <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
-          <label className="nho">Tuần<br /><select className="o-nhap" style={oChon} value={tuan} onChange={(e) => setTuan(+e.target.value)}>
-            {Array.from({ length: 26 }, (_, i) => <option key={i} value={i + 1}>Tuần {i + 1}</option>)}</select></label>
-          <label className="nho">Phần chấm<br /><select className="o-nhap" style={oChon} value={loai} onChange={(e) => setLoai(e.target.value)}>
-            {LOAI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          <label className="nho">Phiếu<br /><select className="o-nhap" style={oChon} value={phieu} onChange={(e) => setPhieu(+e.target.value)}>
-            {[1, 2].map((n) => <option key={n} value={n}>Phiếu {n}</option>)}</select></label>
-        </div>}
+        <p className="nho" style={{ margin: 0 }}>Cô chọn phần chấm, tuần và phiếu, rồi nhập điểm từng mục cho mỗi bạn. Điểm lên hồ sơ của con sau khi cô Trang duyệt.</p>
         <div className="the-vai" role="tablist">
           <button role="tab" aria-selected={the === "cham"} className={the === "cham" ? "dang" : ""} onClick={() => { setThe("cham"); tai(); }}>Chấm</button>
           <button role="tab" aria-selected={the === "duyet"} className={the === "duyet" ? "dang" : ""} onClick={() => setThe("duyet")}>Duyệt · cô Trang{bang && bang.choDuyet > 0 ? ` (${bang.choDuyet} chờ)` : ""}</button>
         </div>
+        {the === "cham" && <div className="the-vai" role="group" aria-label="Phần chấm" style={{ margin: "16px 0 0" }}>
+          {LOAI.map(([k, t, p]) => <button key={k} type="button" aria-pressed={loai === k} className={loai === k ? "dang" : ""} style={{ minHeight: 44 }} onClick={() => { setLoai(k); setPhieu(p); }}>{t}</button>)}
+        </div>}
+        {the === "cham" && <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
+          <label className="nho">Tuần<br /><select className="o-nhap" style={oChon} value={tuan} onChange={(e) => setTuan(+e.target.value)}>
+            {Array.from({ length: 26 }, (_, i) => <option key={i} value={i + 1}>Tuần {i + 1}</option>)}</select></label>
+          <label className="nho">Phiếu<br /><select className="o-nhap" style={oChon} value={phieu} onChange={(e) => setPhieu(+e.target.value)}>
+            {[1, 2].map((n) => <option key={n} value={n}>Phiếu {n}</option>)}</select></label>
+        </div>}
       </div></section>
       <section className="phan"><div className="khung">
         {the === "duyet" ? <Duyet coQuyen={laCoTrang} daLuu={tai} />

@@ -78,4 +78,13 @@ await la("trang@thu"); await goi(`select public.cp_co_duyet($1,false)`, [[ID]]);
 kiem((await thay("bame@thu")).b === 0, "bỏ duyệt thì bài rời hồ sơ");
 await la("ngoc@thu"); const s = await goi(`select public.cp_co_bang(1,'toan',1)`);
 kiem(s.kq?.em.find((e) => e.id === HS)?.phieu?.diem.T1 === 0, "bản chấm vẫn giữ nguyên sau bỏ duyệt", s.loi);
+console.log("4. Đủ bốn phần chấm");
+for (const [l, t, ten] of [["toan", 8, "Toán tự luận"], ["doc_hieu", 8, "Đọc hiểu Tiếng Việt"], ["viet_van", 12, "Làm văn Tiếng Việt"], ["viet_anh", 10, "Viết Tiếng Anh"]]) {
+  await la("nguyen@thu"); const bg = (await goi(`select public.cp_co_bang(2,$1,2)`, [l])).kq;
+  kiem(bg?.khung.reduce((a, k) => a + k.toiDa, 0) === t, `${ten}: khung ${t} điểm`, bg?.khung);
+  const gh = await goi(`select public.cp_co_ghi($1,2,$2,2,'2026-12-18',$3,'','','')`, [HS, l, JSON.stringify(Object.fromEntries(bg.khung.map((k) => [k.ma, k.toiDa])))]);
+  await la("trang@thu"); const du = await goi(`select public.cp_co_duyet($1,true)`, [[gh.kq?.id]]);
+  const o = (await xem(MA1)).kq?.find((v) => v.ten === `${ten} tuần 2, phiếu 2`);
+  kiem(du.kq?.so === 1 && o?.diem === t && o.toi === t, `${ten}: chấm, duyệt, lên hồ sơ đúng tên`, [gh, du, o]);
+}
 console.log(`XONG: ${dat} đạt, ${loi} sai`); process.exit(loi ? 1 : 0);
