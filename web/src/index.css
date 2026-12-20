@@ -164,13 +164,18 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .tt { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1.5px solid currentColor; white-space: nowrap; background: #fff; }
 .tt.vung { color: var(--tt-vung); } .tt.luyen { color: var(--tt-luyen); } .tt.moi { color: var(--tt-moi); } .tt.on { color: var(--tt-on); } .tt.chua { color: #6a6478; border-color: var(--tt-chua); }
 .ban-do { display: grid; gap: 14px; }
-.ban-do .tuan { display: grid; grid-template-columns: 74px 1fr; gap: 12px; align-items: start; }
-.ban-do .tuan .ten-tuan { font-weight: 600; color: var(--tim); font-size: 14px; padding-top: 8px; }
+.tt.trong, .tt.truoc { color: #6a6478; border-color: var(--tt-chua); } .tt.truoc { border-style: dashed; }
+.ban-do .tuan { display: grid; gap: 0; }
+.ban-do .tuan .ten-tuan { font-weight: 600; color: var(--tim); font-size: 16px; margin: 0 0 6px; }
+.ban-do .dong-mon { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; border-top: 1px solid var(--vien); padding: 8px 0; }
+.ban-do .ten-mon { font-weight: 600; color: var(--chu); font-size: 14px; padding-top: 8px; }
+.ban-do .khong-tram { margin: 0; padding-top: 8px; }
+.tram .nhan-mo-rong { font-weight: 600; color: var(--dat); letter-spacing: .04em; }
 .ban-do .tram-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .tram { border: 1px solid var(--vien); border-left-width: 5px; border-radius: 8px; padding: 7px 10px; background: #fff; font-size: 13px; min-width: 180px; max-width: 290px; cursor: default; }
 .tram .ten { font-weight: 600; color: var(--chu); line-height: 1.35; }
 .tram .dong { display: flex; justify-content: space-between; gap: 8px; color: var(--chu-mo); font-size: 12px; margin-top: 3px; align-items: center; }
-.tram.vung { border-left-color: var(--tt-vung); } .tram.luyen { border-left-color: var(--tt-luyen); } .tram.moi { border-left-color: var(--tt-moi); } .tram.on { border-left-color: var(--tt-on); } .tram.chua { border-left-color: var(--tt-chua); background: #fbfafc; }
+.tram.vung { border-left-color: var(--tt-vung); } .tram.luyen { border-left-color: var(--tt-luyen); } .tram.moi { border-left-color: var(--tt-moi); } .tram.on { border-left-color: var(--tt-on); } .tram.chua, .tram.trong, .tram.truoc { border-left-color: var(--tt-chua); background: #fbfafc; } .tram.truoc { border-style: dashed; border-left-style: solid; }
 
 /* Biểu đồ */
 .bieu-do { width: 100%; height: auto; display: block; overflow: visible; }
@@ -208,7 +213,8 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; white-spac
   .chi-so .o { padding: 12px; }
   .chi-so .o .gt { font-size: 22px; }
   .ho-so-dau .hang > div:last-child { text-align: left !important; }
-  .ban-do .tuan { grid-template-columns: 1fr; gap: 6px; }
+  .ban-do .dong-mon { grid-template-columns: 1fr; gap: 6px; }
+  .ban-do .ten-mon, .ban-do .khong-tram { padding-top: 0; }
   .tram { min-width: 0; max-width: none; flex: 1 1 100%; }
 }
 

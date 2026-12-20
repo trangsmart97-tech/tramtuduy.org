@@ -2,17 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { sb } from "../lib/supabase";
 import {
-  BLOOM, LOAI_LOI, MON_COT_LOI, MUC_VIET, NHOM_MON, TEN_TT, THE_COT_LOI, baViec, gomTheo, ngayVN, phanTram, taiHoSo, tinhChuDe, tinhViet, trungVi, tuanTheoNgay,
-  type ChuDe, type CotLoi, type DiemKT, type HoSoDayDu, type HoSoDiem, type KetQuaChuDe,
+  BLOOM, LOAI_LOI, MON_COT_LOI, MUC_VIET, NHOM_MON, THE_COT_LOI, baViec, gomTheo, homNayVN, ngayVN, phanTram, taiHoSo, tinhChuDe, tinhViet, trungVi, tuanTheoNgay,
+  type ChuDe, type CotLoi, type DiemKT, type HoSoDayDu, type HoSoDiem,
 } from "../lib/hoSo";
+import { DONG_MON, TEN_TRAM, banDoTram, demTram, lucXet, type Tram, type TrangThaiTram } from "../lib/banDo";
 import { CotDon, DuongDiem, ThanhDich, useGoiY } from "../components/BieuDo";
 import { BangXemThu } from "../components/Khung";
 import { useNguoiDung } from "../lib/nguoiDung";
 import { KhoiTheoDoiPhuHuynh } from "./TheoDoiTuan";
 import { PhanLuyenNghe } from "../components/LuyenNghe";
-
-// Trạm kiến thức mới (mã MO01–MO18) là phần mở rộng tự chọn (QĐ-063, QĐ-065): gắn nhãn ✚, không tính vào số trạm phải vững.
-const laMoRong = (cd: { ma: string; ten_day_du: string | null }) => /^MO\d+$/.test(cd.ma) || (cd.ten_day_du ?? "").startsWith("Trạm kiến thức mới");
 
 export function TrangHoSoMau() {
   const [id, setId] = useState<string | null>(null);
@@ -34,13 +32,31 @@ function HoSoTheoId({ id }: { id: string }) {
   return <HoSoView d={d} />;
 }
 
-function TT({ tt }: { tt: KetQuaChuDe["tt"] }) {
-  return <span className={`tt ${tt}`}><span aria-hidden>{TEN_TT[tt].ky}</span>{TEN_TT[tt].ten}</span>;
+function TTTram({ tt }: { tt: TrangThaiTram }) {
+  return <span className={`tt ${tt}`}><span aria-hidden>{TEN_TRAM[tt].ky}</span>{TEN_TRAM[tt].ten}</span>;
 }
 
 // Số có phần lẻ viết kiểu Việt: 8,5
 const soVN = (x: number) => String(+x.toFixed(2)).replace(".", ",");
 const viHoa = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Một trạm trên Bản đồ hành trình. Trạm mở rộng (MO01–MO18) là tự chọn (QĐ-063, QĐ-065), không tính vào số trạm phải vững.
+function OTram({ k, goiY }: { k: Tram; goiY: ReturnType<typeof useGoiY> }) {
+  const ngay = k.ngayHoc ? `${k.tuHoc ? "Tự học ngày" : "Lớp học ngày"} ${ngayVN(k.ngayHoc).slice(0, 5)}` : "Chưa xếp ngày học";
+  const diem = k.so_cau > 0 ? `${k.daDay ? "Đúng" : "Đã làm trước: đúng"} ${k.dung} trên ${k.so_cau} câu` : null;
+  const cham = k.coCham ? `Cô chấm: ${soVN(k.coCham.diem)} trên ${soVN(k.coCham.toiDa)} điểm` : null;
+  const cho = k.choCham ? `${k.choCham} câu chờ cô chấm` : null;
+  const goi = <><b>{k.cd.ten_tre}</b><br />{k.cd.nhom_mon} · {k.cd.ma} · bậc cao nhất: {k.cd.bloom}<br />{ngay}{diem ? <><br />{diem}, qua {k.so_lan} lần làm. Lần cuối: {ngayVN(k.lan_cuoi)}</> : null}{cham ? <><br />{cham}</> : null}{cho ? <><br />{cho}</> : null}</>;
+  return (
+    <div className={`tram ${k.ttTram}`} tabIndex={0} onMouseMove={(e) => goiY.hien(e, goi)} onMouseLeave={goiY.an} onFocus={(e) => goiY.hien(e, goi)} onBlur={goiY.an}>
+      {k.moRong && <div className="rat-nho nhan-mo-rong">✚ MỞ RỘNG · tự chọn</div>}
+      <div className="ten">{k.cd.ten_tre}</div>
+      <div className="dong"><TTTram tt={k.ttTram} /></div>
+      {!k.daDay && <div className="dong">{ngay}</div>}
+      {[diem, cham, cho].map((x) => x && <div className="dong" key={x}>{x}</div>)}
+    </div>
+  );
+}
 
 // Ba chấm tròn: mức của ba bài gần nhất (cũ trước), Đã vững đầy, Đang tập nửa, Chưa thấy rỗng.
 function BaCham({ muc }: { muc: number[] }) {
@@ -193,9 +209,10 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
   });
   const moc = baiLam.filter((b) => b.loai === "moc");
 
-  const daHoc = kq.filter((k) => (k.cd.tuan ?? 99) <= tuanNay && !laMoRong(k.cd));
-  const moRongDaMo = kq.filter((k) => (k.cd.tuan ?? 99) <= tuanNay && laMoRong(k.cd));
-  const demTT = (t: string) => daHoc.filter((k) => k.tt === t).length;
+  // Trạm “đã học” tính theo lịch lớp học xong (QĐ-113), không tính theo số tuần.
+  const tram = banDoTram(kq, baiLam, cauKhongNghe, lucXet(ngayXet, homNayVN()));
+  const dem = demTram(tram);
+  const moRongDaMo = tram.filter((k) => k.daDay && k.moRong);
 
   const theoKN = gomTheo(cauXep, (c) => c.ma_ky_nang);
   const phongThi = d.diem?.phongThi ?? {};
@@ -260,7 +277,7 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
           <div className="chi-so">
             <div className="o"><div className="ten">Câu đúng</div><div className="gt">{tongDung} trên {cauXep.length}</div><div className="them">câu có đáp án sẵn</div></div>
             <div className="o"><div className="ten">Bài có giám sát gần nhất</div><div className="gt">{diemBai[diemBai.length - 1]?.chu ?? "–"}</div><div className="them">{diemBai[diemBai.length - 1]?.nhan} · {diemBai[diemBai.length - 1]?.ngay}</div></div>
-            <div className="o"><div className="ten">Trạm đã vững</div><div className="gt">{demTT("vung")} trên {daHoc.length}</div><div className="them">chủ đề đã học đến tuần {tuanNay}</div></div>
+            <div className="o"><div className="ten">Trạm đã vững</div><div className="gt">{dem.vung} trên {dem.tong}</div><div className="them">trạm lớp đã học đến hôm nay</div></div>
             <div className="o"><div className="ten">Mốc 1</div><div className="gt">{moc[0] ? `${+(moc[0].diem ?? 0)} trên ${+(moc[0].diem_toi_da ?? 0)}` : "–"}</div><div className="them">điểm · {ngayVN(moc[0]?.ngay)}</div></div>
             <div className="o"><div className="ten">Chuyên cần</div><div className="gt">{chuyenCan.length ? `${coMat} trên ${chuyenCan.length}` : "–"}</div><div className="them">{chuyenCan.length ? "buổi có mặt" : "chưa có buổi học"}</div></div>
           </div>
@@ -292,28 +309,27 @@ function HoSoView({ d }: { d: HoSoDayDu }) {
       </div></section>
 
       <section className="phan"><div className="khung">
-        <div className="tieu"><h2>Bản đồ hành trình: các trạm kiến thức</h2><span className="nguon">Đã học {daHoc.length} trạm: {demTT("vung")} vững · {demTT("luyen")} đang luyện · {demTT("moi")} mới học · {demTT("on")} cần ôn lại{moRongDaMo.length ? ` · thêm ${moRongDaMo.length} trạm ✚ mở rộng tự chọn (${moRongDaMo.filter((k) => k.so_cau > 0).length} trạm con đã làm)` : ""}</span></div>
-        <p className="gt nho">“Đã vững” nghĩa là con làm ít nhất 6 câu, ở ít nhất hai lần cách nhau một tuần, đúng từ 4 trên 5 câu trở lên. Dưới 4 câu, hồ sơ ghi “chưa đủ dữ liệu” và chưa kết luận.</p>
-        <div className="bang-chu-thich" style={{ margin: "8px 0 16px" }}>{(["vung", "luyen", "moi", "on", "chua"] as const).map((t) => <TT key={t} tt={t} />)}</div>
+        <div className="tieu"><h2>Bản đồ hành trình: các trạm kiến thức</h2><span className="nguon">Lớp đã học {dem.tong} trạm: {dem.vung} đã vững · {dem.luyen} đang luyện · {dem.moi} mới học · {dem.on} cần ôn lại · {dem.trong} chưa có câu{moRongDaMo.length ? ` · thêm ${moRongDaMo.length} trạm ✚ mở rộng tự chọn (${moRongDaMo.filter((k) => k.so_cau > 0).length} trạm con đã làm)` : ""}</span></div>
+        <p className="gt nho">“Đã vững” nghĩa là con làm ít nhất 6 câu, ở ít nhất hai lần cách nhau một tuần, đúng từ 4 trên 5 câu trở lên. Làm dưới 4 câu thì trạm ghi “Mới học”, chưa kết luận. Câu viết do cô chấm ghi điểm riêng. Bài nghe có mục riêng, không đếm ở đây.</p>
+        <div className="bang-chu-thich" style={{ margin: "8px 0 16px" }}>{(["vung", "luyen", "moi", "on", "trong", "truoc"] as const).map((t) => <TTTram key={t} tt={t} />)}</div>
         <div className="ban-do">
           {tuanHien.filter((t) => t <= tuanNay + 1).map((t) => (
             <div className="tuan" key={t}>
-              <div className="ten-tuan">Tuần {t}</div>
-              <div className="tram-list">
-                {kq.filter((k) => k.cd.tuan === t).map((k) => (
-                  <div key={k.cd.ma} className={`tram ${k.tt}`} tabIndex={0}
-                    onMouseMove={(e) => goiY.hien(e, <><b>{k.cd.ten_tre}</b><br />{k.cd.nhom_mon} · {k.cd.ma} · bậc cao nhất: {k.cd.bloom}<br />{k.so_cau ? `Đúng ${k.dung} trên ${k.so_cau} câu, qua ${k.so_lan} lần làm. Lần cuối: ${ngayVN(k.lan_cuoi)}` : "Chưa có câu nào"}{k.so_cau > 0 && !k.du_lieu_du ? <><br />Chưa đủ dữ liệu để kết luận.</> : null}</>)}
-                    onMouseLeave={goiY.an} onFocus={(e) => goiY.hien(e, <><b>{k.cd.ten_tre}</b>: {TEN_TT[k.tt].ten}</>)} onBlur={goiY.an}>
-                    {laMoRong(k.cd) && <div className="rat-nho" style={{ fontWeight: 600, color: "var(--dat)", letterSpacing: ".04em" }}>✚ MỞ RỘNG · tự chọn</div>}
-                    <div className="ten">{k.cd.ten_tre}</div>
-                    <div className="dong"><span>{k.cd.nhom_mon}</span><TT tt={k.tt} /></div>
-                    <div className="dong"><span>{k.so_cau ? `Đúng ${k.dung} trên ${k.so_cau} câu` : "Chưa có câu"}</span></div>
+              <h3 className="ten-tuan">Tuần {t}{t === tuanNay ? " · tuần này" : t > tuanNay ? " · tuần tới" : ""}</h3>
+              {DONG_MON.map(([ma, ten]) => {
+                const ds = tram.filter((k) => k.cd.tuan === t && k.cd.nhom_mon === ma).sort((x, y) => Number(x.moRong) - Number(y.moRong));
+                return (
+                  <div className="dong-mon" key={ma}>
+                    <div className="ten-mon">{ten}</div>
+                    <div className="tram-list">
+                      {ds.length ? ds.map((k) => <OTram key={k.cd.ma} k={k} goiY={goiY} />) : <p className="nho khong-tram">Tuần này không có trạm mới.</p>}
+                    </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           ))}
-          <p className="nho">Còn {tuanHien.filter((t) => t > tuanNay + 1).length} tuần phía trước với {kq.filter((k) => (k.cd.tuan ?? 0) > tuanNay + 1).length} trạm chưa học.</p>
+          {tuanHien.some((t) => t > tuanNay + 1) && <p className="nho">Còn {tuanHien.filter((t) => t > tuanNay + 1).length} tuần phía trước với {tram.filter((k) => (k.cd.tuan ?? 0) > tuanNay + 1 && !k.moRong).length} trạm lớp chưa học.</p>}
         </div>
         {goiY.lop}
       </div></section>

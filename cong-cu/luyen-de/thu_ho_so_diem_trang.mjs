@@ -170,7 +170,7 @@ async function moTrang(may, nguoi) {
   return tr;
 }
 const mo = async (tr, duong) => { await tr.goto(GOC + duong, { waitUntil: "load" }); await tr.waitForLoadState("networkidle").catch(() => {}); await tr.waitForTimeout(500); };
-const chup = async (tr, ten, khoi) => { if (!ANH) return; const f = path.join(ANH, ten + ".png"); if (khoi) await tr.locator(khoi).first().screenshot({ path: f }); else await tr.screenshot({ path: f, fullPage: true }); };
+const chup = async (tr, ten, khoi) => { if (!ANH) return; const f = path.join(ANH, ten + ".png"); if (khoi) await tr.locator(khoi).first().screenshot({ path: f, style: ".dau-trang { visibility: hidden !important }" }); else await tr.screenshot({ path: f, fullPage: true }); };
 const chu = (tr, s = "body") => tr.locator(s).first().innerText().catch(() => "");
 // Luật hiện chữ: không phần trăm, không màu đỏ, nút đủ cao, không tràn ngang, không lộ mã.
 async function luat(tr, s, ten, nutCao = true) {
@@ -190,8 +190,41 @@ async function luat(tr, s, ten, nutCao = true) {
 const MAY = [["máy tính", "may-tinh", { viewport: { width: 1440, height: 900 } }], ["iPad", "ipad", devices["iPad Pro 11 landscape"]]];
 const KHOI_HT = '[data-khoi="M1.9"]';
 const HO_SO = "/hoc-sinh/ho-so/", ma = (h) => "ma=" + HS[h].m;
+// ----- Bản đồ hành trình (QĐ-113): em Dung, bài làm chèn thẳng để biết trước từng ô phải hiện gì -----
+const DUNG = await (async () => {
+  const id = (await q(`insert into public.hoc_sinh (ma_hs, ho_ten, nhom_lop) values ('THU-D','Phạm Thử Dung','lop5') returning id`))[0].id;
+  const m = ("trangthud" + "0".repeat(40)).slice(0, 28);
+  await q(`insert into public.ma_thi (hoc_sinh_id, ma) values ($1,$2)`, [id, m]); HS["THU-D"] = { id, m };
+  await q(`insert into public.gia_dinh (email, hoc_sinh_id) values ('bamedung@thu',$1)`, [id]);
+  // [loại, tên bài, ngày, tuần, [[trạm, nhóm môn, các câu]]]; câu: 1 đúng · 0 sai · "cho" chờ cô chấm · [điểm, tối đa] cô đã chấm
+  const BAI = [
+    ["dau_vao", "Đề đầu vào", "2026-12-06", 1, [["TO03", "Toán", [1, 1, 0]], ["XH01", "Lịch sử và Địa lý", [1, 1, 1]]]],
+    ["dau_vao", "Đề cũ", "2026-11-01", 1, [["LS02", "Lịch sử và Địa lý", [1, 1, 1]]]], ["tang3", "Bài cũ", "2026-11-12", 1, [["LS02", "Lịch sử và Địa lý", [1, 1, 1]]]],
+    ["tang3", "Tiếng Anh · Tuần 1", "2026-12-14", 1, [["TA01", "Tiếng Anh", [1, 0]]]],
+    ["tang3", "Tiếng Việt · Tuần 1", "2026-12-17", 1, [["TV21", "Tiếng Việt", [[1.5, 2]]], ["LS01", "Lịch sử và Địa lý", ["cho"]]]],
+    ["tang3", "Xã hội · Tuần 1", "2026-12-16", 1, [["XH01", "Lịch sử và Địa lý", [1, 1, 1]]]],
+    ["tang3", "Toán · Tuần 1", "2026-12-19", 1, [["TO01", "Toán", [1, 1, 1, 1, 0]]]]];
+  let n = 0;
+  for (const [loai, ten, ngay, tuan, cac] of BAI) {
+    const b = (await q(`insert into public.bai_lam (hoc_sinh_id, loai, ma_bai, ten_bai, ngay, tuan, do_tin_cay, diem, diem_toi_da) values ($1,$2,$3,$4,$5,$6,1,1,10) returning id`, [id, loai, "thu-ban-do-" + ++n, ten, ngay, tuan]))[0].id;
+    let i = 0;
+    for (const [cd, nhom, ds] of cac) for (const c of ds) await q(`insert into public.cau_tra_loi (bai_lam_id, ma_cau, nhom_mon, ma_chu_de, ma_ky_nang, bloom, dung, diem, diem_toi_da) values ($1,$2,$3,$4,'KN01','Hiểu',$5,$6,$7)`,
+      [b, "b" + ++i, nhom, cd, typeof c === "number" ? !!c : null, c === "cho" ? null : typeof c === "number" ? c : c[0], Array.isArray(c) ? c[1] : 1]);
+  }
+  for (const [cd, bac] of [["TO01", 2], ["XH01", 3], ["LS02", 1]]) await q(`insert into public.ld_bac_chu_de (hoc_sinh_id, ma_chu_de, bac) values ($1,$2,$3)`, [id, cd, bac]);
+  return id;
+})();
+const moBanDo = async (may, ai, luc) => {
+  const tr = await moTrang(may, ai === "co" ? "co@thu" : ai === "bame" ? "bamedung@thu" : undefined); await tr.clock.setFixedTime(new Date(luc));
+  await mo(tr, ai === "co" || ai === "bame" ? `/#/ho-so/${DUNG}` : `${HO_SO}?${ma("THU-D")}&man=chu-de${ai === "ma-bm" ? "&ai=ba-me" : ""}`); return tr;
+};
+const PHAN_BD = "section.phan:has(.ban-do)", CHI_BD = process.env.CHI_BAN_DO === "1";   // CHI_BAN_DO=1: chỉ chạy phần 9
 const CU = process.env.BAN_CU === "1";   // chỉ chụp ảnh bản web trước khi sửa
 if (CU) {
+  for (const [, t, may] of [...MAY, ["điện thoại", "dien-thoai", devices["iPhone 15"]]]) for (const ai of ["co", "bame", "ma", "ma-bm"]) {
+    const tr = await moBanDo(may, ai, "2026-12-20T18:00:00+07:00"); await chup(tr, `ban-do-${ai}-${t}`, /^ma/.test(ai) ? undefined : PHAN_BD); await tr.context().close();
+  }
+  if (CHI_BD) { await td.close(); mc.close(); process.exit(0); }
   for (const [, t, may] of MAY) {
     let tr = await moTrang(may); await mo(tr, `${HO_SO}?${ma("THU-A")}`); await chup(tr, `hoc-sinh-${t}`); await mo(tr, `${HO_SO}?ai=ba-me`); await chup(tr, `ba-me-${t}`); await mo(tr, HO_SO + "hanh-trinh/?man=ba-lo"); await chup(tr, `ba-lo-${t}`);
     tr = await moTrang(may, "co@thu"); await mo(tr, `/#/ho-so/${HS["THU-A"].id}`); await chup(tr, `co-${t}`);
@@ -199,7 +232,7 @@ if (CU) {
   await td.close(); mc.close(); process.exit(0);
 }
 
-for (const [ten, t, may] of MAY) {
+for (const [ten, t, may] of CHI_BD ? [] : MAY) {
   console.log(`2. ${ten}: học sinh, đủ số`);
   cheDo = "du";
   let tr = await moTrang(may); await mo(tr, `${HO_SO}?${ma("THU-A")}`);
@@ -265,8 +298,8 @@ for (const [ten, t, may] of MAY) {
   kiem(/Số minh hoạ của bạn mẫu An/.test(kh) && !tr.loi.length, "khách thấy bạn mẫu An, có ghi rõ số minh hoạ", kh.slice(0, 200)); await chup(tr, `khach-${t}`); await tr.context().close();
 }
 
-console.log("8. Nút ôn: trước và sau giờ mở bài Cốt lõi; điện thoại");
-{
+if (!CHI_BD) {
+  console.log("8. Nút ôn: trước và sau giờ mở bài Cốt lõi; điện thoại");
   const tr = await moTrang(devices["iPhone 15"]);
   await tr.clock.setFixedTime(new Date("2026-12-19T10:00:00+07:00")); await mo(tr, `${HO_SO}?${ma("THU-A")}&man=diem`);
   const s = `[data-phieu="${TOAN}"] .dk-on a`, truoc = [await chu(tr, s), await tr.locator(s).getAttribute("href")];
@@ -275,6 +308,51 @@ console.log("8. Nút ôn: trước và sau giờ mở bài Cốt lõi; điện t
   const h = await tr.locator(s).getAttribute("href");
   kiem(/Ôn bằng bài Cốt lõi tuần 1/.test(await chu(tr, s)) && /thi\.html\?de=cot-loi-tuan-1-toan&ma=/.test(h), "sau 20:00 Chủ nhật: mở thẳng bài Cốt lõi tuần 1", await chu(tr, s));
   await luat(tr, "#app", "điện thoại", false); kiem(!tr.loi.length, "điện thoại không lỗi", tr.loi); await tr.context().close();
+}
+// ===== 9. Bản đồ hành trình: đọc chữ đang hiện ở từng ô, so với bảng viết tay dưới đây =====
+{
+  const LICH = { TO01: "19/12", TO02: "20/12", MO01: "18/12", TA01: "14/12", TA21: "16/12", TV01: "15/12", TV21: "17/12", KH01: "19/12", KH02: "20/12", LS01: "14/12", LS02: "16/12", XH01: "16/12",
+    TO03: "26/12", TO04: "27/12", MO02: "25/12", TA02: "21/12", TA22: "23/12", TV02: "22/12", TV22: "24/12", KH03: "26/12", KH04: "27/12", DL01: "21/12", DL02: "23/12", XH02: "23/12" };
+  const XEP = { 1: [["TO01", "TO02", "MO01"], ["TA01", "TA21"], ["TV01", "TV21"], ["KH01", "KH02"], ["LS01", "LS02", "XH01"]], 2: [["TO03", "TO04"], ["TA02", "TA22"], ["TV02", "TV22"], ["KH03", "KH04"], ["DL01", "DL02", "XH02", "MO02"]] };
+  const MON5 = ["Toán", "Tiếng Anh", "Tiếng Việt (đọc hiểu)", "Khoa học", "Lịch sử, Địa lý, Xã hội"];
+  const CO_BAI = { TO01: ["Đang luyện", "Đúng 4 trên 5 câu"], TA01: ["Mới học", "Đúng 1 trên 2 câu"], TV21: ["Mới học", "Cô chấm: 1,5 trên 2 điểm"], LS01: ["Mới học", "1 câu chờ cô chấm"],
+    XH01: ["Đã vững", "Đúng 6 trên 6 câu"], LS02: ["Cần ôn lại", "Đúng 6 trên 6 câu"], TO03: ["Lớp chưa học", "Lớp học ngày 26/12", "Đã làm trước: đúng 2 trên 3 câu"] };
+  const HS_HIEN = { TO01: "bac", XH01: "bac", LS02: "bac", TA01: "gap", TO03: "truoc" };
+  const ten = Object.fromEntries((await q(`select ma, ten_tre from public.chu_de`)).map((c) => [c.ma, c.ten_tre])), sach = (x) => x.replace(/^\s*[–·]\s*/, "").replace(/[✚◐●○◔↻✓]/g, "").replace(/\s+/g, " ").trim();
+  for (const [tenMay, t, may] of [...MAY, ["điện thoại", "dien-thoai", devices["iPhone 15"]]]) for (const [gio, luc, chuaHoc, dong] of [
+    ["10:00 20/12", "2026-12-20T10:00:00+07:00", ["TO02", "KH02"], "Lớp đã học 9 trạm: 1 đã vững · 1 đang luyện · 3 mới học · 1 cần ôn lại · 3 chưa có câu"],
+    ["18:00 20/12", "2026-12-20T18:00:00+07:00", [], "Lớp đã học 11 trạm: 1 đã vững · 1 đang luyện · 3 mới học · 1 cần ôn lại · 5 chưa có câu"]]) {
+    console.log(`9. Bản đồ hành trình, ${tenMay}, lúc ${gio}`);
+    const hoc = (cd) => !/^(T[OAV]0[234]|TA22|TV22|KH0[34]|DL0[12]|XH02|MO02)$/.test(cd) && !chuaHoc.includes(cd) || (cd === "TO02" && !chuaHoc.includes(cd));
+    for (const ai of ["co", "bame", "ma", "ma-bm"]) {
+      const nguoi = { co: "cô", bame: "ba mẹ đăng nhập", ma: "học sinh", "ma-bm": "ba mẹ xem bằng mã" }[ai], React = ai === "co" || ai === "bame";
+      const tr = await moBanDo(may, ai, luc); await tr.waitForSelector(React ? ".ban-do .tuan" : ".tuan-cd", { timeout: 8000 }).catch(() => {});
+      const thay = await tr.evaluate((R) => [...document.querySelectorAll(R ? ".ban-do .tuan" : ".tuan-cd")].map((t) => ({ tuan: t.querySelector("h3").textContent,
+        mon: [...t.querySelectorAll(".dong-mon")].map((d) => ({ ten: d.querySelector(R ? ".ten-mon" : "h4").textContent.trim(), o: [...d.querySelectorAll(R ? ".tram" : "[data-tram],[data-cd]")].map((o) => ({ ten: o.querySelector(".ten").innerText, ma: o.dataset.tram || o.dataset.cd, tt: o.dataset.tt || "bac", chu: o.innerText, dong: [...o.querySelectorAll(".dong")].map((x) => x.innerText) })) })) })), React);
+      const sai = []; let o = 0, tong = 0;
+      for (const tuan of [1, 2]) {
+        const w = thay.find((x) => new RegExp(`^Tuần ${tuan}( |$)`).test(x.tuan));
+        if (!w || JSON.stringify(w.mon.map((x) => x.ten)) !== JSON.stringify(MON5)) { sai.push([`tuần ${tuan}: các dòng môn`, w && w.mon.map((x) => x.ten)]); }
+        XEP[tuan].forEach((ds, i) => {
+          const co = (w && w.mon[i] && w.mon[i].o) || [];
+          if (co.length !== ds.length) sai.push([`tuần ${tuan} ${MON5[i]}: số ô`, co.length, ds.length]);
+          for (const cd of ds) {
+            tong++; const x = co.find((y) => (React ? sach(y.ten) === sach(ten[cd]) : y.ma === cd)); if (!x) { sai.push([cd, "không thấy ô"]); continue; }
+            const ngay = `${/^MO/.test(cd) ? "Tự học ngày" : "Lớp học ngày"} ${LICH[cd]}`; let dung;
+            if (React) { const can = CO_BAI[cd] || (hoc(cd) ? ["Đã học, chưa có câu"] : ["Lớp chưa học", ngay]); dung = JSON.stringify(x.dong.map(sach)) === JSON.stringify(can); }
+            else { const can = HS_HIEN[cd] || (hoc(cd) ? "trong" : "truoc"); dung = x.tt === can && x.chu.includes(ngay) && (can !== "trong" || x.chu.includes("Đã học, chưa xếp bậc")) && (cd !== "TO03" || x.chu.includes("Đã gặp ở Đề đầu vào")); }
+            if (dung) o++; else sai.push([cd, React ? x.dong : [x.tt, x.chu]]);
+          }
+        });
+      }
+      kiem(!sai.length && o === tong && tong === 24, `${nguoi}: mỗi môn một dòng, đúng thứ tự; ${o} trên ${tong} ô hiện đúng chữ`, sai);
+      if (React) { const x = sach(await chu(tr, `${PHAN_BD} .nguon`)); kiem(x.startsWith(dong), `${nguoi}: dòng đầu cộng đúng`, x); kiem(new RegExp(`Trạm đã vững\\s*1\\s*trên ${chuaHoc.length ? 9 : 11}`).test(await chu(tr)), `${nguoi}: ô Trạm đã vững cùng số`, (await chu(tr)).match(/Trạm đã vững[\s\S]{0,60}/)); }
+      const khoi = React ? PHAN_BD : "#app"; await luat(tr, khoi, `${nguoi}, Bản đồ`, false);
+      kiem(!/undefined|NaN|null/.test(await chu(tr, khoi)) && !tr.loi.length, `${nguoi}: không lỗi, không chữ lạ`, tr.loi);
+      if (!chuaHoc.length) await chup(tr, `ban-do-${ai}-${t}`, React ? PHAN_BD : undefined);
+      await tr.context().close();
+    }
+  }
 }
 await td.close(); mc.close();
 console.log(`\nĐẠT ${dat} · HỎNG ${hong}`);

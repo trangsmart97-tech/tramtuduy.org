@@ -105,7 +105,15 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
 .loc button[aria-pressed=true]{background:var(--tim-nhat);border-color:var(--tim-vua);font-weight:600}
 .ds-cd h3{font-size:15px;color:var(--nhat);margin:18px 0 6px;font-weight:600}
 .cd{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--vien);padding:10px 4px;min-height:56px}
-.cd:hover,.cd[aria-pressed=true]{background:var(--kem)}
+.cd:not(.cho):hover,.cd[aria-pressed=true]{background:var(--kem)}
+.cd.cho{color:var(--nhat)}
+.cd-cho{font-size:14px;line-height:1.35;color:var(--nhat);text-align:right}
+.tuan-cd{margin-top:22px}
+.ds-cd .tuan-cd>h3{font-size:18px;color:inherit;margin:0 0 4px}
+.dong-mon{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;border-top:2px solid var(--vien)}
+.dong-mon h4{margin:0;padding:13px 0 0;font-size:15px;line-height:1.35;font-weight:600}
+.dong-mon .ghi{margin:0;padding:13px 4px}
+.dong-mon .cd:first-child{border-top:0}
 .cd .ten{font-size:16px;line-height:1.35}
 .cd .ten small{display:block;font-size:13px;color:var(--nhat)}
 .bac4{display:flex;gap:3px}
@@ -245,6 +253,8 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
   .ban-do .tuan{font-size:9.5px}
   .o{height:11px;border-radius:3px}
   .cd{grid-template-columns:minmax(0,1fr) 104px;gap:10px}
+  .dong-mon{grid-template-columns:minmax(0,1fr);gap:0}
+  .dong-mon h4{padding-top:10px}
   .kn-ds,.hai-cot{grid-template-columns:1fr}
   .so-sanh{grid-template-columns:96px 1fr 40px;font-size:14.5px}
   .ly-do-dem{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -465,6 +475,8 @@ details.kv-mo summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="/phong-hoc/lich-khung-v2.js"></script>
 <script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="so-that.js"></script>
+<script src="lich-tram.js"></script><!-- ngày lớp học xong từng chủ đề, sinh từ khung chương trình -->
+<script src="ban-do-tram.js"></script>
 <script src="tu-vung.js"></script>
 <script src="diem-kt.js"></script><!-- điểm kiến thức từng phiếu, các lần làm lại (thẻ D 19/12) -->
 <script>
@@ -644,7 +656,7 @@ function ve(){
   var dau = MAN === 'ho-so'
     ? '<div class="dau-hs"><div><h1>' + T('Hồ sơ học tập của ' + AN + '', 'Hồ sơ học tập của ' + AN + '') + '</h1><p class="phu">' + (TUAN < 1 ? 'Trước tuần 1' : 'Tuần ' + TUAN) + ' · ' + NGAY_NAY + ' · chỉ so ' + AN + ' với chính ' + AN + '</p></div>' +
       '<div class="chon-ai" role="group" aria-label="Ai đang xem" data-diem="B0" data-ten="Chọn người xem: ' + AN + ' hay ba mẹ"><button data-ai="con" aria-pressed="' + (AI === 'con') + '">' + AN + ' xem</button><button data-ai="ba-me" aria-pressed="' + (AI === 'ba-me') + '">Ba mẹ xem</button></div></div>'
-    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề đã học', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết', tu:TV ? TV.tieuDe() : 'Vốn từ', diem:'Điểm kiến thức từng phiếu' }[MAN] + '</h1></div>';
+    : '<div class="dau-hs"><button class="ve-lai" data-man="ho-so">← Về hồ sơ</button><h1>' + { 'chu-de':'Từng chủ đề theo tuần', ky:'Kỹ năng làm bài', so:'Sổ lỗi', nghe:T('Đôi tai của bạn', 'Đôi tai của ' + AN), viet:'Kỹ năng viết', tu:TV ? TV.tieuDe() : 'Vốn từ', diem:'Điểm kiến thức từng phiếu' }[MAN] + '</h1></div>';
   app.innerHTML = dau + '<main class="than" id="khoi-' + MAN + '">' + f() + '</main>';
   gan();
 }
@@ -1035,13 +1047,37 @@ function veNghe(){
 }
 
 /* ---------- Từng chủ đề (danh sách + chi tiết) ---------- */
+/* Mỗi tuần một khối, mỗi môn một dòng, theo thứ tự cô chọn (QĐ-113). Lớp học hay chưa lấy theo lịch dạy (lich-tram.js). */
+var DONG_MON = [[0, 'Toán'], [2, 'Tiếng Anh'], [1, 'Tiếng Việt (đọc hiểu)'], [3, 'Khoa học'], [4, 'Lịch sử, Địa lý, Xã hội']];
+function oCuaTram(c){
+  if (THAT) return oTram(c.ma, c.bac, THAT.cdBai[c.ma], Date.now());
+  var o = oTram(c.ma, c.bac, null, 0); o.tt = c.tuan <= TUAN ? 'bac' : 'truoc'; return o;
+}
+function dongTram(c){
+  var o = oCuaTram(c), bai = THAT && (THAT.cdBai[c.ma] || [])[0];
+  var hoc = o.ngay ? (o.tuHoc ? 'Tự học ngày ' : 'Lớp học ngày ') + ngayVN(o.ngay) : 'Chưa xếp ngày học';
+  var gap = bai ? 'Đã gặp ở ' + esc(bai[0]) : '';
+  var ten = '<span class="ten">' + (/^MO/.test(c.ma) ? '✚ ' : '') + esc(c.ten);
+  if (c.bac >= 1 && (o.tt !== 'truoc' || THAT)) return '<button class="cd" data-cd="' + c.ma + '" aria-pressed="' + (c.ma === CHON) + '">' + ten + '<small>' + hoc + '</small></span>' + bac4(c) + '</button>';
+  return '<div class="cd cho" data-tram="' + c.ma + '" data-tt="' + o.tt + '">' + ten + '<small>' + (o.tt === 'truoc' ? (gap || 'Bài sắp tới') : hoc) + '</small></span><span class="cd-cho">' +
+    (o.tt === 'truoc' ? hoc : o.tt === 'gap' ? gap : 'Đã học, chưa xếp bậc') + '</span></div>';
+}
+function khoiTuan(ten, ds, dongTrong){
+  var h = DONG_MON.map(function(m){
+    if (/^m/.test(LOC) && +LOC.slice(1) !== m[0]) return '';
+    var x = ds.filter(function(c){ return c.mon === m[0]; }).sort(function(a, b){ return /^MO/.test(a.ma) - /^MO/.test(b.ma); });
+    if (!x.length && !dongTrong) return '';
+    return '<div class="dong-mon"><h4>' + m[1] + '</h4><div>' + (x.map(dongTram).join('') || '<p class="ghi">Tuần này không có chủ đề mới.</p>') + '</div></div>';
+  }).join('');
+  return h ? '<section class="tuan-cd"><h3>' + ten + '</h3>' + h + '</section>' : '';
+}
 function veChuDe(){
-  var loc = [['tat','Tất cả'],['go','Cần gỡ']].concat([1,2,3,4].map(function(b){ return ['b' + b, BAC[b]]; })).concat(MON.map(function(m, i){ return ['m' + i, m]; }));
-  var ds = HOC.filter(function(c){ return LOC === 'tat' || (LOC === 'go' && c.ng) || LOC === 'b' + c.bac || LOC === 'm' + c.mon; });
-  var nhom = '';
-  MON.forEach(function(m, i){ var x = ds.filter(function(c){ return c.mon === i; }); if (!x.length) return;
-    nhom += '<h3>' + m + ' · ' + x.length + ' chủ đề</h3>' + x.sort(function(a, b){ return b.tuan - a.tuan; }).map(function(c){
-      return '<button class="cd" data-cd="' + c.ma + '" aria-pressed="' + (c.ma === CHON) + '"><span class="ten">' + esc(c.ten) + '<small>Tuần ' + c.tuan + '</small></span>' + bac4(c) + '</button>'; }).join(''); });
+  var loc = [['tat','Tất cả'],['go','Cần gỡ']].concat([1,2,3,4].map(function(b){ return ['b' + b, BAC[b]]; })).concat(DONG_MON.map(function(m){ return ['m' + m[0], MON[m[0]]]; }));
+  var ca = LOC === 'tat' || /^m/.test(LOC), nhom = '', cuoi = CDS.reduce(function(a, c){ return Math.max(a, c.tuan); }, 0);
+  var ds = ca ? CDS : HOC.filter(function(c){ return LOC === 'go' ? c.ng : LOC === 'b' + c.bac; });
+  for (var t = 1; t <= Math.min(TUAN + 1, cuoi); t++) nhom += khoiTuan('Tuần ' + t + (t === TUAN ? ' · tuần này' : t > TUAN ? ' · tuần tới' : ''), ds.filter(function(c){ return c.tuan === t; }), ca);
+  var xa = ds.filter(function(c){ return c.tuan > TUAN + 1 && THAT && (c.bac >= 1 || (THAT.cdBai[c.ma] || []).length); }).sort(function(a, b){ return a.tuan - b.tuan; });
+  if (xa.length) nhom += khoiTuan('Đã gặp trước, lớp sẽ học sau', xa, false);
   if (!nhom) nhom = '<p class="ghi" style="margin-top:12px">Không có chủ đề nào trong mục này.</p>';
   return '<div class="kt"><div>' +
     '<section class="khoi" id="khoi-danh-sach" data-diem="B7" data-ten="Danh sách chủ đề và bộ lọc"><div class="loc">' + loc.map(function(l){ return '<button data-loc="' + l[0] + '" aria-pressed="' + (LOC === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div><div class="ds-cd">' + nhom + '</div></section>' +
