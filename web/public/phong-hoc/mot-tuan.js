@@ -6,16 +6,48 @@
   "use strict";
   // Tuần 1 mở tự do cho mọi người (cô Trang 07/12): mỗi ngày là một cột, mỗi phiếu là một thẻ lớn có ảnh cốt lõi (Canva) và chủ đề nổi bật.
   var L = window.LICH_KHUNG, o = document.getElementById("lt-mau");
-  var CHU_DE = { // chủ đề nổi bật của 8 phiếu tuần 1
+  var CHU_DE = { // chủ đề nổi bật của từng phiếu, tuần 1 đến 3; tuần mới thì thêm chủ đề, mô tả ảnh và ảnh món hinh/mon/<mã phiếu>.webp
     "tang3-tuan-1-tieng-anh-1": "Việc làm hằng ngày, việc đang làm", "tang3-tuan-1-tieng-viet-1": "Không có việc gì khó",
     "tang3-tuan-1-lich-su-1": "Từ trống đồng đến Bạch Đằng", "tang3-tuan-1-tieng-anh-2": "Tìm đúng câu chứa câu trả lời",
     "tang3-tuan-1-tieng-viet-2": "Ngày hội đổi sách cũ", "tang3-tuan-1-toan-1": "Dãy số có quy luật",
-    "tang3-tuan-1-khoa-hoc-1": "Chuỗi thức ăn, lưới thức ăn", "tang3-tuan-1-toan-2": "Sơ đồ đoạn thẳng tìm hai số" };
+    "tang3-tuan-1-khoa-hoc-1": "Chuỗi thức ăn, lưới thức ăn", "tang3-tuan-1-toan-2": "Sơ đồ đoạn thẳng tìm hai số",
+    "tang3-tuan-2-dia-ly-1": "Hai nửa Trái Đất, hai mùa",
+    "tang3-tuan-2-khoa-hoc-1": "Năng lượng đến từ đâu?",
+    "tang3-tuan-2-tieng-anh-1": "Kể lại việc đã xảy ra",
+    "tang3-tuan-2-tieng-anh-2": "Bài này chủ yếu nói về điều gì?",
+    "tang3-tuan-2-tieng-viet-1": "Bác bàng sân trường",
+    "tang3-tuan-2-tieng-viet-2": "Dòng sông trên bức tranh",
+    "tang3-tuan-2-toan-1": "Bảng đầu vào, đầu ra và sơ đồ từng bước",
+    "tang3-tuan-2-toan-2": "Diện tích trên lưới ô vuông và ghép hình",
+    "tang3-tuan-3-khoa-hoc-1": "Vì sao bóng đèn sáng?",
+    "tang3-tuan-3-lich-su-1": "Ba lần thắng quân Nguyên",
+    "tang3-tuan-3-tieng-anh-1": "Một gốc từ, nhiều dạng từ",
+    "tang3-tuan-3-tieng-anh-2": "Cùng một ý, nói bằng lời khác",
+    "tang3-tuan-3-tieng-viet-1": "Chợ hoa ngày cuối năm",
+    "tang3-tuan-3-tieng-viet-2": "Lý lẽ và dẫn chứng",
+    "tang3-tuan-3-toan-1": "Dấu hiệu chia hết và đếm các số chia hết",
+    "tang3-tuan-3-toan-2": "Suy luận logic bằng bảng" };
   var MO_TA = {
     "tang3-tuan-1-toan-1": "Năm chồng kẹo vuông cao dần đều", "tang3-tuan-1-toan-2": "Hai thanh sô-cô-la song song, thanh trên dài hơn một khúc",
     "tang3-tuan-1-tieng-anh-1": "Bảy chiếc bánh quy xếp hàng và một tách trà đang bốc khói", "tang3-tuan-1-tieng-anh-2": "Lá thư mở, kính lúp soi sáng một dòng chữ",
     "tang3-tuan-1-tieng-viet-1": "Ngọn núi nhỏ có lối đi xoắn lên đỉnh", "tang3-tuan-1-tieng-viet-2": "Hai chồng sách cũ, một cuốn chuyền sang chồng bên kia",
-    "tang3-tuan-1-khoa-hoc-1": "Lá sồi, hạt sồi, tượng con sóc và con diều hâu xếp thành hàng", "tang3-tuan-1-lich-su-1": "Trống đồng có ngôi sao giữa mặt trống và đàn chim bay quanh" };
+    "tang3-tuan-1-khoa-hoc-1": "Lá sồi, hạt sồi, tượng con sóc và con diều hâu xếp thành hàng", "tang3-tuan-1-lich-su-1": "Trống đồng có ngôi sao giữa mặt trống và đàn chim bay quanh",
+    "tang3-tuan-2-dia-ly-1": "Quả cầu Trái Đất có đường xích đạo vàng, nửa trên phủ tuyết, nửa dưới xanh mùa hè",
+    "tang3-tuan-2-khoa-hoc-1": "Tua-bin gió và tấm pin mặt trời bên này, cục than đá bên kia",
+    "tang3-tuan-2-tieng-anh-1": "Tấm bưu thiếp cũ có tem, tấm ảnh nhỏ và bông hoa ép khô",
+    "tang3-tuan-2-tieng-anh-2": "Cây đước nhỏ với bộ rễ chống đứng trong nước",
+    "tang3-tuan-2-tieng-viet-1": "Cây bàng nhỏ lá to, vài chiếc lá đã chuyển đỏ",
+    "tang3-tuan-2-tieng-viet-2": "Bức tranh cánh đồng có dòng sông xanh, bên cạnh cốc nước đổ và cây cọ",
+    "tang3-tuan-2-toan-1": "Cỗ máy bánh răng nhỏ: viên đường trắng đi vào, viên vàng đi ra",
+    "tang3-tuan-2-toan-2": "Những ô sô-cô-la vuông ghép thành hình chữ L trên lưới ô",
+    "tang3-tuan-3-khoa-hoc-1": "Bóng đèn sáng nối với pin và công tắc bằng dây đồng",
+    "tang3-tuan-3-lich-su-1": "Cọc gỗ trên sông Bạch Đằng và thuyền chiến Đại Việt trong sương",
+    "tang3-tuan-3-tieng-anh-1": "Một cây nhỏ mọc từ một gốc, mỗi cành mang một loại quả khác nhau",
+    "tang3-tuan-3-tieng-anh-2": "Một dòng trà rót vào hai chiếc chén khác dáng",
+    "tang3-tuan-3-tieng-viet-1": "Cành đào nụ chi chít, hoa mai và chậu quất nhỏ",
+    "tang3-tuan-3-tieng-viet-2": "Chiếc cân nghiêng về phía ba cuộn giấy lý lẽ",
+    "tang3-tuan-3-toan-1": "Những viên kẹo xếp thành nhóm đều nhau, một viên đứng riêng",
+    "tang3-tuan-3-toan-2": "Bảng ô gỗ đánh dấu đúng sai bên bốn loại quả" };
   // Kỹ năng từng buổi, đúng lời cô Trang (12/12): Tiếng Anh thứ Hai, thứ Tư; Tiếng Việt thứ Ba, thứ Năm.
   var KY_NANG = { "Tiếng Anh|1": "Rèn ngữ pháp và dịch thuật", "Tiếng Anh|3": "Rèn từ vựng và đọc hiểu", "Tiếng Việt|2": "Rèn đọc hiểu", "Tiếng Việt|4": "Rèn viết" };
   var LOGO = { "Toán": "toan", "Tiếng Anh": "anh", "Tiếng Việt": "viet", "Khoa học": "khoa", "Lịch sử": "su", "Địa lý": "dia" };
@@ -36,7 +68,7 @@
       var ghi = (L.khac || []).filter(function (x) { return x.tuan === tuan && new Date(x.mo).toDateString() === k; })
         .map(function (x) { return x.ten === "Cốt lõi" ? "Tự học Cốt lõi" : x.ten; });
       var trong = buoi.filter(function (b) { return new Date(b.mo).toDateString() === k; }).sort(function (a, c) { return Date.parse(a.mo) - Date.parse(c.mo); });
-      H += '<li class="tuan1__ngay' + (trong.length ? "" : " tuan1__ngay--nghi") + '"><p class="tuan1__thu"><b>' + THU[d.getDay()] + "</b> " + hai(d.getDate()) + "/" + hai(d.getMonth() + 1) + "</p>";
+      H += '<li class="tuan1__ngay' + (trong.length ? trong.length > 1 ? " tuan1__ngay--hai" : "" : " tuan1__ngay--nghi") + (k === new Date().toDateString() ? " tuan1__ngay--nay" : "") + '"><p class="tuan1__thu"><b>' + THU[d.getDay()] + "</b> " + hai(d.getDate()) + "/" + hai(d.getMonth() + 1) + "</p>";
       trong.forEach(function (b) {
         var mo = new Date(b.mo), gio = hai(mo.getHours()) + ":" + hai(mo.getMinutes()), s = tt ? tt(b.ma) : null;
         var ten = CHU_DE[b.ma] || b.mon + " · Phiếu " + b.so;
@@ -60,6 +92,9 @@
       H += "</li>";
     }
     o.innerHTML = '<ol class="tuan1">' + H + "</ol>";
+    // iPad dọc, điện thoại: dải ngang mở đúng cột hôm nay (chỉ kéo dải, không kéo trang)
+    var dai = o.firstChild, nay = dai.querySelector(".tuan1__ngay--nay");
+    if (nay) dai.scrollLeft += nay.getBoundingClientRect().left - dai.getBoundingClientRect().left;
   }
   window.MotTuan = { ve: ve };
   // Khách (và máy học trong lúc chờ kho): bản làm thử tuần 1. Máy học: so-that.js vẽ lại bằng bài thật, khối được giấu tới lúc đó.

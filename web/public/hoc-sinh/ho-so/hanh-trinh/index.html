@@ -302,7 +302,7 @@ var LANG_GIENG = ["M-5.0 -5.0L1005.0 -5.0L561.8 -5.0L744.4 -5.0L570.6 -5.0L582.5
 var VN_HS = [[376.7, 271.9], [374.6, 266.2], [390.9, 277.9], [336.6, 311.3], [350.8, 283.1], [356.1, 286.1], [353.6, 286.1], [347.2, 285.4], [356.1, 301.1], [372.1, 303.0], [384.5, 267.4]], VN_TS = [[362.2, 579.0], [447.7, 474.4], [448.8, 473.6], [448.8, 521.2], [453.0, 513.8], [447.7, 532.5], [397.7, 607.9], [425.4, 566.6], [373.9, 571.1], [448.8, 513.8], [450.9, 502.5], [445.9, 488.6], [490.3, 531.8], [411.1, 597.4], [439.5, 565.5]];
 function theVung(v, m){
   var w = 225, h = 196, ds = cua(m), go = ds.filter(function(c){ return conSuong(c.ma); }).length;
-  var s = '<g class="vung-bam" data-mon="' + m + '" tabindex="0" role="button" aria-label="' + v.ten + ', ' + v.noi + ', ' + ds.length + ' Trạm. Chạm để vào vùng"><clipPath id="cv' + m + '"><rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14"/></clipPath>';
+  var s = '<g class="vung-bam" data-mon="' + m + '" tabindex="0" role="button" aria-label="' + v.ten + ', ' + v.noi + ', ' + ds.length + ' Trạm. Bấm để vào vùng"><clipPath id="cv' + m + '"><rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14"/></clipPath>';
   s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="' + h + '" rx="14" fill="' + v.mau + '"/>' + anhVung(m, v.x, v.y, w, h, 'cv' + m);
   s += '<rect x="' + v.x + '" y="' + v.y + '" width="' + w + '" height="50" fill="#fff" fill-opacity=".88" clip-path="url(#cv' + m + ')"/>';
   s += '<circle cx="' + (v.x + 20) + '" cy="' + (v.y + 25) + '" r="11" fill="#2B1C47"/><text x="' + (v.x + 20) + '" y="' + (v.y + 29.5) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">' + so(m) + '</text>';
@@ -336,7 +336,7 @@ function daoSvg(){
   });
   VUNG.forEach(function(v, m){ s += theVung(v, m); });
   s += '<g><rect x="765" y="432" width="225" height="196" rx="14" fill="#fff" stroke="#E7E0D4"/>';
-  ['Hành trình xuyên Việt', 'Năm nơi có thật, mỗi nơi', 'một môn học. Số trên bản đồ', 'là chỗ của từng vùng.', 'Chạm vào một vùng để vào.'].forEach(function(t, i){
+  ['Hành trình xuyên Việt', 'Năm nơi có thật, mỗi nơi', 'một môn học. Số trên bản đồ', 'là chỗ của từng vùng.', 'Bấm vào một vùng để vào.'].forEach(function(t, i){
     s += '<text x="781" y="' + (466 + i * 24 + (i ? 8 : 0)) + '" font-size="' + (i ? 13.5 : 16) + '" font-weight="' + (i ? 400 : 700) + '" fill="' + (i ? '#463665' : '#2B1C47') + '">' + t + '</text>';
   });
   s += '</g>';
@@ -454,7 +454,7 @@ function veVung(){
   s += '<path d="' + duongDi + '" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".8"/><path d="' + duongDi + '" fill="none" stroke="' + v.bo + '" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>';
   ds.forEach(function(c, i){ s += tramSvg(c, pts[i][0], pts[i][1] + 24, 62, i + 1); });
   var list = ds.map(function(c, i){
-    return '<li><button data-cd="' + c.ma + '"><span class="stt">' + (i + 1) + '</span>' + hinh(c.bac) + '<span><b>' + esc(c.ten) + '</b><small' + (conSuong(c.ma) ? ' class="go">Sương mù · chạm để gỡ' : '>' + BAC_TEN[c.bac] + ' · tuần ' + c.tuan) + '</small></span>' + doNghe(c.kn) + '</button></li>';
+    return '<li><button data-cd="' + c.ma + '"><span class="stt">' + (i + 1) + '</span>' + hinh(c.bac) + '<span><b>' + esc(c.ten) + '</b><small' + (conSuong(c.ma) ? ' class="go">Sương mù · bấm để gỡ' : '>' + BAC_TEN[c.bac] + ' · tuần ' + c.tuan) + '</small></span>' + doNghe(c.kn) + '</button></li>';
   }).join('');
   var chon = '<div class="tab" style="margin-top:10px">' + THU.map(function(m){ var x = VUNG[m]; return '<button data-mon="' + m + '" aria-current="' + (m === MON_CHON) + '">' + x.ten + '</button>'; }).join('') + '</div>';
   return '<div class="dau"><div><button class="ve-lai" data-man="ban-do">← Về bản đồ</button><h1>' + v.ten + '</h1><p class="phu">' + v.noi + ' · ' + ds.length + ' Trạm bạn đã dựng' + (TUAN > 0 ? ' trong ' + TUAN + ' tuần' : '') + '. ' + v.vi + '</p></div>' + tab() + '</div>' + chon +

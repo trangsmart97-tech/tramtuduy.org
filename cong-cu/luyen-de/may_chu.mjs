@@ -66,7 +66,7 @@ if (process.env.T3_MOI) {
     await db.query(`insert into public.de_thi (ma, tieu_de, loai, do_tin_cay, tuan, mo, dong, noi_dung) values ($1, $2, 'tang3', 2, $3, now(), now() + interval '1 day', $4)`, [m, d3.tieuDe, Number(m.match(/tuan-([0-9]+)/)[1]), d3]);
     await db.query(`insert into public.dap_an_de values ($1, $2)`, [m, a3]);
     for (const q of d3.phan.flatMap(p => p.muc)) if (q.hinh && fs.existsSync(path.join(thu, q.hinh)))
-      await db.query(`insert into public.tep_de (ma_de, ten, loai, du_lieu) values ($1, $2, 'image/png', $3) on conflict do nothing`, [m, q.hinh, fs.readFileSync(path.join(thu, q.hinh))]);
+      await db.query(`insert into public.tep_de (ma_de, ten, loai, du_lieu) values ($1, $2, $4, $3) on conflict do nothing`, [m, q.hinh, fs.readFileSync(path.join(thu, q.hinh)), /\.svg$/i.test(q.hinh) ? 'image/svg+xml' : 'image/png']);
     await db.query(`update public.de_thi set lop_mo = now() - interval '10 minutes', lop_dong = now() + make_interval(mins => $2) where ma = $1`, [m, Number(process.env.LOP_PHUT || 60)]);
     console.log("nạp Tầng 3 mới " + m);
   }

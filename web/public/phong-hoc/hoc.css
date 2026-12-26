@@ -347,9 +347,12 @@ html:not(.co-ong-bay):not(.giam-dong) .noron { opacity: 1; transform: none; }
   .tuan1 { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .tuan1__ngay { flex: 0 0 210px; scroll-snap-align: start; }
   .tuan1__ngay--nghi { flex-basis: 150px; }
+  /* Ngày có hai phiếu: hai ảnh nằm cạnh nhau, dải không bị kéo cao gấp đôi */
+  .tuan1__ngay--hai { flex-basis: 414px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .tuan1__ngay--hai > .tuan1__thu, .tuan1__ngay--hai > .tuan1__ghi { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
-  .tuan1__ngay { flex-basis: 74%; } .tuan1__ngay--nghi { flex-basis: 48%; }
+  .tuan1__ngay { flex-basis: 74%; } .tuan1__ngay--nghi { flex-basis: 48%; } .tuan1__ngay--hai { flex-basis: 146%; }
   .nut--to { width: 100%; }
 }
 
@@ -367,9 +370,10 @@ html:not(.co-ong-bay):not(.giam-dong) .noron { opacity: 1; transform: none; }
 .tuan1__logo-to { width: 100%; height: 100%; object-fit: contain; padding: 22%; background: #F1ECF8; display: block; }
 .tuan1__dau { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
   background: #3f8f5a; color: #fff; font-weight: 800; font-size: 19px; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
-.tuan1__khoa { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(27, 20, 48, .45); }
-.tuan1__khoa svg { width: 30px; height: 30px; }
-.tuan1__phieu--khoa { opacity: .78; cursor: default; }
+/* Cô Trang 20/12, 26/12: thực đơn trình bày bằng ảnh nội dung cốt lõi; phiếu chưa mở chỉ gắn ổ khoá nhỏ ở góc, không phủ tối ảnh. */
+.tuan1__khoa { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(27, 20, 48, .82); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.tuan1__khoa svg { width: 18px; height: 18px; }
+.tuan1__phieu--khoa { cursor: default; }
 .tuan1__phieu--khoa:hover { transform: none; box-shadow: 0 0 0 1px var(--vet); }
 .tuan1__phieu--khoa .tuan1__vao { color: var(--chu-phu); font-weight: 600; }
 .tuan1__phieu--mo, .tuan1__phieu--dang { box-shadow: 0 0 0 2px var(--mat), 0 10px 22px -16px rgba(43, 28, 71, .5); }
