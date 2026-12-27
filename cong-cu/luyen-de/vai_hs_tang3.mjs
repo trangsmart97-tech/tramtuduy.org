@@ -7,7 +7,7 @@ const require = createRequire("/Users/duongthithuytrang/.local/node/lib/node_mod
 const { chromium, devices } = require("playwright-core");
 const [, , nen = "ipad-ngang", OUT, THU_DE] = process.argv;
 const GOC = "http://localhost:" + (process.env.CONG || 8776);
-const DE = { "ipad-ngang": "tang3-tuan-3-toan-1", "dien-thoai": "tang3-tuan-3-khoa-hoc-1", "may-tinh": "tang3-tuan-3-tieng-anh-1" }[nen];
+const DE = { "ipad-ngang": "tang3-tuan-3-toan-1", "dien-thoai": "tang3-tuan-3-toan-2", "may-tinh": "tang3-tuan-3-tieng-anh-1" }[nen];
 const DA = JSON.parse(fs.readFileSync(path.join(THU_DE, DE + ".dapan.json"), "utf8")).cau;
 const MA = (n) => "thu0hocsinh000000000000000" + n;
 const CFG = { "ipad-ngang": devices["iPad Pro 11 landscape"], "dien-thoai": devices["iPhone 15"], "may-tinh": { viewport: { width: 1440, height: 900 } } }[nen];
