@@ -163,6 +163,7 @@ async function moTrang(may, nguoi) {
       const k = await kho(u, rq.postData() ? JSON.parse(rq.postData()) : {}, nguoi, /pgrst\.object/.test(rq.headers().accept || ""));
       return r.fulfill({ status: k.ma, headers: h, contentType: "application/json", body: JSON.stringify(k.than) });
     }
+    if (u.pathname === "/tang3.html") return r.fulfill({ status: 204 }); // ở lại trang để bấm tiếp đường sau
     return r.abort();
   });
   const tr = await ct.newPage(); tr.loi = [];
@@ -172,6 +173,18 @@ async function moTrang(may, nguoi) {
 const mo = async (tr, duong) => { await tr.goto(GOC + duong, { waitUntil: "load" }); await tr.waitForLoadState("networkidle").catch(() => {}); await tr.waitForTimeout(500); };
 const chup = async (tr, ten, khoi) => { if (!ANH) return; const f = path.join(ANH, ten + ".png"); if (khoi) await tr.locator(khoi).first().screenshot({ path: f, style: ".dau-trang { visibility: hidden !important }" }); else await tr.screenshot({ path: f, fullPage: true }); };
 const chu = (tr, s = "body") => tr.locator(s).first().innerText().catch(() => "");
+// Bấm từng đường “Gỡ điểm này”, “Xem lại”, “Xem câu”: phải tới đúng phiếu, đúng điểm, đúng người xem. Không in mã ra.
+async function bamGo(tr, s, ten, soDuong, baMe) {
+  const o = tr.locator(s + ' a[href*="tang3.html"]'), n = await o.count(), sai = [];
+  for (let i = 0; i < n; i++) {
+    const cho = tr.waitForRequest((r) => r.isNavigationRequest() && r.url().includes("/tang3.html"), { timeout: 5000 }).catch(() => null);
+    const phieu = await o.nth(i).evaluate((e) => e.closest("[data-phieu]")?.dataset.phieu || "");
+    await o.nth(i).click({ noWaitAfter: true }); const r = await cho; if (!r) { sai.push(`đường ${i + 1}: bấm không đi đâu`); continue; }
+    const u = new URL(r.url()), q = u.searchParams;
+    if (u.hostname !== "luyende.tramtuduy.org" || !q.get("ma") || !/^[a-z0-9.-]+$/i.test(q.get("diem") || "") || !q.get("de") || (phieu && q.get("de") !== phieu) || (q.get("xem") === "ba-me") !== baMe) sai.push(`đường ${i + 1}: de=${q.get("de")} diem=${q.get("diem")} xem=${q.get("xem")}`);
+  }
+  kiem(n === soDuong && !sai.length, ten, sai.length ? sai : `có ${n} đường`);
+}
 // Luật hiện chữ: không phần trăm, không màu đỏ, nút đủ cao, không tràn ngang, không lộ mã.
 async function luat(tr, s, ten, nutCao = true) {
   const k = await tr.evaluate((s) => {
@@ -249,12 +262,15 @@ for (const [ten, t, may] of CHI_BD ? [] : MAY) {
   const tuan1 = tr.locator(`[data-phieu="${TOAN}"] .dk-on a`);
   kiem(await tuan1.count() === 1, "phiếu còn điểm cần ôn có một nút ôn", await tuan1.count());
 
+  await bamGo(tr, "#app", "bấm “Gỡ điểm này”, “Xem lại” tới đúng phiếu, đúng điểm", 4, false);
+
   console.log(`3. ${ten}: ba mẹ, đủ số`);
   await mo(tr, `${HO_SO}?ai=ba-me`);
   const bm = await chu(tr, "#khoi-diem-kt");
   kiem(/1 trên 4 điểm Đã nắm/.test(bm) && /1 trên 2 điểm Đã nắm/.test(bm), "ba mẹ thấy “x trên y điểm Đã nắm”", bm);
-  kiem(/Điểm trọng tâm còn Cần gỡ: Tỉ lệ bản đồ/.test(bm) && !/kẹt|\bbạn\b/i.test(bm), "ba mẹ thấy điểm trọng tâm còn Cần gỡ, lời không gọi “bạn”", bm);
+  kiem(/Điểm trọng tâm còn Cần gỡ:\s*Tỉ lệ bản đồ/.test(bm) && !/kẹt|\bbạn\b/i.test(bm), "ba mẹ thấy điểm trọng tâm còn Cần gỡ, lời không gọi “bạn”", bm);
   await luat(tr, "#khoi-diem-kt", "khối cho ba mẹ"); await chup(tr, `ba-me-${t}`);
+  await bamGo(tr, "#khoi-diem-kt", "ba mẹ bấm “Xem câu” tới đúng phiếu, đúng điểm, mở góc nhìn ba mẹ", 1, true);
   const bmTr = await chu(tr);
   kiem(/làm thêm|luyện thêm/i.test(bmTr) && /Mốc 2/.test(bmTr), "Mốc chỉ làm sau giờ thi hiện là luyện thêm", bmTr.slice(0, 300));
   await mo(tr, `${HO_SO}?man=ky&ai=ba-me`); const ky = await chu(tr, "#app");

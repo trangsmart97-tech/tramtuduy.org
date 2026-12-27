@@ -64,6 +64,8 @@
       // Gọi thêm một hàm của kho bằng mã của bạn (trang không giữ mã): THAT.goi("tn_ghi", {...}) → Promise kết quả.
       // Đường sang một bài trên trang thi, kèm mã của bạn như các nút ở Phòng học (không hiện mã lên trang).
       d.lienKetThi = function (maDe) { return "https://luyende.tramtuduy.org/thi.html?de=" + encodeURIComponent(maDe) + "&ma=" + encodeURIComponent(ma); };
+      // Gỡ điểm (QĐ-119): mở màn Soi lại, chỉ hiện các câu của điểm ấy. Ba mẹ mở thì trang không ghi mã vào thiết bị.
+      d.lienKetGo = function (maDe, maDiem, baMe) { return "https://luyende.tramtuduy.org/tang3.html?de=" + encodeURIComponent(maDe) + "&ma=" + encodeURIComponent(ma) + "&diem=" + encodeURIComponent(maDiem) + (baMe ? "&xem=ba-me" : ""); };
       d.goi = function (ham, them) {
         return goi(ham, them).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) {
           if (!r.ok) throw new Error((j && j.message) || "Kho dữ liệu chưa trả lời. Ba mẹ thử lại sau ít phút nhé."); return j; }); });

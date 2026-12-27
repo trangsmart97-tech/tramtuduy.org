@@ -870,6 +870,9 @@ console.log("16. Tầng 3 mới: lưu từng câu, chờ cả lớp, Soi lại, 
   kiem(k1 && k1.chiTiet.t3c2.goiMo && k1.chiTiet.t3c2.giaiThich && k1.chiTiet.t3c2.meo && k1.chiTiet.t3c2.bloom === "Vận dụng" && k1.chiTiet.t3c7.dapAn[0] === "140", "Soi lại có gợi mở, giải thích, mẹo, mức câu, đáp án câu điền", k1 && k1.chiTiet.t3c7);
   kiem(k1 && k1.chuDe.TO05 && k1.chuDe.TO05.ten && k1.kyNang.KN04 && k1.cau.t3c1.gach.join() === "1,3" && k1.cau.t3c2.chac === "chac" && k1.de.phan[1].muc[0].loai === "doan",
     "Soi lại có tên chủ đề, kỹ năng, gạch và độ chắc từng câu, bài đọc", k1 && { cd: k1.chuDe, kn: k1.kyNang });
+  // Gỡ điểm (27/12): mỗi câu kèm mã điểm kiến thức như trong đáp án; câu không gắn điểm thì mảng trống.
+  kiem(k1 && Object.keys(da3.cau).every((c) => JSON.stringify(k1.chiTiet[c].diemKT) === JSON.stringify([].concat(da3.cau[c].diemKT || []))),
+    "Soi lại có mã điểm kiến thức từng câu", k1 && Object.values(k1.chiTiet).map((c) => c.diemKT));
   kiem(k1 && k1.cacLan.length === 1 && k1.cacLan[0].dung === 5 && k1.cacLan[0].tong === 7, "bảng các lần: lần 1 đúng 5/7", k1 && k1.cacLan);
   // 16g. Bậc: lần 1 đúng quá nửa → Hiểu; dưới nửa → còn Nhớ. Độ chắc và số giây của lần 1 vào hồ sơ.
   kiem(k1 && k1.chuDe.TO05.bac === 2 && k1.chuDe.TO05.vuaLenHieu === true, "An đúng 5/7 lần 1: chủ đề lên bậc Hiểu", k1 && k1.chuDe);

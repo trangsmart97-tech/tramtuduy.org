@@ -38,6 +38,14 @@
     ".dk-ds li{display:flex;gap:4px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px dashed var(--vien,#E7E0D4);font-size:16px;line-height:1.45}",
     ".dk-ds li>span:first-child{flex:1 1 220px;min-width:0}",
     ".dk-ds small{display:block;font-size:14px;color:var(--nhat,#6A5F7C)}",
+    ".dk-ds li.dk-co-go{padding:0}",
+    ".dk-ds li.dk-co-go>a{flex:1 1 100%;display:flex;gap:4px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap;min-height:44px;padding:10px 0;color:inherit;text-decoration:none}",
+    ".dk-ds li.dk-co-go>a>span:first-child{flex:1 1 220px;min-width:0}",
+    ".dk-ds .dk-lenh{display:block;margin-top:2px;font-size:15px;font-weight:700;color:var(--cham,#463665);text-decoration:underline;text-underline-offset:3px}",
+    ".dk-ds li.dk-co-go>a:hover{background:#FBF7F0}.dk-ds a:focus-visible,.dk-go-bm a:focus-visible{outline:3px solid #8E7CC3;outline-offset:2px;border-radius:8px}",
+    ".dk-go-bm{display:flex;flex-direction:column;gap:6px;margin:6px 0 0}",
+    ".dk-go-bm a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;box-sizing:border-box;padding:8px 14px;border-radius:12px;background:#FFF1E0;color:#7A3F0E;font-weight:700;font-size:16px;line-height:1.4;text-decoration:none}",
+    ".dk-go-bm a i{flex:none;font-style:normal;font-size:14.5px;text-decoration:underline;text-underline-offset:3px}",
     ".dk-nhan{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;white-space:nowrap;margin-left:6px}",
     ".dk-nam,.dk-go{background:#E6F4EA;color:#1C6B35}.dk-dang{background:#EFEAF7;color:#463665}.dk-can{background:#FFF1E0;color:#7A3F0E}",
     ".dk-tong{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}",
@@ -96,24 +104,34 @@
       return '<div class="dk-on"><a class="nut phu2" href="/phong-hoc/">Xem giờ mở ở Phòng học</a><span class="dk-nho" style="margin:0">Câu ôn nằm trong bài Cốt lõi tuần ' + tuan + ", mở vào cuối tuần.</span></div>";
     }
 
-    function dongDiem(d) {
+    // Đường về đúng các câu của một điểm trong phiếu Tầng 3 (QĐ-119). Khách, hay phiếu không thuộc Tầng 3, thì không có đường.
+    function duongGo(p, d, baMe) { return that && that.lienKetGo && moc(p) && d.ma && d.tt !== "nam" ? that.lienKetGo(p.ma, d.ma, baMe) : ""; }
+    function dongDiem(d, p) {
       var nhe = d.nheTay && d.tt !== "nam" && !d.go;
       var lop = d.tt !== "nam" && d.go ? "go" : nhe ? "dang" : d.tt, chu = lop === "go" ? "✓ Đã gỡ" + trong(d.go.ngay) : NHAN[lop] || "";
       var phu = [d.trongTam ? "Trọng tâm" : "", nhe ? "Bài mới học, ôn thêm là quen" : ""].filter(Boolean).join(" · ");
-      return "<li><span>" + esc(d.ten) + (phu ? "<small>" + phu + "</small>" : "") + "</span>" + nhan(lop, chu) + "</li>";
+      var duong = duongGo(p, d), ten = "<span>" + esc(d.ten) + (phu ? "<small>" + phu + "</small>" : "");
+      if (!duong) return "<li>" + ten + "</span>" + nhan(lop, chu) + "</li>";
+      return '<li class="dk-co-go"><a href="' + esc(duong) + '">' + ten + '<span class="dk-lenh">' + (lop === "can" ? "Gỡ điểm này" : "Xem lại") + " →</span></span>" + nhan(lop, chu) + "</a></li>";
     }
     function phieuCon(p) {
       var thu = { can: 0, dang: 1, nam: 3 }, ds = p.diem.slice().sort(function (a, b) {
         var f = function (d) { return d.tt !== "nam" && d.go ? 2 : thu[d.tt]; }; return f(a) - f(b); });
       return '<section class="khoi" data-phieu="' + esc(p.ma) + '"><h2>' + esc(p.ten) + "<small>" + ngay(p.ngay) + "</small></h2>" + dongLan(p.ma) +
-        '<ul class="dk-ds">' + ds.map(dongDiem).join("") + "</ul>" + nutOn(p) + "</section>";
+        '<ul class="dk-ds">' + ds.map(function (d) { return dongDiem(d, p); }).join("") + "</ul>" + nutOn(p) + "</section>";
     }
     function phieuBaMe(p) {
       var can = trongTamCan(p), go = daGo(p);
       return '<div class="dk-dong" data-phieu="' + esc(p.ma) + '"><div class="dk-dau"><b>' + esc(p.ten) + '</b><span>' + p.nam + " trên " + p.tong + " điểm Đã nắm</span></div>" +
         '<p class="dk-nho" style="margin-top:2px">Làm ngày ' + ngay(p.ngay) + "</p>" + dongLan(p.ma) +
         (go.length ? '<p class="dk-nho">' + nhan("go", "✓ Đã gỡ") + " " + go.map(function (d) { return esc(d.ten); }).join("; ") + ".</p>" : "") +
-        (can.length ? '<p class="dk-nho" style="color:inherit">Điểm trọng tâm còn Cần gỡ: <b>' + can.map(function (d) { return esc(d.ten); }).join("; ") + "</b>.</p>" : "") + "</div>";
+        canBaMe(p, can) + "</div>";
+    }
+    function canBaMe(p, can) {
+      if (!can.length) return "";
+      if (!duongGo(p, can[0], true)) return '<p class="dk-nho" style="color:inherit">Điểm trọng tâm còn Cần gỡ: <b>' + can.map(function (d) { return esc(d.ten); }).join("; ") + "</b>.</p>";
+      return '<p class="dk-nho" style="color:inherit">Điểm trọng tâm còn Cần gỡ:</p><div class="dk-go-bm">' +
+        can.map(function (d) { return '<a href="' + esc(duongGo(p, d, true)) + '"><span>' + esc(d.ten) + "</span><i>Xem câu</i></a>"; }).join("") + "</div>";
     }
 
     var api = {
@@ -128,7 +146,7 @@
         return dau + '<p class="dk-nho">Mỗi phiếu chia thành vài điểm kiến thức. Đã nắm là ngay lần đầu con làm đúng hết các câu của điểm ấy; với điểm trọng tâm, con đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ là con làm đúng hết các câu của điểm ấy ở một bài sau.</p>' +
           PHIEU.slice(0, 4).map(phieuBaMe).join("") +
           (PHIEU.length > 4 ? '<details class="dk-them"><summary>Xem ' + (PHIEU.length - 4) + " phiếu trước đó</summary>" + PHIEU.slice(4).map(phieuBaMe).join("") + "</details>" : "") +
-          '<p class="dk-nho">Chỗ Cần gỡ được ôn lại trong bài Cốt lõi cuối tuần.</p></section>';
+          '<p class="dk-nho">' + (that && that.lienKetGo ? "Ba mẹ bấm vào tên điểm để xem đúng những câu " + TEN + " làm chưa đúng, kèm lời giải. " : "") + "Chỗ Cần gỡ được ôn lại trong bài Cốt lõi cuối tuần.</p></section>";
       },
       man: function () {
         if (!api.co) return '<section class="khoi" id="man-diem-kt"><p>' + T("Bạn làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.", "Con làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.") + "</p></section>";
