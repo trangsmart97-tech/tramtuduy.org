@@ -166,7 +166,7 @@ function KhoiDiemKT({ d }: { d: HoSoDiem | null }) {
                 <td className="nho">{cacLanChu(p.ma)}</td></tr>);
           })}</tbody>
         </table></div>
-        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy; riêng điểm trọng tâm có từ 2 câu thì chỉ cần đúng một câu mức Vận dụng trở lên mà con chọn “Chắc”, dù câu khác sai. Đang nắm: đúng một phần, hoặc sai ở điểm vừa dạy ngay trước giờ thi. Cần gỡ: chưa đúng câu nào. Đã gỡ: đúng cả 3 câu mới của điểm ấy, hoặc đúng mọi câu của điểm ấy ở một bài sau. Hẹn cô giải cùng: con đã làm hai lượt câu mới mà vẫn chưa đúng hết. Làm lại không đổi số đo lần đầu.</p>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy; riêng điểm trọng tâm có từ 2 câu thì chỉ cần đúng một câu mức Vận dụng trở lên mà con chọn “Chắc”, dù câu khác sai. Đang nắm: đúng một phần, hoặc sai ở điểm vừa dạy ngay trước giờ thi. Cần gỡ: chưa đúng câu nào. Đã gỡ: đúng cả 3 câu mới của điểm ấy, hoặc đúng mọi câu của điểm ấy ở một bài sau. Hẹn cô giải cùng: con đã làm hết các câu mới mà vẫn còn câu chưa đúng. Làm lại không đổi số đo lần đầu.</p>
       </>}
       {mocThem.map(([ma, x]) => (
         <p key={ma} className="nho" style={{ marginTop: 8 }}><strong>{x.ten}</strong> · luyện thêm {x.luyenThem} lần; gần nhất {x.ganNhat.dung} trên {x.ganNhat.tong} câu ({ngayNgan(x.ganNhat.ngay)}). Luyện thêm không tính vào kết quả Mốc.</p>))}
