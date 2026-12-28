@@ -1,12 +1,22 @@
 // Thử Gỡ điểm bằng bộ gọn 5 câu (cô chọn 28/12): ba câu làm lại, một thử thách, một hỏi lại; không có lượt 2.
+// TUAN=1: chỉ thử máy chủ với các điểm của tuần 1 (mọi câu, đáp án đúng đều được tính đúng).
 // Chạy: node thu_go_diem_bo_gon.mjs <REPO cổng> <thư mục dự án> <thư mục luyende> <thư mục ảnh> [chi-may-chu]
 import { createRequire } from "module"; import { spawn } from "child_process"; import fs from "fs"; import path from "path"; import os from "os"; import { fileURLToPath } from "url";
 import { soPhongThi } from "../ho-so/tinh-phong-thi.mjs";
 const require = createRequire("/Users/duongthithuytrang/.local/node/lib/node_modules/@playwright/cli/node_modules/playwright-core/package.json");
 const { chromium } = require("playwright-core");
 const [, , REPO, DA, WEB, OUT, CHI] = process.argv, CONG = process.env.CONG || 8797, GOC = "http://localhost:" + CONG;
-const THU = "08 CHỜ ĐĂNG WEB/TUẦN 2", GD = path.join(DA, "07 ĐỀ THI VÀ MỐC/GỠ ĐIỂM"), docT = (t) => JSON.parse(fs.readFileSync(t, "utf8")), doc = (t) => docT(path.join(DA, THU, t));
-const MA = (n) => "thu0hocsinh000000000000000" + n, DE = (m) => "tang3-tuan-2-" + m;
+// Đề tuần 1 trên máy chưa gắn mã điểm kiến thức (kho thật có từ 20261221000002): ghép danhMuc và diemKT vào bản sao tạm.
+function thuTuan1() {
+  const goc = path.join(DA, "08 CHỜ ĐĂNG WEB/TUẦN 1"), tam = fs.mkdtempSync(path.join(os.tmpdir(), "tuan-1-")); fs.cpSync(goc, tam, { recursive: true });
+  for (const [de, v] of Object.entries(JSON.parse(fs.readFileSync(path.join(DA, "11 TRUYỀN THÔNG/THIẾT KẾ LẠI WEBSITE/LUYEN DE HOC SINH/do-phu-tang3/ma-diem-kt/tuan-1.json"), "utf8")))) {
+    const t = path.join(tam, de + ".dapan.json"), a = JSON.parse(fs.readFileSync(t, "utf8")); a.danhMuc = v.danhMuc;
+    for (const [c, m] of Object.entries(v.cau)) a.cau[c].diemKT = m; fs.writeFileSync(t, JSON.stringify(a));
+    const u = path.join(tam, de + ".json"), d = JSON.parse(fs.readFileSync(u, "utf8")); d.diemKT = v.danhMuc.map(({ ma, ten, trongTam }) => ({ ma, ten, trongTam })); fs.writeFileSync(u, JSON.stringify(d)); }
+  return tam;
+}
+const TUAN = Number(process.env.TUAN || 2), THU = TUAN === 1 ? thuTuan1() : path.join(DA, "08 CHỜ ĐĂNG WEB/TUẦN " + TUAN), GD = path.join(DA, "07 ĐỀ THI VÀ MỐC/GỠ ĐIỂM"), docT = (t) => JSON.parse(fs.readFileSync(t, "utf8")), doc = (t) => docT(path.join(THU, t));
+const MA = (n) => "thu0hocsinh000000000000000" + n, DE = (m) => "tang3-tuan-" + TUAN + "-" + m;
 fs.mkdirSync(OUT, { recursive: true });
 let dat = 0; const loi = [];
 const ok = (dk, mo) => { if (dk) dat++; else { loi.push(mo); console.log("HỎNG: " + mo); } };
@@ -24,7 +34,8 @@ const cuaVai = (kt, vai) => CAU.filter((c) => c.vai === vai && DAP[c.id].diemKT[
 const cac = (de, kt) => Object.fromEntries(Object.entries(doc(DE(de) + ".dapan.json").cau).map(([id, d]) => { const s = (d.diemKT || []).some((k) => kt.includes(k));
   return [id, { chac: "chac", giay: 25, ...(d.loai === "chon" ? { chon: s ? (d.dung + 1) % 4 : d.dung } : { dien: s ? "987654" : String((d.dapAn || d.chapNhan)[0]) }) }]; }));
 const nop = async (n, de, kt) => { await rpc("ld_t3_bat_dau", { p_ma: MA(n), p_de: DE(de) }); await rpc("ld_t3_nop", { p_ma: MA(n), p_de: DE(de), p_cac: cac(de, kt), p_tu_nop: false }); };
-const PHIEU = { "toan-1": ["TO03.2", "TO03.3"], "tieng-viet-1": ["TV02.4"], "tieng-viet-2": ["TV22.1"], "dia-ly-1": ["DL01.2", "DL02.2", "DL02.3"], "khoa-hoc-1": ["KH03.3", "KH03.4", "KH03.6"], "tieng-anh-1": ["TA02.2", "TA02.3", "TA02.8"] };
+const PHIEU = TUAN === 1 ? { "toan-1": [], "toan-2": [], "tieng-viet-1": [], "tieng-viet-2": [] } : { "toan-1": ["TO03.2", "TO03.3"], "tieng-viet-1": ["TV02.4"], "tieng-viet-2": ["TV22.1"], "dia-ly-1": ["DL01.2", "DL02.2", "DL02.3"], "khoa-hoc-1": ["KH03.3", "KH03.4", "KH03.6"], "tieng-anh-1": ["TA02.2", "TA02.3", "TA02.8"] };
+if (TUAN === 1) for (const k of new Set(CAU.map((c) => DAP[c.id].diemKT[0]))) { const de = Object.keys(PHIEU).find((d) => Object.values(doc(DE(d) + ".dapan.json").cau).some((x) => (x.diemKT || []).includes(k))); if (de && !cuaVai(k, "luot2").length) PHIEU[de].push(k); }
 const deCua = (kt) => DE(Object.keys(PHIEU).find((d) => PHIEU[d].includes(kt)));
 for (const [de, kt] of Object.entries(PHIEU)) for (const n of [1, 2, 3]) await nop(n, de, kt);
 
@@ -36,8 +47,8 @@ const hoSo = async (n, kt) => { const h = await rpc("ld_ho_so_diem", { p_ma: MA(
 const luot = async (n, kt, dot, vai, saiO = []) => { let r; for (const id of cuaVai(kt, vai)) { if (saiO.includes(id)) { await tra(n, kt, dot, id, 1, sai(id)); r = await tra(n, kt, dot, id, 2, sai(id)); } else r = await tra(n, kt, dot, id, 1, dung(id)); } return r; };
 
 // ---------- 1. Máy chủ ----------
-const GON = Object.values(PHIEU).flat().filter((k) => !cuaVai(k, "luot2").length); ok(GON.length === 12, "tuần 2 có 12 điểm bộ gọn: " + GON.length);
-{ const K = "TO03.2", L1 = cuaVai(K, "luot1"), T = cuaVai(K, "thuThach"), g = await xem(1, K), h = await hoSo(1, K);
+const GON = Object.values(PHIEU).flat().filter((k) => !cuaVai(k, "luot2").length); ok(GON.length === (TUAN === 1 ? 8 : 12), `tuần ${TUAN}: số điểm bộ gọn ${GON.length}: ${GON}`);
+if (TUAN !== 1) { const K = "TO03.2", L1 = cuaVai(K, "luot1"), T = cuaVai(K, "thuThach"), g = await xem(1, K), h = await hoSo(1, K);
   ok(g.co && g.buoc === "lam" && g.dot === 1 && g.vong === 1 && g.cau.map((c) => c.id).join() === L1.join() && L1.length === 3 && g.thuThach.length === 1, "mở điểm: ba câu làm lại, một câu thử thách");
   ok(!/"(dapAn|giaiThich|meo|bay|goiMo)"/.test(JSON.stringify(g)), "chưa làm thì không lộ đáp án, gợi ý"); ok(h.tt === "can" && !h.go && !h.gapCo, "hồ sơ: đang Cần gỡ");
   let r = await luot(1, K, 1, "luot1", [L1[1]]), h2 = await hoSo(1, K); ok(r.moi.buoc === "gapCo" && r.moi.vong === 1 && h2.gapCo && !h2.go, "sai một câu: hẹn cô ngay, không mở lượt rỗng");
@@ -53,10 +64,11 @@ const GON = Object.values(PHIEU).flat().filter((k) => !cuaVai(k, "luot2").length
   r = await luot(1, K, r.moi.dot, "luot1"); ok(r.moi.buoc === "xong" && (await hoSo(1, K)).go, "làm lại đúng cả ba: Đã gỡ"); }
 { let n = 0; for (const K of GON) { const h = cuaVai(K, "hoiLai"), t = cuaVai(K, "thuThach"); let r = await tra(3, K, 0, t[0], 1, dung(t[0])); n += !r.cau.dung; r = await luot(3, K, 1, "luot1"); n += r.moi.buoc !== "xong"; }
   await lui(7); for (const K of GON) { const r = await xem(3, K), q = await luot(3, K, r.dot, "hoiLai"); n += r.buoc !== "hoiLai" || q.moi.buoc !== "xong"; await hoSo(3, K); }
-  ok(!n, "12 điểm: cả 60 câu, đáp án đúng đều được tính đúng — hỏng " + n); }
-{ const K = "TO03.3", r = await luot(2, K, 1, "luot1", [cuaVai(K, "luot1")[0]]); ok(r.moi.vong === 2 && r.moi.cau.map((c) => c.id).join() === cuaVai(K, "luot2").join(), "điểm 9 câu vẫn có lượt hai như cũ"); }
+  ok(!n, `${GON.length} điểm: cả ${GON.length * 5} câu, đáp án đúng đều được tính đúng — hỏng ${n}`); }
+if (TUAN !== 1) { const K = "TO03.3", r = await luot(2, K, 1, "luot1", [cuaVai(K, "luot1")[0]]); ok(r.moi.vong === 2 && r.moi.cau.map((c) => c.id).join() === cuaVai(K, "luot2").join(), "điểm 9 câu vẫn có lượt hai như cũ"); }
 console.log(`Máy chủ: đạt ${dat}, hỏng ${loi.length}; so đối chiếu ${soLanSo} lần`);
-if (CHI) process.exit(loi.length ? 1 : 0);
+if (TUAN === 1) console.log("Đã thử: " + GON);
+if (CHI || TUAN === 1) process.exit(loi.length ? 1 : 0);
 
 // ---------- Phần trang: học sinh và ba mẹ bấm thật trên ba cỡ màn ----------
 let b; try { b = await chromium.launch({ channel: "chrome" }); } catch { b = await chromium.launch(); }
