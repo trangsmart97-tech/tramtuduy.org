@@ -82,6 +82,9 @@ if (process.env.T3_MOI) await db.exec(`insert into public.hoc_sinh (ma_hs, ho_te
 await db.exec(`insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0an0000000000000000000001' from public.hoc_sinh where ma_hs = 'MAU-02';
                insert into public.ma_thi (hoc_sinh_id, ma) select id, 'thu0binh00000000000000000002' from public.hoc_sinh where ma_hs = 'MAU-03';
                set role anon;`);
+// Gỡ điểm bằng câu mới (QĐ-119): GO_DIEM=<tệp nap-go-diem-*.sql> nạp câu; POST /thu/lui {"ngay":n} lùi mọi mốc gỡ điểm n ngày
+//   để thử hỏi lại sau một tuần. Chỉ có trên máy thử.
+if (process.env.GO_DIEM) await db.exec("reset role;" + fs.readFileSync(process.env.GO_DIEM, "utf8") + "set role anon;");
 // Một cô thử (quản trị) để thử trang Luyện đề trên cổng: mọi lần gọi ld_co_* đóng vai cô này. Chỉ có trên máy thử.
 await db.exec(`reset role; insert into public.nhan_su (email, ho_ten, vai, quan_tri) values ('co.thu@vi-du.test', 'Cô thử', 'giang_day', true); set role anon;`);
 // Biến THEO_DOI_MAU (tuỳ chọn): hai bạn giả (không phải học sinh mẫu) có ô theo dõi ba tuần gần nhất, để xem bảng của cô.
@@ -92,12 +95,21 @@ if (process.env.THEO_DOI_MAU) await db.exec(`reset role;
          case when h.ma_hs = 'THU-TD1' then 2 else 4 end, case when g = 1 then 'phu_huynh' else 'hoc_sinh' end
   from public.hoc_sinh h, generate_series(0, 2) g where h.ma_hs like 'THU-TD%';
   set role anon;`);
-const KIEU = { p_cac: "jsonb", p_lan: "int", p_tu_nop: "boolean", p_chep: "boolean", p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int", p_phut: "numeric", p_chi_tiet: "jsonb", p_loi: "jsonb" };
+const KIEU = { p_dot: "int", p_cac: "jsonb", p_lan: "int", p_tu_nop: "boolean", p_chep: "boolean", p_tra_loi: "jsonb", p_su_kien: "jsonb", p_phan: "int", p_id: "uuid", p_diem: "numeric", p_hoc_sinh: "uuid", p_doi: "boolean", p_lan_nghe: "int", p_gio_ngu: "numeric", p_phut_hoc: "int", p_nang_luong: "int", p_so_tuan: "int", p_phut: "numeric", p_chi_tiet: "jsonb", p_loi: "jsonb" };
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" };
 let hang = Promise.resolve();
 http.createServer((q, a) => {
   const u = q.url.split("?")[0];
   if (q.method === "OPTIONS") { a.writeHead(204, CORS); return a.end(); }
+  if (q.method === "POST" && u === "/thu/lui" && process.env.GO_DIEM) {
+    let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
+      const n = Number(JSON.parse(than || "{}").ngay || 0), g = `- make_interval(days => ${n})`;
+      await db.exec(`reset role; update public.go_diem_dot set bat_dau = bat_dau ${g}, xong_luc = xong_luc ${g}, gap_co_luc = gap_co_luc ${g}, hoi_luc = hoi_luc ${g};
+        update public.go_diem_tra set luc = luc ${g}; update public.luot_thi set nop = nop ${g}, bat_dau = bat_dau ${g}; set role anon;`);
+      a.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }); a.end("{}");
+    }).catch(e => { a.writeHead(500); a.end(e.message); }); });
+    return;
+  }
   if (q.method === "POST" && /^\/rest\/v1\/rpc\/(l[dn]|tn)_/.test(u)) {
     let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
       const ham = u.slice(13).replace(/[^a-z0-9_]/g, ""), d = JSON.parse(than || "{}"), ts = [], gt = [];

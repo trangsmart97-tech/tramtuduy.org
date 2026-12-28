@@ -119,13 +119,16 @@
 
     // Đường về đúng các câu của một điểm trong phiếu Tầng 3 (QĐ-119). Khách, hay phiếu không thuộc Tầng 3, thì không có đường.
     function duongGo(p, d, baMe) { return that && that.lienKetGo && moc(p) && d.ma && d.tt !== "nam" ? that.lienKetGo(p.ma, d.ma, baMe) : ""; }
+    // Câu mới để gỡ điểm (ld_go_diem): d.hoi là ngày hỏi lại, d.hoiSai là câu hỏi lại chưa đúng, d.gapCo là đã hẹn cô giải cùng.
+    function denHen(d) { return !!d.go && !!d.hoi && new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) >= d.hoi; }
+    function nhacMoi(d) { return d.tt === "nam" ? "" : denHen(d) ? "Một tuần rồi, bạn còn nhớ không?" : d.go ? "" : d.gapCo ? "Buổi tới, cô Nguyên giải cùng bạn" : d.hoiSai ? "Câu hỏi lại chưa đúng, bạn gỡ lại nhé" : ""; }
     function dongDiem(d, p) {
       var nhe = d.nheTay && d.tt !== "nam" && !d.go;
       var lop = d.tt !== "nam" && d.go ? "go" : nhe ? "dang" : d.tt, chu = lop === "go" ? "✓ Đã gỡ" + trong(d.go.ngay) : NHAN[lop] || "";
-      var phu = [d.trongTam ? "Trọng tâm" : "", nhe ? "Bài mới học, ôn thêm là quen" : ""].filter(Boolean).join(" · ");
+      var phu = [d.trongTam ? "Trọng tâm" : "", nhe ? "Bài mới học, ôn thêm là quen" : "", nhacMoi(d)].filter(Boolean).join(" · ");
       var duong = duongGo(p, d), ten = "<span>" + esc(d.ten) + (phu ? "<small>" + phu + "</small>" : "");
       if (!duong) return "<li>" + ten + "</span>" + nhan(lop, chu) + "</li>";
-      return '<li class="dk-co-go"><a href="' + esc(duong) + '">' + ten + '<span class="dk-lenh">' + (lop === "can" ? "Gỡ ngay" : "Xem lại") + " →</span></span>" + nhan(lop, chu) + "</a></li>";
+      return '<li class="dk-co-go"><a href="' + esc(duong) + '">' + ten + '<span class="dk-lenh">' + (lop === "can" ? "Gỡ ngay" : denHen(d) ? "Trả lời 1 câu hỏi lại" : "Xem lại") + " →</span></span>" + nhan(lop, chu) + "</a></li>";
     }
     function phieuCon(p) {
       var thu = { can: 0, dang: 1, nam: 3 }, ds = p.diem.slice().sort(function (a, b) {
@@ -137,8 +140,13 @@
       var can = trongTamCan(p), go = daGo(p);
       return '<div class="dk-dong" data-phieu="' + esc(p.ma) + '"><div class="dk-dau"><b>' + esc(p.ten) + '</b><span>' + p.nam + " trên " + p.tong + " điểm Đã nắm</span></div>" +
         '<p class="dk-nho" style="margin-top:2px">Làm ngày ' + ngay(p.ngay) + "</p>" + dongLan(p.ma) +
-        (go.length ? '<p class="dk-nho">' + nhan("go", "✓ Đã gỡ") + " " + go.map(function (d) { return esc(d.ten); }).join("; ") + ".</p>" : "") +
+        (go.length ? '<p class="dk-nho">' + nhan("go", "✓ Đã gỡ") + " " + go.map(function (d) { return esc(d.ten); }).join("; ") + ".</p>" : "") + hen(p) +
         canBaMe(p, can) + "</div>";
+    }
+    function hen(p) {
+      var ten = function (l) { return l.map(function (d) { return esc(d.ten); }).join("; "); };
+      var hoi = p.diem.filter(function (d) { return d.tt !== "nam" && denHen(d); }), co = p.diem.filter(function (d) { return d.tt !== "nam" && !d.go && d.gapCo; });
+      return (hoi.length ? '<p class="dk-nho">Đến hẹn Kiên hỏi lại con 1 câu: ' + ten(hoi) + ".</p>" : "") + (co.length ? '<p class="dk-nho">Buổi tới, cô Nguyên giải cùng con: ' + ten(co) + ".</p>" : "");
     }
     function canBaMe(p, can) {
       if (!can.length) return "";
@@ -156,7 +164,7 @@
         if (!api.co) return "";
         var dau = '<section class="khoi" id="khoi-diem-kt" data-diem="B1.kt" data-ten="Điểm kiến thức từng phiếu"><h2>Điểm kiến thức từng phiếu<small>' + PHIEU.length + " phiếu</small></h2>" + ghiMau;
         if (T("con", "ba-me") === "con") return dau + tong() + '<button class="nut" data-man="diem">Xem từng phiếu</button></section>';
-        return dau + '<p class="dk-nho">Mỗi phiếu chia thành vài điểm kiến thức. Đã nắm là ngay lần đầu con làm đúng hết các câu của điểm ấy; với điểm trọng tâm, con đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ là con làm đúng hết các câu của điểm ấy ở một bài sau.</p>' +
+        return dau + '<p class="dk-nho">Mỗi phiếu chia thành vài điểm kiến thức. Đã nắm là ngay lần đầu con làm đúng hết các câu của điểm ấy; với điểm trọng tâm, con đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ là sau đó con làm đúng hết các câu mới của điểm ấy, hoặc đúng hết các câu của điểm ấy ở một bài sau.</p>' +
           PHIEU.slice(0, 4).map(phieuBaMe).join("") +
           (PHIEU.length > 4 ? '<details class="dk-them"><summary>Xem ' + (PHIEU.length - 4) + " phiếu trước đó</summary>" + PHIEU.slice(4).map(phieuBaMe).join("") + "</details>" : "") +
           '<p class="dk-nho">' + (that && that.lienKetGo ? "Ba mẹ bấm vào tên điểm để xem ba bước con cần làm: Xem lại, Làm lại, Mở rộng." : "Chỗ Cần gỡ được ôn lại trong bài Cốt lõi cuối tuần.") + "</p></section>";
@@ -164,7 +172,7 @@
       man: function () {
         if (!api.co) return '<section class="khoi" id="man-diem-kt"><p>' + T("Bạn làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.", "Con làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.") + "</p></section>";
         if (T("con", "ba-me") !== "con") return api.khoi();
-        return '<section class="khoi" id="man-diem-kt">' + ghiMau + tong() + '<p class="dk-nho">Đã nắm: ngay lần đầu, bạn đúng hết các câu của điểm ấy; với điểm trọng tâm, bạn đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ: bạn làm đúng hết các câu của điểm ấy ở một bài sau.</p></section>' + PHIEU.map(phieuCon).join("");
+        return '<section class="khoi" id="man-diem-kt">' + ghiMau + tong() + '<p class="dk-nho">Đã nắm: ngay lần đầu, bạn đúng hết các câu của điểm ấy; với điểm trọng tâm, bạn đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ: sau đó bạn làm đúng hết các câu mới của điểm ấy, hoặc đúng hết các câu của điểm ấy ở một bài sau.</p></section>' + PHIEU.map(phieuCon).join("");
       },
       // Hành trình: một con số và một câu.
       gon: function () {

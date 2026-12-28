@@ -152,21 +152,21 @@ function KhoiDiemKT({ d }: { d: HoSoDiem | null }) {
           <div className="o"><div className="ten">Đã nắm</div><div className="gt">{dem((x) => x.tt === "nam")}</div><div className="them">điểm kiến thức đã làm chắc ngay lần đầu</div></div>
           <div className="o"><div className="ten">Đang nắm</div><div className="gt">{dem((x) => x.tt === "dang" && !x.go)}</div><div className="them">điểm đúng một phần số câu</div></div>
           <div className="o"><div className="ten">Cần gỡ</div><div className="gt">{dem((x) => x.tt === "can" && !x.go && !x.nheTay)}</div><div className="them">điểm chưa đúng câu nào</div></div>
-          <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{dem((x) => !!x.go)}</div><div className="them">điểm làm đúng ở một bài sau</div></div>
+          <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{dem((x) => !!x.go)}</div><div className="them">điểm làm đúng câu mới hoặc ở một bài sau</div></div>
         </div>
         <div className="bang-bao" style={{ marginTop: 14 }}><table>
           <thead><tr><th>Phiếu</th><th className="so">Điểm Đã nắm</th><th>Điểm trọng tâm còn Cần gỡ</th><th>Đã gỡ</th><th>Các lần làm</th></tr></thead>
           <tbody>{phieu.map((p) => {
-            const can = p.diem.filter((x) => x.trongTam && x.tt === "can" && !x.go && !x.nheTay), go = p.diem.filter((x) => x.go);
+            const can = p.diem.filter((x) => !x.go && ((x.trongTam && x.tt === "can" && !x.nheTay) || (!!x.gapCo && x.tt !== "nam"))), go = p.diem.filter((x) => x.go);
             return (
               <tr key={p.id}><td><strong>{p.ten}</strong><div className="rat-nho">{ngayVN(p.ngay)}</div></td>
                 <td className="so">{p.nam} trên {p.tong}</td>
-                <td>{can.length ? can.map((x) => <div key={x.ma} className="nho"><span className="tt on">Cần gỡ</span> {x.ten}</div>) : <span className="nho">Không có</span>}</td>
+                <td>{can.length ? can.map((x) => <div key={x.ma} className="nho"><span className="tt on">Cần gỡ</span> {x.ten}{x.gapCo ? <strong> · Hẹn cô giải cùng</strong> : null}</div>) : <span className="nho">Không có</span>}</td>
                 <td>{go.length ? go.map((x) => <div key={x.ma} className="nho"><span className="tt vung">Đã gỡ</span> {x.ten} <span className="rat-nho">({ngayNgan(x.go!.ngay)})</span></div>) : <span className="nho">–</span>}</td>
                 <td className="nho">{cacLanChu(p.ma)}</td></tr>);
           })}</tbody>
         </table></div>
-        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy; riêng điểm trọng tâm có từ 2 câu thì chỉ cần đúng một câu mức Vận dụng trở lên mà con chọn “Chắc”, dù câu khác sai. Đang nắm: đúng một phần, hoặc sai ở điểm vừa dạy ngay trước giờ thi. Cần gỡ: chưa đúng câu nào. Đã gỡ: đúng mọi câu của điểm ấy ở một bài sau. Làm lại không đổi số đo lần đầu.</p>
+        <p className="rat-nho" style={{ marginTop: 8 }}>Đã nắm: đúng mọi câu của điểm ấy; riêng điểm trọng tâm có từ 2 câu thì chỉ cần đúng một câu mức Vận dụng trở lên mà con chọn “Chắc”, dù câu khác sai. Đang nắm: đúng một phần, hoặc sai ở điểm vừa dạy ngay trước giờ thi. Cần gỡ: chưa đúng câu nào. Đã gỡ: đúng cả 3 câu mới của điểm ấy, hoặc đúng mọi câu của điểm ấy ở một bài sau. Hẹn cô giải cùng: con đã làm hai lượt câu mới mà vẫn chưa đúng hết. Làm lại không đổi số đo lần đầu.</p>
       </>}
       {mocThem.map(([ma, x]) => (
         <p key={ma} className="nho" style={{ marginTop: 8 }}><strong>{x.ten}</strong> · luyện thêm {x.luyenThem} lần; gần nhất {x.ganNhat.dung} trên {x.ganNhat.tong} câu ({ngayNgan(x.ganNhat.ngay)}). Luyện thêm không tính vào kết quả Mốc.</p>))}

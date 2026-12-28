@@ -121,7 +121,7 @@ export type HoSoDayDu = {
 };
 
 // Cùng dạng với hàm ld_ho_so_diem của hồ sơ mở bằng mã.
-export type DiemKT = { ma: string; ten: string; trongTam: boolean; nheTay?: boolean; tt: "nam" | "dang" | "can"; dung: number; so: number; go: { ngay: string; ma: string; lan: number } | null };
+export type DiemKT = { ma: string; ten: string; trongTam: boolean; nheTay?: boolean; tt: "nam" | "dang" | "can"; dung: number; so: number; go: { ngay: string; ma: string; lan: number } | null; hoi?: string | null; gapCo?: string | null; hoiSai?: boolean };
 export type PhieuDiem = { ma: string; ten: string; ngay: string; id: string; nam: number; tong: number; diem: DiemKT[] };
 export type LanDo = { lan: number; dung: number; tong: number; ngay: string };
 export type CacLan = { loai: "tang3" | "moc"; ten: string; soLan: number; soDo: LanDo | null; ganNhat: LanDo; luyenThem: number };
