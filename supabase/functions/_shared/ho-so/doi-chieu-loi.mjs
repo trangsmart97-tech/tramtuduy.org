@@ -47,6 +47,7 @@ export const SQL_CO = `select
     and to_regprocedure('noi_bo.ln_bac(uuid,integer)') is not null as co_nghe,
   to_regprocedure('public.ld_moc(text)') is not null as co_moc,
   to_regprocedure('public.ld_ho_so_diem(text)') is not null as co_g12,
+  to_regclass('public.go_diem_dot') is not null as co_go_diem,
   to_regclass('public.dap_an_nghe') is not null and to_regclass('public.ln_lam') is not null as co_nghe_moi,
   to_regprocedure('public.ln_vao(text)') is not null as co_vao`;
 
@@ -83,7 +84,7 @@ export const SQL_GOC = (hs) => `
              from public.cau_tra_loi c left join public.dap_an_de d on d.ma_de = b.ma_bai where c.bai_lam_id = b.id))), '[]')
    from public.bai_lam b where b.hoc_sinh_id = ${hs})`;
 
-export const sqlChinh = ({ banMoi = null, coViet = false, coTv = false, coNghe = false, coG12 = false, coNgheMoi = false } = {}) => `
+export const sqlChinh = ({ banMoi = null, coViet = false, coTv = false, coNghe = false, coG12 = false, coNgheMoi = false, coGoDiem = false } = {}) => `
 with ds as (
   select distinct on (hs.id) hs.*, m.ma from public.hoc_sinh hs join public.ma_thi m on m.hoc_sinh_id = hs.id
   where not hs.la_mau and hs.dang_hoc order by hs.id, m.ma
@@ -96,7 +97,7 @@ select hs.ma_hs, hs.ho_ten, hs.ma,
   ${coTv ? SQL_TU_VUNG("hs.id") : "null"} as tv_goc,
   ${coNghe ? SQL_NGHE("hs.id") : "null"} as nghe_goc,
   ${coNgheMoi ? SQL_NGHE_MOI("hs.id") : "null"} as nghe_moi_goc,
-  ${coG12 ? SQL_PHONG_THI("hs.id") : "null"} as g12_goc,
+  ${coG12 ? SQL_PHONG_THI("hs.id", coGoDiem) : "null"} as g12_goc,
   ${SQL_DANG("hs.id")} as dang,
   to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI') as luc_kiem
 from ds hs order by hs.ma_hs`;
@@ -315,7 +316,7 @@ export function doiChieu(r, nay = ngayVN(), bayGio = Date.now()) {
 // Trả { rows, kq, co, lucKiem, tongLech, soDeY }. rows không còn mã học sinh khi trả về.
 export async function chayDoiChieu({ docSql, goiRpc, banMoi = null, bayGio = new Date(), giuThem = false }) {
   const co = (await docSql(SQL_CO))[0] || {};
-  const rows = await docSql(sqlChinh({ banMoi, coViet: co.co_viet === true, coTv: co.co_tv === true, coNghe: co.co_nghe === true, coG12: co.co_g12 === true, coNgheMoi: co.co_nghe_moi === true }));
+  const rows = await docSql(sqlChinh({ banMoi, coViet: co.co_viet === true, coTv: co.co_tv === true, coNghe: co.co_nghe === true, coG12: co.co_g12 === true, coGoDiem: co.co_go_diem === true, coNgheMoi: co.co_nghe_moi === true }));
   for (const r of rows) {
     const [hoso, dv, tv, nghe, moc, g12, vaoNghe] = await Promise.all([
       banMoi ? Promise.resolve(r.hoso) : goiRpc("ld_ho_so", r.ma),

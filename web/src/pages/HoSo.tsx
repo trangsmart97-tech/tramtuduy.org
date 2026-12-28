@@ -155,13 +155,13 @@ function KhoiDiemKT({ d }: { d: HoSoDiem | null }) {
           <div className="o"><div className="ten">Đã gỡ</div><div className="gt">{dem((x) => !!x.go)}</div><div className="them">điểm làm đúng câu mới hoặc ở một bài sau</div></div>
         </div>
         <div className="bang-bao" style={{ marginTop: 14 }}><table>
-          <thead><tr><th>Phiếu</th><th className="so">Điểm Đã nắm</th><th>Điểm trọng tâm còn Cần gỡ</th><th>Đã gỡ</th><th>Các lần làm</th></tr></thead>
+          <thead><tr><th>Phiếu</th><th className="so">Điểm Đã nắm</th><th>Điểm còn phải gỡ</th><th>Đã gỡ</th><th>Các lần làm</th></tr></thead>
           <tbody>{phieu.map((p) => {
             const can = p.diem.filter((x) => !x.go && ((x.trongTam && x.tt === "can" && !x.nheTay) || (!!x.gapCo && x.tt !== "nam"))), go = p.diem.filter((x) => x.go);
             return (
               <tr key={p.id}><td><strong>{p.ten}</strong><div className="rat-nho">{ngayVN(p.ngay)}</div></td>
                 <td className="so">{p.nam} trên {p.tong}</td>
-                <td>{can.length ? can.map((x) => <div key={x.ma} className="nho"><span className="tt on">Cần gỡ</span> {x.ten}{x.gapCo ? <strong> · Hẹn cô giải cùng</strong> : null}</div>) : <span className="nho">Không có</span>}</td>
+                <td>{can.length ? can.map((x) => <div key={x.ma} className="nho">{x.tt === "can" && !x.nheTay ? <span className="tt on">Cần gỡ</span> : <span className="tt luyen">Đang nắm</span>} {x.ten}{x.gapCo ? <strong> · Hẹn cô giải cùng</strong> : null}</div>) : <span className="nho">Không có</span>}</td>
                 <td>{go.length ? go.map((x) => <div key={x.ma} className="nho"><span className="tt vung">Đã gỡ</span> {x.ten} <span className="rat-nho">({ngayNgan(x.go!.ngay)})</span></div>) : <span className="nho">–</span>}</td>
                 <td className="nho">{cacLanChu(p.ma)}</td></tr>);
           })}</tbody>

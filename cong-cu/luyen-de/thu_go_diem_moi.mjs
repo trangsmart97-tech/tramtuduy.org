@@ -1,6 +1,7 @@
 // Thử Gỡ điểm bằng câu mới (QĐ-119, 28/12): máy chủ chấm và lưu, lượt 1, lượt 2, thử thách, hỏi lại sau một tuần.
 // Chạy: node thu_go_diem_moi.mjs <REPO cổng> <thư mục dự án> <thư mục luyende> <thư mục ảnh> [chi-may-chu]
 import { createRequire } from "module"; import { spawn } from "child_process"; import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
+import { soPhongThi } from "../ho-so/tinh-phong-thi.mjs";
 const require = createRequire("/Users/duongthithuytrang/.local/node/lib/node_modules/@playwright/cli/node_modules/playwright-core/package.json");
 const { chromium } = require("playwright-core");
 const [, , REPO, DA, WEB, OUT, CHI] = process.argv, CONG = process.env.CONG || 8793, GOC = "http://localhost:" + CONG;
@@ -27,7 +28,9 @@ for (const [de, kt] of Object.entries(PHIEU)) for (const n of [1, 2, 3]) await n
 
 const xem = (n, kt) => rpc("ld_go_diem", { p_ma: MA(n), p_de: deCua(kt), p_kt: kt });
 const tra = (n, kt, dot, cau, lan, t) => rpc("ld_go_tra_loi", { p_ma: MA(n), p_de: deCua(kt), p_kt: kt, p_dot: dot, p_cau: cau, p_lan: lan, p_tra: t });
-const hoSo = async (n, kt) => { const h = await rpc("ld_ho_so_diem", { p_ma: MA(n) }); return h.diemKT.flatMap((b) => b.diem).find((d) => d.ma === kt); };
+// Mỗi lần xem Hồ sơ đều tính lại như hàm đối chiếu (doi-chieu-ho-so) rồi so: kho và đối chiếu phải khớp ở mọi chặng gỡ.
+let soLanSo = 0; const doiChieu = async (n) => soPhongThi(await rpc("ld_ho_so_diem", { p_ma: MA(n) }), await goi("/thu/doi-chieu", { ma: MA(n) }));
+const hoSo = async (n, kt) => { const h = await rpc("ld_ho_so_diem", { p_ma: MA(n) }), l = await doiChieu(n); soLanSo++; if (l.length) ok(false, `đối chiếu Hồ sơ lệch (bạn ${n}, ${kt}): ` + JSON.stringify(l).slice(0, 300)); return h.diemKT.flatMap((b) => b.diem).find((d) => d.ma === kt); };
 const luot = async (n, kt, dot, vai, saiO = []) => { let r; for (const id of cuaVai(kt, vai)) { if (saiO.includes(id)) { await tra(n, kt, dot, id, 1, sai(id)); r = await tra(n, kt, dot, id, 2, sai(id)); } else r = await tra(n, kt, dot, id, 1, dung(id)); } return r; };
 
 // ---------- 1. Máy chủ ----------
@@ -70,6 +73,10 @@ ok(!(await hoSo(3, "TO03.3")).go, "bài của bạn này không lẫn sang bạn
 { // Mọi đáp án của 99 câu đều được chấm đúng, qua đúng đường học sinh dùng (câu thử thách đại diện cho bộ chấm)
   let n = 0; for (const kt of ["TO03.4", "TO03.7", "TV22.6", "TO04.6", "KH03.5"]) { for (const id of cuaVai(kt, "thuThach")) { const r = await tra(3, kt, 0, id, 1, dung(id)); n += !r.cau.dung; } const r = await luot(3, kt, 1, "luot1"); n += r.moi.buoc !== "xong"; }
   ok(!n, "năm điểm khác: đáp án đúng được tính đúng, đủ ba câu thì xong"); }
+{ // Đối chiếu: bỏ các đợt gỡ khỏi dữ liệu gốc thì phải báo lệch (bài thử đúng là đang so nhãn gỡ)
+  const w = await rpc("ld_ho_so_diem", { p_ma: MA(1) }), g = await goi("/thu/doi-chieu", { ma: MA(1) });
+  ok(soLanSo >= 9 && g.goDiem.length === 2 && !soPhongThi(w, g).length, `đối chiếu Hồ sơ khớp ở ${soLanSo} chặng gỡ`);
+  ok(soPhongThi(w, { ...g, goDiem: [] }).length > 0, "thiếu đợt gỡ thì đối chiếu bắt được"); }
 console.log(`Máy chủ: đạt ${dat}, hỏng ${loi.length}`);
 if (CHI) process.exit(loi.length ? 1 : 0);
 
@@ -148,5 +155,14 @@ await Promise.all(Object.entries(RIENG).map(async ([co, [K, X]]) => {
   // Kho chưa có hàm mới, và lấy câu mới bị mất mạng
   p = await mo("may-tinh", 2, "TO03.4", "", (q) => q.route("**/rpc/ld_go_diem", (r) => r.fulfill({ status: 404, contentType: "application/json", body: '{"code":"PGRST202","message":"x"}' }))); await sang(p, 2); ok(await p.locator("#go-tra-loi").count() === 1, "kho chưa có câu mới: vẫn làm lại theo cách cũ"); await p.context().close();
   let h = true; p = await mo("may-tinh", 2, "TO03.4", "", (q) => q.route("**/rpc/ld_go_diem", (r) => h ? r.abort() : r.continue())); await sang(p, 2); ok(/chưa lấy được câu mới/.test(await chu(p, "#man-go")), "chưa lấy được câu mới: nói rõ"); h = false; await p.click("#go-tai-moi"); await p.waitForSelector("#cau-moi"); ok(true, "Thử lại thì lấy được"); await p.context().close(); }
+{ // Câu điền: giữ phím Enter hoặc bấm lại đúng câu trả lời vừa sai thì không mất lần thử thứ hai
+  const p = await mo("may-tinh", 2, "TO03.3"); await sang(p, 2); await p.waitForSelector("#moi-o"); const id = await idCau(p), lanGui = () => p.goi.filter((x) => x === "ld_go_tra_loi").length;
+  await p.fill("#moi-o", "987654"); await p.focus("#moi-o"); await p.keyboard.down("Enter"); await p.waitForSelector("#moi-bao .go-bao.s"); await p.focus("#moi-o");
+  for (let i = 0; i < 5; i++) await p.keyboard.down("Enter"); await p.keyboard.up("Enter"); await p.waitForTimeout(300);
+  ok(lanGui() === 1 && await idCau(p) === id && await p.locator("#moi-o").count() === 1, "giữ phím Enter: chỉ gửi một lần");
+  if (await p.inputValue("#moi-o") !== "987654") await p.fill("#moi-o", "987654"); await p.click("#moi-tra-loi"); await p.waitForTimeout(300);
+  ok(lanGui() === 1 && /vừa thử rồi/.test(await p.innerText("#moi-nhac")), "bấm lại câu trả lời cũ: được nhắc, không mất lần thử");
+  await p.fill("#moi-o", dung(id)); ok(!(await p.isVisible("#moi-nhac")), "sửa chữ thì lời nhắc ẩn đi"); await p.press("#moi-o", "Enter"); await p.waitForSelector("#moi-tiep");
+  ok(lanGui() === 2 && await p.locator("#moi-bao .go-bao.d").count() === 1, "sửa lại rồi gửi được, đúng ở lần hai"); await p.context().close(); }
 await b.close(); console.log(`Tất cả: đạt ${dat}, hỏng ${loi.length}`); process.exit(loi.length ? 1 : 0);
 

@@ -9,7 +9,8 @@
 // Chỉ đọc. Không in mã học sinh.
 
 // Biểu thức SQL (một cột jsonb) lấy dữ liệu gốc của một em; hsId là biểu thức SQL trỏ tới id học sinh.
-export const SQL_PHONG_THI = (hsId) => `jsonb_build_object(
+// coGoDiem: kho đã có bảng go_diem_dot (gỡ điểm bằng câu mới, QĐ-119) thì đọc thêm các đợt gỡ.
+export const SQL_PHONG_THI = (hsId, coGoDiem = false) => `jsonb_build_object(
   'luot', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'tuNop', l.tu_nop, 'raSoat', l.ra_soat,
       'tra', (select coalesce(jsonb_agg(k), '[]') from jsonb_object_keys(coalesce(l.tra_loi, '{}')) k),
       'dungSai', coalesce(l.dung_sai, '{}'),
@@ -41,7 +42,11 @@ export const SQL_PHONG_THI = (hsId) => `jsonb_build_object(
       'kt', (select coalesce(jsonb_object_agg(t.k, t.v->'diemKT'), '{}') from jsonb_each(coalesce(a.noi_dung->'cau', '{}')) t(k, v) where t.v ? 'diemKT'))), '[]')
     from public.luot_thi l join public.de_thi d on d.ma = l.ma_de join public.dap_an_de a on a.ma_de = l.ma_de
     where l.hoc_sinh_id = ${hsId} and l.nop is not null and l.dung_sai is not null
-      and ((d.loai = 'tang3' and l.lan >= 2) or (d.loai = 'tu_kiem' and d.ma ~ '^cot-loi-tuan-[0-9]+-.') or d.loai = 'moc')))`;
+      and ((d.loai = 'tang3' and l.lan >= 2) or (d.loai = 'tu_kiem' and d.ma ~ '^cot-loi-tuan-[0-9]+-.') or d.loai = 'moc')),
+  'goDiem', ${coGoDiem ? `(select coalesce(jsonb_agg(jsonb_build_object('diem', g.diem, 'dot', g.dot, 'batDau', extract(epoch from g.bat_dau) * 1000,
+      'xong', extract(epoch from g.xong_luc) * 1000, 'gapCo', extract(epoch from g.gap_co_luc) * 1000,
+      'hoiLuc', extract(epoch from g.hoi_luc) * 1000, 'hoiDung', g.hoi_dung)), '[]')
+    from public.go_diem_dot g where g.hoc_sinh_id = ${hsId})` : "'[]'::jsonb"})`;
 
 const mangKt = (v) => Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : (typeof v === "string" && v.trim() ? [v.trim()] : []);
 function dungSauCham(c) {
@@ -104,10 +109,15 @@ export function tinhPhongThi(goc) {
       const tt = dung === 0 ? (nhe ? "dang" : "can") : dung === so ? "nam" : (tTam && so >= 2 && vdChac) ? "nam" : "dang";
       let go = null;
       if (tt !== "nam") {
-        const ung = goc.sau.filter((l) => l.nop > b.nop1).sort((x, y) => x.nop - y.nop).find((l) => {
+        // Gỡ bằng câu mới: đợt đã xong mà chưa hỏi lại sai. Lần hỏi lại sai gần nhất xoá mọi lần gỡ trước nó.
+        const dot = (goc.goDiem || []).filter((g) => g.diem === ma && (g.xong ?? g.gapCo ?? g.batDau) > b.nop1);
+        const hoiSai = Math.max(-Infinity, ...dot.filter((g) => g.hoiDung === false).map((g) => g.hoiLuc));
+        const baiSau = goc.sau.filter((l) => {
           const cau = Object.entries(l.kt).filter(([, v]) => mangKt(v).includes(ma)).map(([k]) => k);
           return cau.length > 0 && cau.every((k) => l.dungSai[k] === true);
         });
+        const ung = [...baiSau, ...dot.filter((g) => g.xong && g.hoiDung !== false).map((g) => ({ ma: "go-diem", lan: g.dot, nop: g.xong }))]
+          .filter((l) => l.nop > b.nop1 && l.nop > hoiSai).sort((x, y) => x.nop - y.nop)[0];
         if (ung) go = { ma: ung.ma, lan: ung.lan };
       }
       ds[ma] = { tt, dung, so, go };

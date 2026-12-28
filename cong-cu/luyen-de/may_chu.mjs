@@ -110,6 +110,17 @@ http.createServer((q, a) => {
     }).catch(e => { a.writeHead(500); a.end(e.message); }); });
     return;
   }
+  // Dữ liệu gốc của một học sinh thử, để bài thử tính lại như hàm đối chiếu Hồ sơ rồi so với ld_ho_so_diem.
+  if (q.method === "POST" && u === "/thu/doi-chieu" && process.env.GO_DIEM) {
+    let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
+      const { SQL_PHONG_THI } = await import("../../supabase/functions/_shared/ho-so/tinh-phong-thi.mjs");
+      await db.exec("reset role;");
+      const r = await db.query(`select ${SQL_PHONG_THI("(select hoc_sinh_id from public.ma_thi where ma = $1)", true)} as g`, [JSON.parse(than).ma]);
+      await db.exec("set role anon;");
+      a.writeHead(200, { "Content-Type": "application/json" }); a.end(JSON.stringify(r.rows[0].g));
+    }).catch(async e => { await db.exec("set role anon;"); a.writeHead(500); a.end(e.message); }); });
+    return;
+  }
   if (q.method === "POST" && /^\/rest\/v1\/rpc\/(l[dn]|tn)_/.test(u)) {
     let than = ""; q.on("data", c => than += c); q.on("end", () => { hang = hang.then(async () => {
       const ham = u.slice(13).replace(/[^a-z0-9_]/g, ""), d = JSON.parse(than || "{}"), ts = [], gt = [];
