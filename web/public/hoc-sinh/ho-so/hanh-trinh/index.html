@@ -95,21 +95,17 @@ h1{font-size:28px;line-height:1.2;margin:0}
 .thang4 div.o{background:var(--b1);color:var(--tim);font-weight:600}
 .thang4 div.chua svg{opacity:.35}
 .hop-go{background:var(--kem);border:1.5px solid var(--cat);border-radius:16px;padding:12px 14px;margin-top:10px}
-.hop-go .dau-go{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--nau)}
+.hop-go .dau-go{display:flex;align-items:center;gap:10px;color:var(--nau);margin-bottom:10px}
 .hop-go .dau-go svg{width:42px;height:31px;flex:none}
-.hop-go .so-go{font-size:20px;font-weight:700;color:var(--tim);line-height:1.3;margin:8px 0 6px}
-.hop-go .cham{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.hop-go .cham i{width:16px;height:16px}
-.hop-go p{margin:0;font-size:16px;line-height:1.5}.hop-go .cach{margin-top:12px;font-size:15px}
-.cach-lam{list-style:none;counter-reset:b;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.cach-lam li{counter-increment:b;display:flex;gap:10px;align-items:center;font-size:16px;line-height:1.4}
-.cach-lam li::before{content:counter(b);flex:none;width:26px;height:26px;border-radius:50%;background:var(--b1);color:var(--tim);font-weight:700;font-size:14px;display:grid;place-items:center}
+.hop-go .cham{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.hop-go .cham i{width:16px;height:16px}
+.hop-go p{margin:0;line-height:1.5}.hop-go .cach{margin-top:12px}.hop-go .phu{display:block;margin-top:2px}
 .ba-me-giup{border:1.5px solid var(--vien);border-radius:16px;margin-top:12px;padding:0 14px;background:#fff}
-.ba-me-giup summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:var(--cham);list-style:none}
+.ba-me-giup summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--cham);list-style:none}
 .ba-me-giup summary::-webkit-details-marker{display:none}
 .ba-me-giup summary::after{content:"";flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 0}
 .ba-me-giup[open] summary::after{transform:rotate(-135deg);margin-top:4px}
-.ba-me-giup p{margin:0 0 10px;font-size:16px;line-height:1.5}.ba-me-giup .dk-cho{margin:0 0 14px}
-.tam .bac-nay{font-size:15px;line-height:1.5;margin:18px 0 0}
+.ba-me-giup p{margin:0 0 10px;line-height:1.5}.ba-me-giup .dk-tom{margin-bottom:14px}.ba-me-giup .dk-cho{margin:0 0 14px}
+.tam .bac-nay{line-height:1.5;margin:18px 0 0}
 .tam:focus{outline:none}.tam summary:focus-visible,.tam .dong:focus-visible,.tam .nut:focus-visible{outline:3px solid #8E7CC3;outline-offset:2px}
 .cham{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
 .cham i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--b2)}
@@ -185,7 +181,7 @@ h1{font-size:28px;line-height:1.2;margin:0}
 <script src="/phong-hoc/tuan-hoc.js"></script><!-- một cách đếm tuần cho mọi trang (cô duyệt 09/12) -->
 <script src="../so-that.js"></script>
 <script src="../tu-vung.js"></script>
-<script src="../diem-kt.js"></script>
+<script src="../diem-kt.js?v=28-12"></script>
 <script>
 taiHoSo(function chay(THAT){
 /* ============================================================
@@ -523,16 +519,14 @@ function moTram(ma){
   var x = go && go.duong, nut = window.DiemKT ? DiemKT.nutGo(x) : '', d = go && go.bang[0], t = go && go.bang[1];
   var thang = '<div class="thang4">' + [1,2,3,4].map(function(b){ return '<div class="' + (b === c.bac ? 'o' : b > c.bac ? 'chua' : '') + '">' + hinh(b) + BAC_TEN[b] + '</div>'; }).join('') + '</div>';
   var than = dangSuong
-    ? '<div class="hop-go"><div class="dau-go"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#sg" width="60" height="44"/></svg><span>Trạm này còn sương mù: có chỗ cần gỡ</span></div>' +
-      '<p class="so-go">' + (d ? 'Bạn làm đúng ' + d + ' trên ' + t + ' câu' : 'Bạn cùng xem lại ' + t + ' câu nhé') + '</p>' + (d ? cham(d, t) : '') +
-      (go.bai ? '<p class="phu" style="margin-bottom:6px">Bài ' + esc(go.bai) + '</p>' : '') + '<p>' + go.loi + '</p>' +
-      (THAT ? (nut ? nut + '<ol class="cach-lam"><li>Đọc gợi mở của câu.</li><li>Tự làm lại trên giấy nháp.</li><li>Mở giải thích để so bài.</li></ol>' +
-          '<p class="cach">Khi bạn làm lại phiếu và đúng hết những câu này, <b>sương sẽ tan</b>.</p></div>'
-          : '<p class="cach">Bạn mở vở xem lại chủ đề này. Chỗ nào chưa rõ, bạn hỏi cô ở buổi học tới nhé.</p></div>') + baMeGiup(go, x)
-        : '<p class="cach">Kiên đã chọn sẵn 3 câu, đi từ dễ tới khó. Làm xong là sương tan.</p><button class="nut" id="go-ngay" style="width:100%">Làm 3 câu gỡ</button></div>' + baMeGiup(go, null)) +
+    ? '<div class="hop-go"><div class="dau-go"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#sg" width="60" height="44"/></svg><span>Trạm này còn sương mù</span></div>' +
+      tom([['Đang vướng', (d ? 'Bạn làm đúng <b>' + d + ' trên ' + t + ' câu</b>.' + cham(d, t) : 'Bạn làm chưa đúng <b>' + t + ' câu</b>.') + (THAT ? (go.loai === 'Hiểu nhầm' ? ' Có câu bạn chọn “Chắc” mà chưa đúng.' : '') : ' ' + go.loi) + (go.bai ? '<small class="phu">Bài ' + esc(go.bai) + '</small>' : '')],
+        ['Cần làm', THAT ? (window.DiemKT ? DiemKT.canLam(x, 'ban') : 'Mở vở xem lại chủ đề này.') : 'Làm 3 câu Kiên đã chọn, đi từ dễ tới khó.']]) +
+      (THAT ? nut + (nut ? '<p class="cach">Gỡ xong hết các chỗ này là <b>sương tan</b>!</p>' : '')
+        : '<button class="nut" id="go-ngay" style="width:100%">Làm 3 câu gỡ</button>') + '</div>' + baMeGiup(go, THAT ? x : null) +
       '<p class="bac-nay">Trạm của bạn đang ở bậc ' + c.bac + ' trên 4: <b>' + BAC_TEN[c.bac] + '</b>.</p>' + thang + '<p class="phu">' + BAC_LEN[c.bac] + '</p>'
     : thang + '<p>' + BAC_NGHIA[c.bac] + '</p><p class="phu">Bước tiếp: ' + BAC_LEN[c.bac] + '</p>' + (TAN[ma] ? '<p style="color:#3E7A4C;font-weight:600">' + (THAT ? 'Sương đã tan: bạn đã làm lại đúng hết những câu này. Giỏi lắm!' : 'Sương đã tan hôm nay. Giỏi lắm!') + '</p>' : '');
-  lop.innerHTML = '<div class="man-che" id="che"><div class="tam" id="tam" tabindex="-1" role="dialog" aria-modal="true" aria-label="' + esc(c.ten) + '"><button class="dong" id="dong" aria-label="Đóng">×</button><span class="mon">' + VUNG[c.mon].ten + ' · tuần ' + c.tuan + '</span><h2>' + esc(c.ten) + '</h2>' + than + '</div></div>';
+  lop.innerHTML = '<div class="man-che" id="che"><div class="tam dk-chu" id="tam" tabindex="-1" role="dialog" aria-modal="true" aria-label="' + esc(c.ten) + '"><button class="dong" id="dong" aria-label="Đóng">×</button><span class="mon">' + VUNG[c.mon].ten + ' · tuần ' + c.tuan + '</span><h2>' + esc(c.ten) + '</h2>' + than + '</div></div>';
   TRAM_MO = ma; document.getElementById('tam').focus({ preventScroll: true });
   document.getElementById('dong').onclick = dongTam;
   document.getElementById('che').onclick = function(e){ if (e.target.id === 'che') dongTam(); };
@@ -545,11 +539,12 @@ function moTram(ma){
 }
 /* Phần của ba mẹ ngay trong khung (cô Trang 28/12): gọi con, một câu để hỏi con, một nút xem câu (chỉ xem). */
 function baMeGiup(go, x){
-  return '<details class="ba-me-giup"><summary>Ba mẹ giúp con thế nào?</summary>' +
-    '<p>' + (go.loai === 'Hiểu nhầm' ? 'Có câu con thấy chắc mà chưa đúng, nên con cần xem lại cách hiểu của mình.' : 'Con chưa quen chủ đề này, nên con cần đọc lại bài rồi làm lại.') + '</p>' +
-    '<p>Ba mẹ hỏi con: <b>“Con kể ba mẹ nghe, câu này con làm thế nào?”</b> Khi kể lại, con dễ tự thấy chỗ nhầm. Ba mẹ chưa cần nói đáp án.</p>' +
-    '<p>Câu nào con vẫn chưa rõ, ba mẹ nhắc con hỏi cô ở buổi học tới.</p>' + (x && window.DiemKT ? DiemKT.nutGo(x, true) : '') + '</details>';
+  return '<details class="ba-me-giup"><summary>Ba mẹ giúp con</summary>' + tom([
+    ['Con đang vướng', go.loai === 'Hiểu nhầm' ? 'Có câu con thấy chắc mà chưa đúng, nên con cần xem lại cách hiểu.' : 'Con chưa quen chủ đề này.'],
+    ['Ba mẹ giúp con', 'Hỏi con: “Câu này hỏi gì? Con làm thế nào để ra đáp án?” Chỗ nào con chưa rõ, ba mẹ nhắc con hỏi cô.']]) +
+    (x && window.DiemKT ? DiemKT.nutGo(x, true) : '') + '</details>';
 }
+function tom(dong){ return window.DiemKT ? DiemKT.tom(dong, true) : dong.map(function(d){ return '<p><b>' + d[0] + ':</b> ' + d[1] + '</p>'; }).join(''); }
 var TRAM_MO = '';
 function dongTam(){
   if (!TRAM_MO) return;

@@ -142,7 +142,7 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
 .lan span:last-child{font-weight:600;white-space:nowrap}
 .viec-tiep{margin-top:14px;background:var(--kem);border-radius:14px;padding:12px 16px;font-size:15.5px}
 .viec-tiep .nut{margin-top:10px;min-height:46px}
-.viec-go p{margin:0}
+.viec-go p{margin:0}.viec-go .cham{display:flex;max-width:none;margin:6px 0 4px}.viec-go .cham i{width:12px;height:12px}
 .dong-x{display:none}
 .man-toi{display:none}
 
@@ -381,7 +381,7 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
 .ds-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px;align-items:start}
 .go{border:1.5px solid var(--cat);background:var(--kem);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
 .go h3{font-size:18px}
-.go p{margin:0;font-size:15.5px}
+.go p{margin:0}.phu-go{display:block;color:var(--nhat)}
 .go .cham{display:flex;max-width:none;margin:6px 0 2px}.go .cham i{width:12px;height:12px}
 .go .viec{color:var(--tim);font-weight:500}
 .go .xong{color:var(--dung);font-weight:600}
@@ -480,7 +480,7 @@ details.kv-mo summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="lich-tram.js"></script><!-- ngày lớp học xong từng chủ đề, sinh từ khung chương trình -->
 <script src="ban-do-tram.js"></script>
 <script src="tu-vung.js"></script>
-<script src="diem-kt.js"></script><!-- điểm kiến thức từng phiếu, các lần làm lại (thẻ D 19/12) -->
+<script src="diem-kt.js?v=28-12"></script><!-- điểm kiến thức từng phiếu, các lần làm lại (thẻ D 19/12) -->
 <script>
 taiHoSo(function chay(THAT){
 /* ============================================================
@@ -710,6 +710,8 @@ function thang(b, moi){ return '<div class="thang">' + [1,2,3,4].map(function(i)
 
 /* ---------- Trang hồ sơ: ba câu hỏi (đạt gì · đang ở đâu · nghẽn ở đâu) rồi bước tiếp ---------- */
 function oVuong(c){ return '<i class="ov b' + c.bac + (c.ng ? ' ng' : '') + '" title="' + esc(c.ten) + '"></i>'; }
+// Đang vướng ở đâu, một câu (cô Trang 28/12)
+function vuong(c){ var g = c.nghen, b = T('Bạn', 'Con'); return (g.dung ? b + ' làm đúng <b>' + g.dung + ' trên ' + g.tong + ' câu</b>.' + cham(g.dung, g.tong) : b + ' làm chưa đúng <b>' + g.tong + ' câu</b>. ') + (g.loai === 'cs' ? 'Có câu ' + b.toLowerCase() + ' chọn “Chắc” mà chưa đúng.' : '') + '<small class="phu-go">Bài ' + esc(g.bai) + '</small>'; }
 function cham(dung, tong, lop2){ var s = ''; for (var i = 0; i < tong; i++) s += '<i class="' + (i < dung ? 'd' : '') + '"></i>'; return '<span class="cham ' + (lop2 || '') + '" role="img" aria-label="' + dung + ' trên ' + tong + '">' + s + '</span>'; }
 var DV = THAT && THAT.dauVao, DV_TOI = Date.now() < Date.parse('2026-12-09T22:45:00+07:00') && Date.now() > Date.parse('2026-12-09T00:00:00+07:00');
 function ngayVN(d){ var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
@@ -826,16 +828,16 @@ function veHoSo(){
 
   function the(ma, loai, ten, bang, viec, nut){
     var x = S.sua[ma];
-    return '<article class="go"><span class="loai-go">' + loai + '</span><h3>' + ten + '</h3><p>' + bang + '</p><p class="viec">→ ' + viec + '</p>' +
+    return '<article class="go dk-chu"><span class="loai-go">' + loai + '</span><h3>' + ten + '</h3>' +
+      DiemKT.tom([[T('Đang vướng', 'Con đang vướng'), bang], [T('Cần làm', 'Con cần làm'), viec]]) +
       (x ? '<p class="xong">✓ ' + T('Bạn', '' + AN + '') + ' đã làm 3 câu gỡ: đúng ' + x.dung + ' trên 3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ hẳn chưa.</p>' : '') + nut + '</article>';
   }
   var go = '<section class="khoi" id="khoi-can-go" data-diem="B4" data-ten="Chỗ cần gỡ (điểm nghẽn)"><h2>Chỗ cần gỡ<small>' + NG_SO + ' chỗ' + (THAT && KN_YEU ? ' · 1 kỹ năng luyện thêm' : '') + '</small></h2>' +
-    '<p class="ghi">' + T('Ai học cũng có vài chỗ như vậy. Gỡ xong là chủ đề lên bậc.', 'Học sinh nào cũng có vài chỗ như vậy. Mỗi chỗ dưới đây có một việc cụ thể cho con.') + '</p><div class="ds-go">' +
+    '<p class="ghi">' + T('Ai học cũng có vài chỗ như vậy. Gỡ xong là chủ đề lên bậc.', THAT && NG_SO ? 'Học sinh nào cũng có vài chỗ như vậy. <b>Ba mẹ giúp con:</b> ' + DiemKT.canLam(null, 'ba-me') : 'Học sinh nào cũng có vài chỗ như vậy. Mỗi chỗ dưới đây có một việc cụ thể cho con.') + '</p><div class="ds-go">' +
     (THAT ? (NGHEN.slice().sort(function(a, b){ return (b.nghen.loai === 'cs') - (a.nghen.loai === 'cs'); }).map(function(c){ var g = c.nghen;
         return the(c.ma, g.loai === 'cs' ? 'Hiểu nhầm · gỡ trước' : 'Chưa hiểu bài', MON[c.mon] + ': ' + esc(c.ten),
-          'Bài ' + esc(g.bai) + ': ' + T('bạn', AN) + ' làm đúng <b>' + g.dung + ' trên ' + g.tong + ' câu</b>.' + cham(g.dung, g.tong) + (g.loai === 'cs' ? 'Có ít nhất 2 câu ' + T('bạn', 'con') + ' chọn “Chắc” nhưng chưa đúng.' : ''),
-          c.duong && c.duong.can.length ? T('Bạn đọc gợi mở, tự làm lại trên giấy nháp, rồi mở giải thích để so bài.', 'Ba mẹ nhờ con kể lại cách làm từng câu; ba mẹ chưa cần nói đáp án.')
-            : T('Bạn mở vở xem lại chủ đề này; chỗ nào chưa rõ, bạn hỏi cô ở buổi học tới.', 'Ba mẹ nhắc con xem lại chủ đề này và hỏi cô chỗ chưa rõ ở buổi học tới.'),
+          vuong(c),
+          DiemKT.canLam(c.duong, T('ban', 'con')),
           DiemKT.nutGo(c.duong, AI === 'ba-me') + '<button class="nut" data-cd="' + c.ma + '">Xem chủ đề</button>'); }).join('') +
       (KN_YEU ? the(KN_YEU[0], 'Kỹ năng làm bài', KN_YEU[1], (knLuot(KN_YEU[0]) ? 'Đạt ' : 'Đúng ') + KN_SO[KN_YEU[0]][0] + ' trên ' + KN_SO[KN_YEU[0]][1] + (knLuot(KN_YEU[0]) ? ' lượt làm bài.' : ' câu.') + cham(KN_SO[KN_YEU[0]][0], KN_SO[KN_YEU[0]][1]), 'Không cần học lại bài: ' + KN_YEU[2].charAt(0).toLowerCase() + KN_YEU[2].slice(1), '<button class="nut" data-man="ky">Xem kỹ năng</button>') : '') +
       (NG_SO || KN_YEU ? '' : '<p class="ghi">Chưa có chỗ nào cần gỡ.</p>')) :
@@ -1147,19 +1149,18 @@ function veChiTiet(){
   var kn = KN.find(function(k){ return k[0] === c.kn; });
   var daSua = S.sua[c.ma];
   var coGo = THAT && c.ng;   // việc cần làm đặt ngay dưới tên chủ đề (cô Trang 28/12), không để cuối khung
-  var viec = coGo ? (c.duong && c.duong.can.length ? (AI === 'ba-me' ? 'Ba mẹ nhờ con kể lại cách làm từng câu chưa đúng; ba mẹ chưa cần nói đáp án.' : 'Đọc gợi mở, tự làm lại các câu chưa đúng trên giấy nháp, rồi mở giải thích để so bài.') + DiemKT.nutGo(c.duong, AI === 'ba-me')
-      : T('Bạn mở vở xem lại chủ đề này; chỗ nào chưa rõ, bạn hỏi cô ở buổi học tới.', 'Ba mẹ nhắc con xem lại chủ đề này và hỏi cô chỗ chưa rõ ở buổi học tới.'))
+  var viec = coGo ? DiemKT.tom([[T('Đang vướng', 'Con đang vướng'), vuong(c)], [T('Cần làm', 'Con cần làm'), DiemKT.canLam(c.duong, T('ban', 'con'))]].concat(AI === 'ba-me' ? [['Ba mẹ giúp con', DiemKT.canLam(c.duong, 'ba-me')]] : [])) + DiemKT.nutGo(c.duong, AI === 'ba-me')
     : c.ng === 'kt' ? 'Học lại phần 2 phiếu Toán tuần 5 phiếu 2: vẽ hình trước khi tính, rồi làm 3 câu sửa lỗi. Cô Nguyên gặp bạn 10 phút thứ Sáu.'
     : c.ng === 'cs' ? 'Sửa trước tiên: bạn chọn “Chắc” mà sai câu “has/have + quá khứ phân từ”. Đọc lại cột thứ ba của bảng động từ, làm 3 câu sửa lỗi.'
     : c.bac === 1 ? 'Tầng 3 của phiếu này làm trong buổi học tới. Đúng quá nửa thì lên Hiểu.'
     : c.bac === 2 ? 'Tuần ' + (Math.max(c.tuan, TUAN) + 1) + ' cô hỏi lại 2 câu chủ đề này, trộn với chủ đề khác. Đúng thì lên Vận dụng.'
     : c.bac === 3 ? 'Lần ôn 3–6 tuần hoặc Mốc gần nhất có câu khó hơn. Đúng và chọn “Chắc” thì lên Vận dụng cao.'
     : 'Giữ nhịp ôn lặp. Mốc sau sẽ hỏi lại để biết bạn còn giữ bậc.';
-  return '<aside class="khoi chi-tiet' + (MO_TAM ? ' mo' : '') + '" id="khoi-chi-tiet" aria-label="Chi tiết chủ đề">' +
+  return '<aside class="khoi chi-tiet dk-chu' + (MO_TAM ? ' mo' : '') + '" id="khoi-chi-tiet" aria-label="Chi tiết chủ đề">' +
     '<div class="dong-x"><span class="nhan tim">Chi tiết chủ đề</span><button data-dong="1" aria-label="Đóng">×</button></div>' +
     '<div class="dong-mon">' + MON[c.mon] + ' · học tuần ' + c.tuan + ' · ' + c.ma + '</div><h2>' + esc(c.ten) + '</h2>' +
     (c.ng ? '<p style="margin:-4px 0 10px"><span class="nhan cam">' + (c.ng === 'kt' ? 'Cần gỡ · chưa hiểu bài' : 'Cần gỡ · hiểu nhầm') + '</span></p>' : '') +
-    (coGo ? '<div class="viec-tiep viec-go" data-diem="D3" data-ten="Việc cần làm"><p><b>' + T('Bạn', 'Con') + ' làm đúng ' + c.nghen.dung + ' trên ' + c.nghen.tong + ' câu.</b> ' + viec.replace('<div class="dk-cho">', '</p><div class="dk-cho">') + (viec.indexOf('dk-cho') < 0 ? '</p>' : '') + '</div>' : '') +
+    (coGo ? '<div class="viec-tiep viec-go" data-diem="D3" data-ten="Việc cần làm">' + viec + '</div>' : '') +
     '<ul class="nac" data-diem="D1" data-ten="Bốn bậc của một chủ đề">' + nac + '</ul>' +
     '<div class="lich-su" data-diem="D2" data-ten="Các lần gặp chủ đề"><h3>' + T('Các lần bạn gặp chủ đề này', 'Các lần con gặp chủ đề này') + '</h3>' + lichSu(c).map(function(l){ return '<div class="lan"><span>' + l[0] + '</span><span>' + l[1] + '</span></div>'; }).join('') +
       '<div class="lan"><span>Kỹ năng chính</span><span>' + esc(kn ? kn[1] : '') + '</span></div></div>' +

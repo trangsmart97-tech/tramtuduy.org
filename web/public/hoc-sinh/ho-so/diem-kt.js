@@ -51,12 +51,19 @@
     ".dk-tong{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}",
     ".dk-tong div{flex:1 1 120px;border-radius:16px;padding:12px 14px;font-size:15px}",
     ".dk-tong b{display:block;font-size:26px;line-height:1.15}",
-    ".dk-cho{display:flex;flex-direction:column;gap:8px;margin:12px 0 0}.dk-cho p{margin:0}",
-    ".dk-cho a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;box-sizing:border-box;padding:10px 16px;border-radius:14px;font-size:16px;line-height:1.4;text-decoration:none;background:#fff;border:1.5px solid var(--cham,#463665);color:var(--tim,#2B1C47)}",
-    ".dk-cho a.dk-chinh{background:var(--cham,#463665);color:#fff;font-weight:700}.dk-cho a.dk-mot{justify-content:center;text-align:center}",
-    ".dk-cho a b{display:block}.dk-cho a small{display:block;font-size:14px;font-weight:400}.dk-cho a i{flex:none;font-style:normal;font-weight:700}",
-    ".dk-cho a:focus-visible{outline:3px solid #8E7CC3;outline-offset:2px}",
-    ".dk-cho .dk-xong{font-size:15px;color:#1C6B35;font-weight:600}",
+    ".dk-cho{display:flex;flex-direction:column;gap:8px;margin:14px 0 0}.dk-cho p{margin:0}",
+    ".dk-cho a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;box-sizing:border-box;padding:10px 16px;border-radius:14px;line-height:1.4;text-decoration:none;background:#fff;border:1.5px solid var(--cham,#463665);color:var(--tim,#2B1C47)}",
+    ".dk-cho a.dk-chinh{background:var(--cham,#463665);color:#fff}.dk-cho a>span{min-width:0}.dk-cho a b,.dk-cho a small{display:block}.dk-cho a i{flex:none;font-style:normal;white-space:nowrap}",
+    ".dk-cho a:focus-visible{outline:3px solid #8E7CC3;outline-offset:2px}.dk-cho .dk-xong{color:#1C6B35}",
+    // Thang chữ chung với trang Gỡ điểm (cô Trang 28/12): bốn cỡ, hai độ đậm. c1 tên khung · c2 tên mục · c3 lời và nút · c4 ghi chú.
+    ".dk-chu{--c1:26px;--c2:20px;--c3:17px;--c4:15px}",
+    ".dk-chu.dk-chu.dk-chu :where(:not(.dong,[data-dong],sup,sub)){font-size:var(--c3)}",
+    ".dk-chu.dk-chu.dk-chu :is(small,.phu,.mon,.nhan,.loai-go,.dong-mon,.dk-nho,.dk-xong,.thang4 div,.nac p,.nac .tron,.lan span){font-size:var(--c4)}",
+    ".dk-chu.dk-chu.dk-chu :is(h3,.dau-go,.dau-go span){font-size:var(--c2)}.dk-chu.dk-chu.dk-chu h2{font-size:var(--c1)}#khoi-chi-tiet.dk-chu.dk-chu.dk-chu h2{font-size:var(--c2)}",
+    ".dk-chu.dk-chu.dk-chu :is(p,dd,li,small,.viec){font-weight:400}.dk-chu.dk-chu.dk-chu :is(b,h2,h3,dt,summary,.nut,.tron,.dau-go,.dk-cho i,.dk-xong){font-weight:600}",
+    ".dk-tom{margin:0}.dk-tom dt{color:var(--cham,#463665);line-height:1.4}.dk-tom dd{margin:0;line-height:1.5;color:var(--tim,#2B1C47)}.dk-tom dd+dt{margin-top:10px}",
+    "@media (min-width:601px){.dk-tom.dk-rong{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px}.dk-tom.dk-rong dd+dt{margin-top:0}.dk-tom.dk-rong dt{line-height:1.5}}",
+    "@media (max-width:600px){.dk-chu{--c1:22px;--c2:18px;--c3:16px;--c4:14px}}",
     ".dk-on{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-top:10px}",
     ".dk-on a.nut{text-decoration:none;display:inline-flex;align-items:center}",
     ".dk-them summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--cham,#463665)}"
@@ -118,7 +125,7 @@
       var phu = [d.trongTam ? "Trọng tâm" : "", nhe ? "Bài mới học, ôn thêm là quen" : ""].filter(Boolean).join(" · ");
       var duong = duongGo(p, d), ten = "<span>" + esc(d.ten) + (phu ? "<small>" + phu + "</small>" : "");
       if (!duong) return "<li>" + ten + "</span>" + nhan(lop, chu) + "</li>";
-      return '<li class="dk-co-go"><a href="' + esc(duong) + '">' + ten + '<span class="dk-lenh">' + (lop === "can" ? "Gỡ điểm này" : "Xem lại") + " →</span></span>" + nhan(lop, chu) + "</a></li>";
+      return '<li class="dk-co-go"><a href="' + esc(duong) + '">' + ten + '<span class="dk-lenh">' + (lop === "can" ? "Gỡ ngay" : "Xem lại") + " →</span></span>" + nhan(lop, chu) + "</a></li>";
     }
     function phieuCon(p) {
       var thu = { can: 0, dang: 1, nam: 3 }, ds = p.diem.slice().sort(function (a, b) {
@@ -137,7 +144,7 @@
       if (!can.length) return "";
       if (!duongGo(p, can[0], true)) return '<p class="dk-nho" style="color:inherit">Điểm trọng tâm còn Cần gỡ: <b>' + can.map(function (d) { return esc(d.ten); }).join("; ") + "</b>.</p>";
       return '<p class="dk-nho" style="color:inherit">Điểm trọng tâm còn Cần gỡ:</p><div class="dk-go-bm">' +
-        can.map(function (d) { return '<a href="' + esc(duongGo(p, d, true)) + '"><span>' + esc(d.ten) + "</span><i>Xem câu</i></a>"; }).join("") + "</div>";
+        can.map(function (d) { return '<a href="' + esc(duongGo(p, d, true)) + '"><span>' + esc(d.ten) + "</span><i>Xem →</i></a>"; }).join("") + "</div>";
     }
 
     var api = {
@@ -152,7 +159,7 @@
         return dau + '<p class="dk-nho">Mỗi phiếu chia thành vài điểm kiến thức. Đã nắm là ngay lần đầu con làm đúng hết các câu của điểm ấy; với điểm trọng tâm, con đúng một câu vận dụng và chọn “Chắc” thì cũng là Đã nắm. Đã gỡ là con làm đúng hết các câu của điểm ấy ở một bài sau.</p>' +
           PHIEU.slice(0, 4).map(phieuBaMe).join("") +
           (PHIEU.length > 4 ? '<details class="dk-them"><summary>Xem ' + (PHIEU.length - 4) + " phiếu trước đó</summary>" + PHIEU.slice(4).map(phieuBaMe).join("") + "</details>" : "") +
-          '<p class="dk-nho">' + (that && that.lienKetGo ? "Ba mẹ bấm vào tên điểm để xem đúng những câu " + TEN + " làm chưa đúng, kèm lời giải. " : "") + "Chỗ Cần gỡ được ôn lại trong bài Cốt lõi cuối tuần.</p></section>";
+          '<p class="dk-nho">' + (that && that.lienKetGo ? "Ba mẹ bấm vào tên điểm để xem ba bước con cần làm: Xem lại, Làm lại, Mở rộng." : "Chỗ Cần gỡ được ôn lại trong bài Cốt lõi cuối tuần.") + "</p></section>";
       },
       man: function () {
         if (!api.co) return '<section class="khoi" id="man-diem-kt"><p>' + T("Bạn làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.", "Con làm xong phiếu đầu tiên thì các điểm kiến thức hiện ở đây.") + "</p></section>";
@@ -210,15 +217,22 @@
       can: !that.lienKetGo ? [] : con.map(function (d) { return { ten: d.ten, dung: d.dung, so: d.so, con: that.lienKetGo(p.ma, d.ma), baMe: that.lienKetGo(p.ma, d.ma, true) }; })
     };
   };
-  // Nút sang các câu ấy: một điểm thì một nút, nhiều điểm thì mỗi điểm một dòng. Không có đường thì trả chuỗi rỗng.
+  // Mỗi chỗ một dòng: tên chỗ đang vướng, số câu đúng, và nút sang trang Gỡ điểm. Không có đường thì trả chuỗi rỗng.
   window.DiemKT.nutGo = function (x, baMe) {
     if (!x || !x.can.length) return "";
-    var mot = x.can.length === 1, chu = baMe ? "Xem câu của con" : "Làm lại câu chưa đúng";
-    return '<div class="dk-cho">' + (mot ? "" : "<p>" + (baMe ? "Con có " : "Bạn có ") + x.can.length + " chỗ cần xem lại. Chọn từng chỗ một:</p>") +
-      x.can.map(function (d, i) {
-        var u = esc(baMe ? d.baMe : d.con);
-        return mot ? '<a class="dk-chinh dk-mot" href="' + u + '">' + chu + " →</a>"
-          : '<a class="' + (i ? "" : "dk-chinh") + '" href="' + u + '"><span><b>' + esc(d.ten) + "</b><small>đúng " + d.dung + " trên " + d.so + " câu</small></span><i>" + (baMe ? "Xem" : "Làm lại") + " →</i></a>"; }).join("") +
-      (x.daGo ? '<p class="dk-xong">✓ ' + (baMe ? "Con" : "Bạn") + " đã gỡ xong " + x.daGo + " chỗ khác của chủ đề này.</p>" : "") + "</div>";
+    return '<div class="dk-cho">' + x.can.map(function (d, i) {
+        return '<a class="' + (i ? "" : "dk-chinh") + '" href="' + esc(baMe ? d.baMe : d.con) + '"><span><b>' + esc(d.ten) + "</b><small>" + (d.dung ? "đúng " + d.dung + " trên " + d.so + " câu" : "chưa đúng " + d.so + " câu") + "</small></span><i>" + (baMe ? "Xem" : "Gỡ ngay") + " →</i></a>"; }).join("") +
+      (x.daGo ? '<p class="dk-xong">✓ ' + (baMe ? "Con" : "Bạn") + " đã gỡ xong " + x.daGo + " chỗ khác.</p>" : "") + "</div>";
+  };
+  // Lời tóm tắt dùng chung: đang vướng ở đâu, cần làm gì. dong = [[nhãn, lời], …], lời đã là HTML an toàn.
+  window.DiemKT.tom = function (dong, rong) {
+    return '<dl class="dk-tom' + (rong ? " dk-rong" : "") + '">' + dong.map(function (d) { return "<dt>" + d[0] + "</dt><dd>" + d[1] + "</dd>"; }).join("") + "</dl>";
+  };
+  // Việc cần làm, một câu. x: chỗ cần gỡ của chủ đề (có thể rỗng). ai: "ban" | "con" | "ba-me".
+  window.DiemKT.canLam = function (x, ai) {
+    var n = x && x.can.length;
+    if (ai === "ba-me") return "Hỏi con: “Câu này hỏi gì? Con làm thế nào để ra đáp án?”";
+    if (n) return (n > 1 ? "Chọn từng chỗ dưới đây" : "Chọn chỗ dưới đây") + ", đi ba bước: Xem lại, Làm lại, Mở rộng.";
+    return "Mở vở xem lại chủ đề này. Chỗ nào chưa rõ, " + (ai === "con" ? "con" : "bạn") + " hỏi cô ở buổi học tới.";
   };
 })();
