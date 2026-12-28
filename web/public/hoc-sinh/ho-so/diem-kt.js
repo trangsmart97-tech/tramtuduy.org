@@ -51,6 +51,12 @@
     ".dk-tong{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}",
     ".dk-tong div{flex:1 1 120px;border-radius:16px;padding:12px 14px;font-size:15px}",
     ".dk-tong b{display:block;font-size:26px;line-height:1.15}",
+    ".dk-cho{display:flex;flex-direction:column;gap:8px;margin:12px 0 0}.dk-cho p{margin:0}",
+    ".dk-cho a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;box-sizing:border-box;padding:10px 16px;border-radius:14px;font-size:16px;line-height:1.4;text-decoration:none;background:#fff;border:1.5px solid var(--cham,#463665);color:var(--tim,#2B1C47)}",
+    ".dk-cho a.dk-chinh{background:var(--cham,#463665);color:#fff;font-weight:700}.dk-cho a.dk-mot{justify-content:center;text-align:center}",
+    ".dk-cho a b{display:block}.dk-cho a small{display:block;font-size:14px;font-weight:400}.dk-cho a i{flex:none;font-style:normal;font-weight:700}",
+    ".dk-cho a:focus-visible{outline:3px solid #8E7CC3;outline-offset:2px}",
+    ".dk-cho .dk-xong{font-size:15px;color:#1C6B35;font-weight:600}",
     ".dk-on{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-top:10px}",
     ".dk-on a.nut{text-decoration:none;display:inline-flex;align-items:center}",
     ".dk-them summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--cham,#463665)}"
@@ -182,5 +188,37 @@
       return '<div class="dk-tong">' + o("nam", k.nam, "điểm Đã nắm") + o("go", k.go, "điểm Đã gỡ") + o("dang", k.dang, "điểm Đang nắm") + o("can", k.can, "điểm Cần gỡ") + "</div>";
     }
     return api;
+  };
+
+  // Chỗ cần gỡ của một chủ đề (cô Trang 28/12): từ THAT.nghen sang đúng các câu chưa đúng của phiếu Tầng 3.
+  // Mã điểm "TO02.1" thuộc chủ đề "TO02". Khớp phiếu theo id; bài khác Tầng 3 thì lấy phiếu mới nhất còn điểm chưa gỡ của chủ đề.
+  // xong: mọi điểm của chủ đề ở chính phiếu ấy đã được làm lại đúng hết.
+  window.DiemKT.chuDe = function (that, ma) {
+    var n = that && that.nghen && that.nghen[ma]; if (!n) return null;
+    var cua = function (p) {
+      var c = p.diem.filter(function (d) { return String(d.ma || "").split(".")[0] === ma; }), chua = c.filter(function (d) { return d.tt !== "nam"; });
+      return chua.length ? chua : c.filter(function (d) { return d.dung < d.so; });   // mọi điểm đã nắm mà vẫn còn câu chưa đúng: mở các câu ấy
+    };
+    var phieu = (Array.isArray(that.diemKT) ? that.diemKT : []).filter(function (p) { return p && Array.isArray(p.diem) && /^tang3-/.test(p.ma || ""); })
+      .slice().sort(function (a, b) { return String(b.ngay || "").localeCompare(String(a.ngay || "")); });
+    var dung = phieu.filter(function (p) { return n.id != null && String(p.id) === String(n.id); })[0];
+    var p = dung || phieu.filter(function (x) { return cua(x).some(function (d) { return !d.go; }); })[0];
+    var ds = p ? cua(p) : [], thu = function (d) { return (d.tt === "can" ? 0 : 2) + (d.trongTam ? 0 : 1); };
+    var con = ds.filter(function (d) { return !d.go; }).sort(function (a, b) { return thu(a) - thu(b); });
+    return {
+      phieu: p ? p.ten : "", xong: !!dung && ds.length > 0 && !con.length, daGo: ds.length - con.length,
+      can: !that.lienKetGo ? [] : con.map(function (d) { return { ten: d.ten, dung: d.dung, so: d.so, con: that.lienKetGo(p.ma, d.ma), baMe: that.lienKetGo(p.ma, d.ma, true) }; })
+    };
+  };
+  // Nút sang các câu ấy: một điểm thì một nút, nhiều điểm thì mỗi điểm một dòng. Không có đường thì trả chuỗi rỗng.
+  window.DiemKT.nutGo = function (x, baMe) {
+    if (!x || !x.can.length) return "";
+    var mot = x.can.length === 1, chu = baMe ? "Xem câu của con" : "Làm lại câu chưa đúng";
+    return '<div class="dk-cho">' + (mot ? "" : "<p>" + (baMe ? "Con có " : "Bạn có ") + x.can.length + " chỗ cần xem lại. Chọn từng chỗ một:</p>") +
+      x.can.map(function (d, i) {
+        var u = esc(baMe ? d.baMe : d.con);
+        return mot ? '<a class="dk-chinh dk-mot" href="' + u + '">' + chu + " →</a>"
+          : '<a class="' + (i ? "" : "dk-chinh") + '" href="' + u + '"><span><b>' + esc(d.ten) + "</b><small>đúng " + d.dung + " trên " + d.so + " câu</small></span><i>" + (baMe ? "Xem" : "Làm lại") + " →</i></a>"; }).join("") +
+      (x.daGo ? '<p class="dk-xong">✓ ' + (baMe ? "Con" : "Bạn") + " đã gỡ xong " + x.daGo + " chỗ khác của chủ đề này.</p>" : "") + "</div>";
   };
 })();

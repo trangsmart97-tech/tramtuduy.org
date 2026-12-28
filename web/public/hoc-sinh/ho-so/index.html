@@ -142,6 +142,7 @@ button:focus-visible{outline:3px solid var(--cat);outline-offset:2px}
 .lan span:last-child{font-weight:600;white-space:nowrap}
 .viec-tiep{margin-top:14px;background:var(--kem);border-radius:14px;padding:12px 16px;font-size:15.5px}
 .viec-tiep .nut{margin-top:10px;min-height:46px}
+.viec-go p{margin:0}
 .dong-x{display:none}
 .man-toi{display:none}
 
@@ -377,7 +378,7 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
 .ten-mon{font-weight:600}
 .o-hang{display:flex;flex-wrap:wrap;gap:4px}
 .chu-go{color:var(--nau);font-weight:600}
-.ds-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.ds-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px;align-items:start}
 .go{border:1.5px solid var(--cat);background:var(--kem);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
 .go h3{font-size:18px}
 .go p{margin:0;font-size:15.5px}
@@ -385,6 +386,7 @@ body.gop .phu-toan [data-diem]::after{top:-10px;left:0}
 .go .viec{color:var(--tim);font-weight:500}
 .go .xong{color:var(--dung);font-weight:600}
 .go .nut{margin-top:auto;align-self:flex-start}
+.go .dk-cho{margin:4px 0 0}.go .dk-cho+.nut{margin-top:2px}
 .loai-go{align-self:flex-start;font-size:13px;font-weight:600;color:var(--nau);background:var(--cat-nhat);border-radius:99px;padding:3px 10px}
 .cham{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle;max-width:190px}
 .cham i{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--b2)}
@@ -557,7 +559,7 @@ CDS.forEach(function(c){
   else c.bac = h < 15 ? 2 : (h < 50 ? 3 : 4);
 });
 if (THAT) {
-  CDS.forEach(function(c){ c.bac = THAT.bac[c.ma] || 0; var n = THAT.nghen[c.ma]; if (n && c.bac) { c.ng = n.loai; c.nghen = n; } });
+  CDS.forEach(function(c){ c.bac = THAT.bac[c.ma] || 0; var n = THAT.nghen[c.ma], x = n && window.DiemKT ? DiemKT.chuDe(THAT, c.ma) : null; if (n && c.bac && !(x && x.xong)) { c.duong = x; c.ng = n.loai; c.nghen = n; } });
 } else {
   cd('TO10').moi = TUAN === 6;
   cd('TO08').ng = 'kt'; cd('TA04').ng = 'cs';
@@ -827,12 +829,14 @@ function veHoSo(){
     return '<article class="go"><span class="loai-go">' + loai + '</span><h3>' + ten + '</h3><p>' + bang + '</p><p class="viec">→ ' + viec + '</p>' +
       (x ? '<p class="xong">✓ ' + T('Bạn', '' + AN + '') + ' đã làm 3 câu gỡ: đúng ' + x.dung + ' trên 3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ hẳn chưa.</p>' : '') + nut + '</article>';
   }
-  var go = '<section class="khoi" id="khoi-can-go" data-diem="B4" data-ten="Chỗ cần gỡ (điểm nghẽn)"><h2>Chỗ cần gỡ<small>' + NG_SO + ' chỗ · điểm nghẽn' + (THAT && KN_YEU ? ' · 1 kỹ năng luyện thêm' : '') + '</small></h2>' +
-    '<p class="ghi">' + T('Ai học cũng có vài chỗ như vậy. Gỡ xong là chủ đề lên bậc.', 'Học sinh nào cũng có vài chỗ như vậy. Cô đã xác nhận từng chỗ và có việc cụ thể.') + '</p><div class="ds-go">' +
-    (THAT ? (NGHEN.map(function(c){ var g = c.nghen;
+  var go = '<section class="khoi" id="khoi-can-go" data-diem="B4" data-ten="Chỗ cần gỡ (điểm nghẽn)"><h2>Chỗ cần gỡ<small>' + NG_SO + ' chỗ' + (THAT && KN_YEU ? ' · 1 kỹ năng luyện thêm' : '') + '</small></h2>' +
+    '<p class="ghi">' + T('Ai học cũng có vài chỗ như vậy. Gỡ xong là chủ đề lên bậc.', 'Học sinh nào cũng có vài chỗ như vậy. Mỗi chỗ dưới đây có một việc cụ thể cho con.') + '</p><div class="ds-go">' +
+    (THAT ? (NGHEN.slice().sort(function(a, b){ return (b.nghen.loai === 'cs') - (a.nghen.loai === 'cs'); }).map(function(c){ var g = c.nghen;
         return the(c.ma, g.loai === 'cs' ? 'Hiểu nhầm · gỡ trước' : 'Chưa hiểu bài', MON[c.mon] + ': ' + esc(c.ten),
-          (g.loai === 'cs' ? T('Bạn', AN) + ' chọn “Chắc” mà vẫn sai ở bài ' + esc(g.bai) + '.' : 'Bài ' + esc(g.bai) + ': đúng ' + g.dung + ' trên ' + g.tong + ' câu.') + cham(g.dung, g.tong),
-          'Cô xem lại cùng ' + T('bạn', AN) + ', rồi đưa 3 câu gỡ vào bài ôn tuần sau.', '<button class="nut" data-cd="' + c.ma + '">Xem chủ đề</button>'); }).join('') +
+          'Bài ' + esc(g.bai) + ': ' + T('bạn', AN) + ' làm đúng <b>' + g.dung + ' trên ' + g.tong + ' câu</b>.' + cham(g.dung, g.tong) + (g.loai === 'cs' ? 'Có ít nhất 2 câu ' + T('bạn', 'con') + ' chọn “Chắc” nhưng chưa đúng.' : ''),
+          c.duong && c.duong.can.length ? T('Bạn đọc gợi mở, tự làm lại trên giấy nháp, rồi mở giải thích để so bài.', 'Ba mẹ nhờ con kể lại cách làm từng câu; ba mẹ chưa cần nói đáp án.')
+            : T('Bạn mở vở xem lại chủ đề này; chỗ nào chưa rõ, bạn hỏi cô ở buổi học tới.', 'Ba mẹ nhắc con xem lại chủ đề này và hỏi cô chỗ chưa rõ ở buổi học tới.'),
+          DiemKT.nutGo(c.duong, AI === 'ba-me') + '<button class="nut" data-cd="' + c.ma + '">Xem chủ đề</button>'); }).join('') +
       (KN_YEU ? the(KN_YEU[0], 'Kỹ năng làm bài', KN_YEU[1], (knLuot(KN_YEU[0]) ? 'Đạt ' : 'Đúng ') + KN_SO[KN_YEU[0]][0] + ' trên ' + KN_SO[KN_YEU[0]][1] + (knLuot(KN_YEU[0]) ? ' lượt làm bài.' : ' câu.') + cham(KN_SO[KN_YEU[0]][0], KN_SO[KN_YEU[0]][1]), 'Không cần học lại bài: ' + KN_YEU[2].charAt(0).toLowerCase() + KN_YEU[2].slice(1), '<button class="nut" data-man="ky">Xem kỹ năng</button>') : '') +
       (NG_SO || KN_YEU ? '' : '<p class="ghi">Chưa có chỗ nào cần gỡ.</p>')) :
     the('TA04', 'Hiểu nhầm · gỡ trước', 'Tiếng Anh: việc đã xong, kết quả còn tới bây giờ', T('Bạn', '' + AN + '') + ' chọn “Chắc” mà sai ở 2 lần làm: viết “has broke” thay cho “has broken”.', 'Đọc lại cột quá khứ phân từ trong bảng động từ, làm 3 câu gỡ.', '<button class="nut chinh" data-sua="TA04">' + (S.sua.TA04 ? 'Làm lại 3 câu' : 'Làm 3 câu gỡ') + '</button>') +
@@ -1102,11 +1106,11 @@ function veKy(){
 
 function chuGiai(coNghen){
   return '<div class="chu-giai">' + [1,2,3,4].map(function(b){ return '<span><i style="background:var(--b' + b + ')"></i>' + BAC[b] + '</span>'; }).join('') +
-    (coNghen ? '<span><i style="background:var(--nghen)"></i>Điểm nghẽn</span><span><i style="border:1px dashed #C9BFB0"></i>Chưa học</span>' : '') + '</div>';
+    (coNghen ? '<span><i style="background:var(--nghen)"></i>Cần gỡ</span><span><i style="border:1px dashed #C9BFB0"></i>Chưa học</span>' : '') + '</div>';
 }
 function bac4(c){
   var ng = !!c.ng;
-  return '<span><span class="bac4 ' + (ng ? 'ng' : 'b' + c.bac) + '"><i></i><i></i><i></i><i></i></span><span class="bac4-chu' + (ng ? ' ng' : '') + '">' + (ng ? 'Điểm nghẽn' : BAC[c.bac]) + (c.moi ? ' · mới' : '') + '</span></span>';
+  return '<span><span class="bac4 ' + (ng ? 'ng' : 'b' + c.bac) + '"><i></i><i></i><i></i><i></i></span><span class="bac4-chu' + (ng ? ' ng' : '') + '">' + (ng ? 'Cần gỡ' : BAC[c.bac]) + (c.moi ? ' · mới' : '') + '</span></span>';
 }
 
 function lichSu(c){
@@ -1138,11 +1142,13 @@ function veChiTiet(){
   var nac = buoc.map(function(b){
     var l = c.bac >= b[0] ? 'dat' : (b[0] === c.bac + 1 ? 'toi' : '');
     if (c.ng && b[0] === 3) l = 'tut';
-    var tt = c.bac >= b[0] ? '✓ ' + b[3] : (c.ng && b[0] === 3 ? (THAT ? 'Bài ' + c.nghen.bai + ': đúng ' + c.nghen.dung + ' trên ' + c.nghen.tong + ' câu' + (c.ng === 'cs' ? ', chọn Chắc mà sai' : '') + ' → điểm nghẽn' : 'Ôn lặp đầu tuần ' + TUAN + ': sai 2 trên 3 câu' + (c.ng === 'kt' ? ', cả câu dễ' : ', chọn Chắc') + ' → điểm nghẽn') : (l === 'toi' ? 'Bước tới: ' + b[3] : 'Chưa tới'));
+    var tt = c.bac >= b[0] ? '✓ ' + b[3] : (c.ng && b[0] === 3 ? (THAT ? 'Bài ' + c.nghen.bai + (c.ng === 'cs' ? ': có câu chọn “Chắc” nhưng chưa đúng. ' : ': còn câu chưa đúng. ') + T('Bạn gỡ xong rồi lên bậc này nhé.', 'Con gỡ xong rồi lên bậc này.') : 'Ôn lặp đầu tuần ' + TUAN + ': sai 2 trên 3 câu' + (c.ng === 'kt' ? ', cả câu dễ' : ', chọn Chắc') + ' → cần gỡ') : (l === 'toi' ? 'Bước tới: ' + b[3] : 'Chưa tới'));
     return '<li class="' + l + '"><span class="tron">' + b[0] + '</span><div><b>' + b[1] + '</b><p>' + b[2] + '</p><p style="color:var(--tim)">' + esc(tt) + '</p></div></li>'; }).join('');
   var kn = KN.find(function(k){ return k[0] === c.kn; });
   var daSua = S.sua[c.ma];
-  var viec = THAT && c.ng ? (c.ng === 'cs' ? 'Sửa trước tiên: bạn chọn “Chắc” mà vẫn sai. Đọc lại phần lý thuyết của chủ đề; cô đưa 3 câu gỡ vào bài ôn tuần sau.' : 'Cô xem lại chủ đề này cùng bạn, rồi đưa 3 câu gỡ vào bài ôn tuần sau.')
+  var coGo = THAT && c.ng;   // việc cần làm đặt ngay dưới tên chủ đề (cô Trang 28/12), không để cuối khung
+  var viec = coGo ? (c.duong && c.duong.can.length ? (AI === 'ba-me' ? 'Ba mẹ nhờ con kể lại cách làm từng câu chưa đúng; ba mẹ chưa cần nói đáp án.' : 'Đọc gợi mở, tự làm lại các câu chưa đúng trên giấy nháp, rồi mở giải thích để so bài.') + DiemKT.nutGo(c.duong, AI === 'ba-me')
+      : T('Bạn mở vở xem lại chủ đề này; chỗ nào chưa rõ, bạn hỏi cô ở buổi học tới.', 'Ba mẹ nhắc con xem lại chủ đề này và hỏi cô chỗ chưa rõ ở buổi học tới.'))
     : c.ng === 'kt' ? 'Học lại phần 2 phiếu Toán tuần 5 phiếu 2: vẽ hình trước khi tính, rồi làm 3 câu sửa lỗi. Cô Nguyên gặp bạn 10 phút thứ Sáu.'
     : c.ng === 'cs' ? 'Sửa trước tiên: bạn chọn “Chắc” mà sai câu “has/have + quá khứ phân từ”. Đọc lại cột thứ ba của bảng động từ, làm 3 câu sửa lỗi.'
     : c.bac === 1 ? 'Tầng 3 của phiếu này làm trong buổi học tới. Đúng quá nửa thì lên Hiểu.'
@@ -1152,12 +1158,13 @@ function veChiTiet(){
   return '<aside class="khoi chi-tiet' + (MO_TAM ? ' mo' : '') + '" id="khoi-chi-tiet" aria-label="Chi tiết chủ đề">' +
     '<div class="dong-x"><span class="nhan tim">Chi tiết chủ đề</span><button data-dong="1" aria-label="Đóng">×</button></div>' +
     '<div class="dong-mon">' + MON[c.mon] + ' · học tuần ' + c.tuan + ' · ' + c.ma + '</div><h2>' + esc(c.ten) + '</h2>' +
-    (c.ng ? '<p style="margin:-4px 0 10px"><span class="nhan cam">' + (c.ng === 'kt' ? 'Điểm nghẽn · hổng kiến thức' : 'Điểm nghẽn · chắc mà sai') + '</span></p>' : '') +
+    (c.ng ? '<p style="margin:-4px 0 10px"><span class="nhan cam">' + (c.ng === 'kt' ? 'Cần gỡ · chưa hiểu bài' : 'Cần gỡ · hiểu nhầm') + '</span></p>' : '') +
+    (coGo ? '<div class="viec-tiep viec-go" data-diem="D3" data-ten="Việc cần làm"><p><b>' + T('Bạn', 'Con') + ' làm đúng ' + c.nghen.dung + ' trên ' + c.nghen.tong + ' câu.</b> ' + viec.replace('<div class="dk-cho">', '</p><div class="dk-cho">') + (viec.indexOf('dk-cho') < 0 ? '</p>' : '') + '</div>' : '') +
     '<ul class="nac" data-diem="D1" data-ten="Bốn bậc của một chủ đề">' + nac + '</ul>' +
-    '<div class="lich-su" data-diem="D2" data-ten="Các lần gặp chủ đề"><h3>Các lần bạn gặp chủ đề này</h3>' + lichSu(c).map(function(l){ return '<div class="lan"><span>' + l[0] + '</span><span>' + l[1] + '</span></div>'; }).join('') +
+    '<div class="lich-su" data-diem="D2" data-ten="Các lần gặp chủ đề"><h3>' + T('Các lần bạn gặp chủ đề này', 'Các lần con gặp chủ đề này') + '</h3>' + lichSu(c).map(function(l){ return '<div class="lan"><span>' + l[0] + '</span><span>' + l[1] + '</span></div>'; }).join('') +
       '<div class="lan"><span>Kỹ năng chính</span><span>' + esc(kn ? kn[1] : '') + '</span></div></div>' +
-    '<div class="viec-tiep" data-diem="D3" data-ten="Việc tiếp theo"><b>Việc tiếp theo.</b> ' + viec +
-      (!THAT && SUA[c.ma] ? '<br>' + (daSua ? '<p class="xong" style="color:var(--dung);font-weight:600;margin:8px 0 0">✓ Đã làm 3 câu sửa lỗi: đúng ' + daSua.dung + ' trên 3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ được chưa.</p><button class="nut" data-sua="' + c.ma + '">Làm lại câu sửa lỗi</button>' : '<button class="nut chinh" data-sua="' + c.ma + '">Làm 3 câu sửa lỗi</button>') : '') + '</div>' +
+    (coGo ? '' : '<div class="viec-tiep" data-diem="D3" data-ten="Việc tiếp theo"><b>Việc tiếp theo.</b> ' + viec +
+      (!THAT && SUA[c.ma] ? '<br>' + (daSua ? '<p class="xong" style="color:var(--dung);font-weight:600;margin:8px 0 0">✓ Đã làm 3 câu sửa lỗi: đúng ' + daSua.dung + ' trên 3. Lần ôn tuần ' + (TUAN + 1) + ' sẽ cho biết đã gỡ được chưa.</p><button class="nut" data-sua="' + c.ma + '">Làm lại câu sửa lỗi</button>' : '<button class="nut chinh" data-sua="' + c.ma + '">Làm 3 câu sửa lỗi</button>') : '') + '</div>') +
   '</aside>';
 }
 
@@ -1172,7 +1179,7 @@ function veSo(){
       '<div class="phai"><span class="nhan ' + tt[1] + '">' + tt[0] + '</span><button class="nut' + (x.tt === 'dung' ? ' mo' : '') + '" data-lam="' + x.id + '">' + (x.tt === 'dung' ? 'Xem lại' : 'Làm lại câu này') + '</button></div></div>'; }).join('');
   return '<section class="khoi" id="khoi-ly-do" data-diem="S1" data-ten="Đếm theo lý do sai"><h2>Vì sao bạn sai<small>' + SO_LOI.length + ' câu trong sổ</small></h2><div class="ly-do-dem">' + dem + '</div>' +
       (THAT ? (SO_LOI.length ? '' : '<p class="ghi" style="margin-top:10px">Sổ lỗi còn trống. Sau mỗi lần Soi lại, câu nào bạn chép vào sổ sẽ hiện ở đây.</p>') + '</section>'
-        : '<p class="ghi" style="margin-top:10px">“Đọc sót” 2 lần: kỹ năng Đọc kỹ đề và gạch từ khoá giúp được. “Chưa hiểu” 2 lần: cô đã xếp vào Điểm nghẽn.</p></section>') +
+        : '<p class="ghi" style="margin-top:10px">“Đọc sót” 2 lần: kỹ năng Đọc kỹ đề và gạch từ khoá giúp được. “Chưa hiểu” 2 lần: cô đã xếp vào Chỗ cần gỡ.</p></section>') +
     '<section class="khoi" id="khoi-so-loi" data-diem="S2" data-ten="Danh sách sổ lỗi"><h2>Sổ lỗi của bạn<small>đã làm lại đúng ' + demLoiDung() + ' trên ' + SO_LOI.length + ' câu</small></h2><p class="ghi" style="margin-bottom:4px">Câu chưa làm lại đứng trên; câu “chắc mà sai” lên đầu.</p>' + ds + '</section>';
 }
 
